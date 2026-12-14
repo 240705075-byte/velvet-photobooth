@@ -41,6 +41,7 @@ export interface PhotoSlot {
   cropX: number;
   cropY: number;
   zoom: number;
+  filterId?: string;
 }
 
 export const CAMERA_FILTERS: FilterPreset[] = [
@@ -55,46 +56,47 @@ export const CAMERA_FILTERS: FilterPreset[] = [
     id: 'glow_soft',
     name: 'Glowing Soft',
     cssFilter: 'brightness(1.12) contrast(1.03) saturate(1.14)',
-    overlayColor: 'rgba(255, 236, 240, 0.11)',
+    overlayColor: 'rgba(255, 236, 240, 0.14)',
     glowStrength: 0.34,
   },
   {
     id: 'glow_porcelain',
     name: 'Glowing Porcelain',
     cssFilter: 'brightness(1.18) contrast(0.99) saturate(1.07)',
-    overlayColor: 'rgba(255, 248, 252, 0.15)',
+    overlayColor: 'rgba(255, 248, 252, 0.18)',
     glowStrength: 0.42,
   },
   {
     id: 'glow_peach',
     name: 'Glowing Peach',
     cssFilter: 'brightness(1.13) contrast(1.04) sepia(0.14) saturate(1.24)',
-    overlayColor: 'rgba(255, 218, 198, 0.14)',
+    overlayColor: 'rgba(255, 218, 198, 0.17)',
     glowStrength: 0.35,
   },
   {
     id: 'velvet_rose',
     name: 'Velvet Rose',
     cssFilter: 'contrast(1.12) saturate(1.28) sepia(0.16) brightness(1.04)',
-    overlayColor: 'rgba(130, 14, 38, 0.12)',
+    overlayColor: 'rgba(130, 14, 38, 0.16)',
     glowStrength: 0.22,
   },
   {
     id: 'kodachrome98',
     name: 'Retro Film 98',
     cssFilter: 'sepia(0.28) contrast(1.18) brightness(1.04) saturate(1.32)',
-    overlayColor: 'rgba(245, 198, 120, 0.10)',
+    overlayColor: 'rgba(245, 198, 120, 0.15)',
   },
   {
     id: 'golden_hour',
     name: 'Golden Hour',
     cssFilter: 'sepia(0.35) saturate(1.45) contrast(1.1) brightness(1.06)',
-    overlayColor: 'rgba(255, 185, 95, 0.12)',
+    overlayColor: 'rgba(255, 185, 95, 0.16)',
   },
   {
     id: 'noir',
     name: 'Classic Noir',
     cssFilter: 'grayscale(1) contrast(1.42) brightness(0.96)',
+    overlayColor: 'rgba(20, 20, 20, 0.22)',
   },
 ];
 
@@ -221,10 +223,6 @@ export const STRIP_TEMPLATES: StripTemplate[] = [
   },
 ];
 
-/**
- * Distorsi Fisheye Cermin Cembung Full Layar (Full-Frame Convex Mirror Barrel Distortion)
- * Membulatkan bagian tengah ke depan & melengkungkan pinggiran seluruh layar tanpa bingkai lingkaran sempit
- */
 function applyFullConvexMirrorFisheye(ctx: CanvasRenderingContext2D, width: number, height: number) {
   const srcData = ctx.getImageData(0, 0, width, height);
   const src = srcData.data;
@@ -233,7 +231,6 @@ function applyFullConvexMirrorFisheye(ctx: CanvasRenderingContext2D, width: numb
 
   const cx = width * 0.5;
   const cy = height * 0.5;
-  // Normalisasi ke sudut terjauh (sqrt(2)) agar seluruh layar 1:1 terisi penuh cembung
   const maxNorm = Math.SQRT2;
 
   for (let y = 0; y < height; y++) {
@@ -242,9 +239,8 @@ function applyFullConvexMirrorFisheye(ctx: CanvasRenderingContext2D, width: numb
     for (let x = 0; x < width; x++) {
       const nx = (x - cx) / cx;
       const r = Math.sqrt(nx * nx + ny2);
-      const rn = r / maxNorm; // 0 di pusat, 1 di ujung pojok 1:1
+      const rn = r / maxNorm;
 
-      // Kurva cembung kuat: pusat zoom-in & tepi ditarik melengkung masuk
       const distortedRn = Math.pow(rn, 1.65) * 0.72 + rn * 0.28;
       const scale = rn === 0 ? 0.28 : distortedRn / rn;
 
@@ -253,7 +249,6 @@ function applyFullConvexMirrorFisheye(ctx: CanvasRenderingContext2D, width: numb
       const srcIdx = (sy * width + sx) * 4;
       const dstIdx = (y * width + x) * 4;
 
-      // Kilau kaca cembung halus di tengah & gradasi tepi alami
       const glassHighlight = Math.max(0.84, 1.05 - rn * rn * 0.22);
       dst[dstIdx] = Math.min(255, src[srcIdx] * glassHighlight);
       dst[dstIdx + 1] = Math.min(255, src[srcIdx + 1] * glassHighlight);
@@ -264,9 +259,6 @@ function applyFullConvexMirrorFisheye(ctx: CanvasRenderingContext2D, width: numb
   ctx.putImageData(dstData, 0, 0);
 }
 
-/**
- * Proses Foto Jepretan ke Rasio 1:1 (640 x 640)
- */
 export async function processCapturedPhoto(
   rawUri: string,
   filter: FilterPreset,
@@ -288,7 +280,6 @@ export async function processCapturedPhoto(
         const ctx = canvas.getContext('2d');
         if (!ctx) return resolve(rawUri);
 
-        // Crop pusat 1:1 dari kamera
         const side = Math.min(img.width, img.height);
         const sx = (img.width - side) / 2;
         const sy = (img.height - side) / 2;
@@ -446,10 +437,6 @@ function drawVerticalText(
   ctx.restore();
 }
 
-/**
- * Menggambar Bentuk Kartu Tiket dengan Potongan Sudut Cekung (Inverted Corner Ticket Notches)
- * & Coakan Setengah Lingkaran Sobekan Tiket Persis seperti Referensi
- */
 function traceNotchedTicketPath(
   ctx: CanvasRenderingContext2D,
   x: number,
@@ -461,10 +448,8 @@ function traceNotchedTicketPath(
   tearRadius = 15
 ) {
   ctx.beginPath();
-  // Mulai dari kiri atas setelah lekukan sudut
   ctx.moveTo(x + cornerNotch, y);
   ctx.lineTo(x + w - cornerNotch, y);
-  // Lekukan sudut kanan atas
   ctx.arc(x + w, y, cornerNotch, Math.PI, Math.PI * 0.5, true);
 
   if (tearY && tearY > y + cornerNotch && tearY < y + h - cornerNotch) {
@@ -473,10 +458,8 @@ function traceNotchedTicketPath(
   }
 
   ctx.lineTo(x + w, y + h - cornerNotch);
-  // Lekukan sudut kanan bawah
   ctx.arc(x + w, y + h, cornerNotch, -Math.PI * 0.5, Math.PI, true);
   ctx.lineTo(x + cornerNotch, y + h);
-  // Lekukan sudut kiri bawah
   ctx.arc(x, y + h, cornerNotch, 0, -Math.PI * 0.5, true);
 
   if (tearY && tearY > y + cornerNotch && tearY < y + h - cornerNotch) {
@@ -485,14 +468,10 @@ function traceNotchedTicketPath(
   }
 
   ctx.lineTo(x, y + cornerNotch);
-  // Lekukan sudut kiri atas
   ctx.arc(x, y, cornerNotch, Math.PI * 0.5, 0, true);
   ctx.closePath();
 }
 
-/**
- * Render Strip Final & Live Preview Real-Time (100% IDENTIK, RASIO FOTO 1:1)
- */
 export async function renderFinalStripCanvas(
   slots: PhotoSlot[],
   layoutMode: LayoutMode,
@@ -512,7 +491,6 @@ export async function renderFinalStripCanvas(
       ? 3
       : 4;
 
-  // RASIO FOTO 1:1 PERSEGI PENUH
   const basePhotoSize = isSingleCol ? 420 : 340;
   const photoW = Math.round(basePhotoSize * previewScale);
   const photoH = Math.round(basePhotoSize * previewScale);
@@ -573,13 +551,10 @@ export async function renderFinalStripCanvas(
   const ctx = canvas.getContext('2d');
   if (!ctx) return '';
 
-  // Latar belakang dasar
   ctx.fillStyle = template.bgColor;
   ctx.fillRect(0, 0, canvasW, canvasH);
 
-  // ================= 1. 90s FILM ISO 400 (SAMA PERSIS GAMBAR 🖤🤍) =================
   if (template.frameStyle === 'film_90s_iso400') {
-    // Tekstur kertas kusut halus
     ctx.strokeStyle = 'rgba(0,0,0,0.045)';
     ctx.lineWidth = 1;
     for (let i = 0; i < canvasH; i += s(18)) {
@@ -589,19 +564,16 @@ export async function renderFinalStripCanvas(
       ctx.stroke();
     }
 
-    // Header "PHOTO TEMPLATE • 90s • ISO 400"
     ctx.fillStyle = '#141414';
     ctx.font = `italic bold ${s(17)}px monospace`;
     ctx.textAlign = 'center';
     ctx.fillText('PHOTO TEMPLATE • 90s • ISO 400', canvasW / 2, s(42));
 
-    // Rol film hitam vertikal di tengah dengan lubang sprocket putih di kiri & kanan
     const stripLeft = padX - s(46);
     const stripWidth = canvasW - (padX - s(46)) * 2;
     ctx.fillStyle = '#141414';
     ctx.fillRect(stripLeft, s(56), stripWidth, canvasH - s(126));
 
-    // Lubang sprocket putih membulat di sisi kiri & kanan rol film
     ctx.fillStyle = template.bgColor;
     const holeW = s(18);
     const holeH = s(12);
@@ -612,7 +584,6 @@ export async function renderFinalStripCanvas(
       ctx.fill();
     }
 
-    // Footer bawah "DEVELOP • CONTACT SHEET • LOAD YOUR PHOTOS HERE"
     ctx.save();
     ctx.setLineDash([s(3), s(3)]);
     ctx.strokeStyle = '#141414';
@@ -628,23 +599,17 @@ export async function renderFinalStripCanvas(
     ctx.fillStyle = '#141414';
     ctx.font = `bold ${s(11)}px monospace`;
     ctx.fillText('DEVELOP  •  CONTACT SHEET  •  LOAD YOUR PHOTOS HERE', canvasW / 2, canvasH - s(34));
-  }
-
-  // ================= 2. VINTAGE CASSETTE & CAMERA COLLAGE (SAMA PERSIS GAMBAR zzzxz) =================
-  else if (template.frameStyle === 'vintage_cassette_cam') {
-    // Tekstur kertas koran & kraft kolase
+  } else if (template.frameStyle === 'vintage_cassette_cam') {
     ctx.fillStyle = '#B79C77';
     ctx.fillRect(0, 0, s(120), s(160));
     ctx.fillStyle = '#DFD5C5';
     ctx.fillRect(canvasW - s(140), canvasH - s(170), s(140), s(170));
 
-    // Rol film coklat tua di sisi kanan dengan lubang sprocket kotak & teks "11A ► 12"
     const filmX = padX - s(16);
     const filmW = canvasW - padX + s(16);
     ctx.fillStyle = '#231710';
     ctx.fillRect(filmX, s(12), filmW, canvasH - s(95));
 
-    // Lubang sprocket kotak di atas & bawah setiap baris foto
     ctx.fillStyle = '#F5EFE6';
     for (let hx = filmX + s(18); hx < canvasW - s(18); hx += s(30)) {
       ctx.fillRect(hx, s(42), s(13), s(11));
@@ -660,7 +625,6 @@ export async function renderFinalStripCanvas(
     ctx.fillText('11A ►', filmX + s(24), s(30));
     ctx.fillText('12', filmX + photoW * 0.62, s(30));
 
-    // Stiker kaset "2 PLAYLIST • BLACKWOOD ORIGINAL" miring di kiri atas
     ctx.save();
     ctx.translate(s(95), s(75));
     ctx.rotate(-0.75);
@@ -683,7 +647,6 @@ export async function renderFinalStripCanvas(
     ctx.fillText('BLACKWOOD   ORIGINAL', 0, s(34));
     ctx.restore();
 
-    // Prangko kecil bergerigi di sisi kiri tengah
     ctx.save();
     ctx.translate(s(46), canvasH * 0.52);
     ctx.rotate(-0.35);
@@ -698,24 +661,20 @@ export async function renderFinalStripCanvas(
     ctx.fill();
     ctx.restore();
 
-    // Ilustrasi stiker Kamera Analog Retro berpinggiran putih di kiri bawah
     const camX = s(42);
     const camY = canvasH - s(130);
     ctx.save();
-    // Outline stiker putih
     ctx.fillStyle = '#FFFFFF';
     ctx.beginPath();
     ctx.roundRect(camX - s(8), camY - s(14), s(216), s(112), s(16));
     ctx.fill();
 
-    // Bodi kamera hitam & perak
     ctx.fillStyle = '#18181B';
     ctx.beginPath();
     ctx.roundRect(camX, camY, s(200), s(90), s(10));
     ctx.fill();
     ctx.fillStyle = '#D4D4D8';
     ctx.fillRect(camX, camY, s(200), s(24));
-    // Lensa kamera
     ctx.beginPath();
     ctx.arc(camX + s(115), camY + s(50), s(34), 0, Math.PI * 2);
     ctx.fillStyle = '#E4E4E7';
@@ -729,11 +688,7 @@ export async function renderFinalStripCanvas(
     ctx.fillStyle = 'rgba(255,255,255,0.45)';
     ctx.fill();
     ctx.restore();
-  }
-
-  // ================= 3. CAPTURING MOMENTS OVAL (SAMA PERSIS GAMBAR download (13)) =================
-  else if (template.frameStyle === 'capturing_moments_oval') {
-    // Renda putih berlekuk di ujung atas & bawah
+  } else if (template.frameStyle === 'capturing_moments_oval') {
     ctx.fillStyle = '#FFFFFF';
     for (let rx = s(8); rx < canvasW; rx += s(18)) {
       ctx.beginPath();
@@ -742,12 +697,10 @@ export async function renderFinalStripCanvas(
       ctx.fill();
     }
 
-    // Kilau bintang putih 4 sudut
     drawFourPointSparkle(ctx, s(42), s(44), s(16), '#FFFFFF');
     drawFourPointSparkle(ctx, canvasW - s(48), s(108), s(15), '#FFFFFF');
     drawFourPointSparkle(ctx, s(38), canvasH - s(42), s(14), '#FFFFFF');
 
-    // Header kaligrafi "Capturing Moments" persis posisi gambar
     ctx.fillStyle = '#FFFFFF';
     ctx.font = `italic bold ${s(34)}px Georgia, serif`;
     ctx.textAlign = 'center';
@@ -755,7 +708,6 @@ export async function renderFinalStripCanvas(
     ctx.font = `italic bold ${s(40)}px Georgia, serif`;
     ctx.fillText('Moments', canvasW / 2 - s(6), s(94));
 
-    // Kartu tiket krem dengan potongan sudut cekung (notched corners) & coakan tiket bawah
     ctx.save();
     ctx.fillStyle = '#FAF5EE';
     traceNotchedTicketPath(
@@ -771,7 +723,6 @@ export async function renderFinalStripCanvas(
     ctx.fill();
     ctx.restore();
 
-    // Penjepit klip metalik di kiri atas kartu tiket
     ctx.save();
     ctx.fillStyle = '#C7B8A8';
     ctx.strokeStyle = '#574B41';
@@ -786,7 +737,6 @@ export async function renderFinalStripCanvas(
     ctx.stroke();
     ctx.restore();
 
-    // Garis sobekan tiket putus-putus & Barcode hitam di bawah
     ctx.save();
     ctx.setLineDash([s(7), s(6)]);
     ctx.strokeStyle = '#6E0A16';
@@ -798,11 +748,7 @@ export async function renderFinalStripCanvas(
     ctx.restore();
 
     drawBarcode(ctx, canvasW / 2 - s(135), canvasH - s(106), s(270), s(62), '#111111');
-  }
-
-  // ================= 4. THEATER TICKET MAROON (POTONGAN TIKET BERLEKUK PERSIS GAMBAR) =================
-  else if (template.frameStyle === 'theater_ticket_maroon') {
-    // Kartu tiket krem berlekuk di keempat sudut & coakan tiket bawah
+  } else if (template.frameStyle === 'theater_ticket_maroon') {
     ctx.save();
     ctx.fillStyle = '#F7E7B4';
     traceNotchedTicketPath(
@@ -817,7 +763,6 @@ export async function renderFinalStripCanvas(
     );
     ctx.fill();
 
-    // Garis bingkai ganda maroon mengikuti lekukan tiket
     ctx.strokeStyle = '#690B1A';
     ctx.lineWidth = s(2.5);
     traceNotchedTicketPath(
@@ -833,7 +778,6 @@ export async function renderFinalStripCanvas(
     ctx.stroke();
     ctx.restore();
 
-    // Deretan bintang maroon di pinggir kiri & kanan
     ctx.fillStyle = '#690B1A';
     ctx.font = `bold ${s(13)}px sans-serif`;
     ctx.textAlign = 'center';
@@ -842,7 +786,6 @@ export async function renderFinalStripCanvas(
       ctx.fillText('★', canvasW - s(44), sy);
     }
 
-    // Teks THEATER TICKET & Seat no. 12 Row 3
     ctx.fillStyle = '#690B1A';
     ctx.font = `900 ${s(30)}px Georgia, serif`;
     ctx.fillText('THEATER', canvasW / 2, canvasH - s(96));
@@ -850,10 +793,7 @@ export async function renderFinalStripCanvas(
     ctx.fillText('TICKET', canvasW / 2, canvasH - s(68));
     ctx.font = `italic ${s(15)}px Georgia, serif`;
     ctx.fillText('Seat no. 12 Row 3', canvasW / 2, canvasH - s(42));
-  }
-
-  // ================= 5. PHOTOLOOKUP 2026 (POTONGAN COAKAN TIKET + BINTANG PERSIS GAMBAR) =================
-  else if (template.frameStyle === 'photolookup_retro') {
+  } else if (template.frameStyle === 'photolookup_retro') {
     ctx.strokeStyle = '#13313D';
     ctx.lineWidth = s(22);
     ctx.strokeRect(0, 0, canvasW, canvasH);
@@ -862,7 +802,6 @@ export async function renderFinalStripCanvas(
     ctx.lineWidth = s(2.5);
     ctx.strokeRect(s(20), s(20), canvasW - s(40), canvasH - s(40));
 
-    // Coakan sobekan tiket di kiri & kanan bawah
     ctx.fillStyle = '#13313D';
     ctx.beginPath();
     ctx.arc(s(12), canvasH - s(152), s(14), 0, Math.PI * 2);
@@ -898,10 +837,7 @@ export async function renderFinalStripCanvas(
     ctx.fillStyle = '#13313D';
     ctx.font = `bold ${s(15)}px sans-serif`;
     ctx.fillText('★ ★ ★ ★ ★ ★ ★ ★ ★ ★ ★ ★', canvasW / 2, canvasH - s(52));
-  }
-
-  // ================= 6. MOVIE THEATRE STAMP (POTONGAN BERGERIGI PERANGKO RAPAT) =================
-  else if (template.frameStyle === 'movie_theatre_stamp') {
+  } else if (template.frameStyle === 'movie_theatre_stamp') {
     ctx.fillStyle = '#292020';
     for (let py = s(10); py < canvasH - s(10); py += s(14)) {
       ctx.beginPath();
@@ -937,10 +873,7 @@ export async function renderFinalStripCanvas(
     ctx.font = `bold ${s(10.5)}px sans-serif`;
     ctx.fillText('VW.COFFEE', canvasW / 2 + s(45), canvasH - s(46));
     ctx.fillText('LESUNPIPI.STUDIO', canvasW / 2 + s(45), canvasH - s(32));
-  }
-
-  // ================= 7. DENIM 1989 =================
-  else if (template.frameStyle === 'denim_1989') {
+  } else if (template.frameStyle === 'denim_1989') {
     ctx.strokeStyle = 'rgba(255,255,255,0.09)';
     ctx.lineWidth = 1;
     for (let i = -canvasH; i < canvasW + canvasH; i += s(6)) {
@@ -970,10 +903,7 @@ export async function renderFinalStripCanvas(
     ctx.font = `900 ${s(23)}px sans-serif`;
     ctx.fillText("TAYLOR'S VERSION", 0, 0);
     ctx.restore();
-  }
-
-  // ================= 8. UNDERGROUND LEVEL =================
-  else if (template.frameStyle === 'underground_ug') {
+  } else if (template.frameStyle === 'underground_ug') {
     ctx.fillStyle = '#FFFFFF';
     ctx.font = `bold ${s(20)}px monospace`;
     ctx.textAlign = 'left';
@@ -1025,10 +955,7 @@ export async function renderFinalStripCanvas(
     ctx.font = `900 ${s(11)}px sans-serif`;
     ctx.textAlign = 'center';
     ctx.fillText('PHOTOSTRIP', padX + s(105), canvasH - s(16));
-  }
-
-  // ================= 9. OURBOX BLACK FILM =================
-  else if (template.frameStyle === 'ourbox_film') {
+  } else if (template.frameStyle === 'ourbox_film') {
     ctx.fillStyle = '#FFFFFF';
     ctx.font = `900 ${s(32)}px sans-serif`;
     ctx.textAlign = 'left';
@@ -1036,10 +963,7 @@ export async function renderFinalStripCanvas(
     if (!isSingleCol) {
       ctx.fillText('ourbox', padX + photoW + gapX, s(56));
     }
-  }
-
-  // ================= 10. AIRMAIL POSTCARD (POTONGAN PERANGKO & GARIS MERAH BIRU) =================
-  else if (template.frameStyle === 'airmail_postcard') {
+  } else if (template.frameStyle === 'airmail_postcard') {
     for (let y = 0; y < canvasH; y += s(36)) {
       ctx.fillStyle = Math.floor(y / s(36)) % 2 === 0 ? '#991B1B' : '#1E3A8A';
       ctx.fillRect(0, y, s(16), s(18));
@@ -1058,15 +982,11 @@ export async function renderFinalStripCanvas(
     ctx.fillStyle = '#1E3A8A';
     ctx.font = `900 ${s(22)}px monospace`;
     ctx.fillText('1.10.14', canvasW / 2 + s(24), canvasH - s(42));
-  }
-
-  // ================= 11. WHITE TAPE STRIP =================
-  else if (template.frameStyle === 'ticket_anywhere_tape') {
+  } else if (template.frameStyle === 'ticket_anywhere_tape') {
     ctx.fillStyle = 'rgba(226, 217, 198, 0.88)';
     ctx.fillRect(canvasW / 2 - s(75), s(8), s(150), s(34));
   }
 
-  // ================= GAMBAR SEMUA SLOT FOTO 1:1 =================
   const totalNeeded = rows * cols;
   const loadedImages: (HTMLImageElement | null)[] = await Promise.all(
     slots.slice(0, totalNeeded).map(
@@ -1091,7 +1011,6 @@ export async function renderFinalStripCanvas(
       const x = padX + c * (photoW + gapX);
       const y = padTop + r * (photoH + gapY);
 
-      // Bingkai putih tipis khusus frame 90s ISO 400
       if (template.frameStyle === 'film_90s_iso400') {
         ctx.fillStyle = '#EAE8E1';
         ctx.fillRect(x - s(5), y - s(5), photoW + s(10), photoH + s(30));
@@ -1123,7 +1042,6 @@ export async function renderFinalStripCanvas(
         const offsetY = (photoH - drawH) / 2 + slot.cropY * photoH;
         ctx.drawImage(img, x + offsetX, y + offsetY, drawW, drawH);
       } else {
-        // Nomor slot halus di pratinjau
         ctx.fillStyle = 'rgba(255,255,255,0.45)';
         ctx.font = `bold ${s(22)}px sans-serif`;
         ctx.textAlign = 'center';
@@ -1138,7 +1056,6 @@ export async function renderFinalStripCanvas(
     }
   }
 
-  // Ornamen bunga & pita maroon di atas slot oval khusus Capturing Moments
   if (template.frameStyle === 'capturing_moments_oval') {
     const firstX = padX + photoW * 0.85;
     const firstY = padTop + photoH * 0.88;
