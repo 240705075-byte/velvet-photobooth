@@ -5,20 +5,43 @@ export interface FilterPreset {
   name: string;
   cssFilter: string;
   overlayColor?: string;
-  isBulge?: boolean;
+  isFisheye?: boolean;
   isGlow?: boolean;
 }
+
+export type StripFrameStyle =
+  | 'velvet_luxe'
+  | 'cinema_ticket'
+  | 'retro_35mm'
+  | 'bts_backstage'
+  | 'polaroid_classic'
+  | 'receipt_minimal'
+  | 'editorial_press'
+  | 'y2k_chrome'
+  | 'coquette_lace'
+  | 'matcha_gallery'
+  | 'vintage_sepia'
+  | 'midnight_neon'
+  | 'botanical_press'
+  | 'minimal_ivory'
+  | 'espresso_studio'
+  | 'cyber_grid'
+  | 'cherry_gloss'
+  | 'nordic_slate'
+  | 'golden_hour'
+  | 'old_money';
 
 export interface StripTemplate {
   id: string;
   name: string;
+  category: string;
+  frameStyle: StripFrameStyle;
   bgColor: string;
   secondaryBg: string;
   borderColor: string;
   textColor: string;
   accentColor: string;
   footerText: string;
-  pattern: 'solid' | 'film' | 'minimal' | 'glass';
 }
 
 export interface PhotoSlot {
@@ -30,11 +53,11 @@ export interface PhotoSlot {
 
 export const CAMERA_FILTERS: FilterPreset[] = [
   { id: 'normal', name: 'Normal', cssFilter: 'none' },
-  { id: 'glow', name: 'Glowing Soft', cssFilter: 'brightness(1.1) contrast(1.04) saturate(1.15) drop-shadow(0 0 8px rgba(255,235,210,0.45))', isGlow: true },
-  { id: 'bulge', name: 'Kaca Cembung', cssFilter: 'contrast(1.1) saturate(1.12)', isBulge: true },
+  { id: 'fisheye', name: 'Fisheye 180°', cssFilter: 'contrast(1.12) saturate(1.18)', isFisheye: true },
+  { id: 'glow', name: 'Glowing Soft', cssFilter: 'brightness(1.1) contrast(1.04) saturate(1.16)', isGlow: true },
   { id: 'noir', name: 'Classic Noir', cssFilter: 'grayscale(1) contrast(1.38) brightness(0.95)' },
   { id: 'retro98', name: 'Retro Film 98', cssFilter: 'sepia(0.32) contrast(1.16) brightness(1.03) saturate(1.28)' },
-  { id: 'maroon', name: 'Velvet Maroon', cssFilter: 'sepia(0.24) hue-rotate(-25deg) saturate(1.4) contrast(1.12)', overlayColor: 'rgba(115, 0, 28, 0.16)' },
+  { id: 'maroon', name: 'Crimson Velvet', cssFilter: 'sepia(0.22) hue-rotate(-22deg) saturate(1.42) contrast(1.12)', overlayColor: 'rgba(135, 10, 38, 0.16)' },
   { id: 'rosegold', name: 'Rose Gold', cssFilter: 'sepia(0.24) saturate(1.32) brightness(1.06)', overlayColor: 'rgba(229, 193, 133, 0.14)' },
   { id: 'golden', name: 'Golden Hour', cssFilter: 'sepia(0.38) saturate(1.48) contrast(1.08) brightness(1.05)' },
   { id: 'arctic', name: 'Cold Arctic', cssFilter: 'hue-rotate(180deg) saturate(0.85) brightness(1.07) contrast(1.12)' },
@@ -43,268 +66,294 @@ export const CAMERA_FILTERS: FilterPreset[] = [
 
 export const STRIP_TEMPLATES: StripTemplate[] = [
   {
-    id: 'velvet_maroon',
-    name: 'Velvet Maroon Luxe',
-    bgColor: '#2B040C',
-    secondaryBg: '#4A0816',
+    id: 'velvet_luxe',
+    name: 'Velvet Crimson Luxe',
+    category: 'Signature',
+    frameStyle: 'velvet_luxe',
+    bgColor: '#4A0614',
+    secondaryBg: '#7A0C24',
     borderColor: '#E5C185',
-    textColor: '#FCE8C5',
+    textColor: '#FFF5F7',
     accentColor: '#E5C185',
-    footerText: 'VELVET BOOTH • SIGNATURE EDITION',
-    pattern: 'solid',
+    footerText: 'VELVET BOOTH • SIGNATURE',
   },
   {
-    id: 'minimal_pure',
-    name: 'Minimalist Pure White',
-    bgColor: '#FFFFFF',
-    secondaryBg: '#F8FAFC',
-    borderColor: '#E2E8F0',
-    textColor: '#0F172A',
-    accentColor: '#6B0B1E',
-    footerText: 'VELVET BOOTH • CLEAN STUDIO',
-    pattern: 'minimal',
+    id: 'cinema_ticket',
+    name: 'Cinema Premiere Ticket',
+    category: 'Bioskop',
+    frameStyle: 'cinema_ticket',
+    bgColor: '#1E080C',
+    secondaryBg: '#330D14',
+    borderColor: '#FBBF24',
+    textColor: '#FEF3C7',
+    accentColor: '#F59E0B',
+    footerText: 'ADMIT ONE • ROW A SEAT 01',
   },
   {
-    id: 'soft_cream',
-    name: 'Soft Cream Aesthetic',
-    bgColor: '#FAF6F0',
-    secondaryBg: '#F2EAE0',
-    borderColor: '#D6C7B2',
-    textColor: '#3E352C',
-    accentColor: '#8C6D46',
-    footerText: 'VELVET BOOTH • AESTHETIC ARCHIVE',
-    pattern: 'minimal',
-  },
-  {
-    id: 'retro_kodak',
-    name: 'Retro Kodak 35mm',
+    id: 'retro_35mm',
+    name: 'Kodak 35mm Film Roll',
+    category: 'Retro Film',
+    frameStyle: 'retro_35mm',
     bgColor: '#121212',
-    secondaryBg: '#1E1E1E',
+    secondaryBg: '#1C1C1E',
     borderColor: '#F59E0B',
     textColor: '#FBBF24',
     accentColor: '#F59E0B',
-    footerText: 'VELVET BOOTH • KODAK 35MM FILM',
-    pattern: 'film',
+    footerText: 'KODAK PORTRA 400 • 35MM',
   },
   {
-    id: 'oat_milk',
-    name: 'Oat Milk Minimal',
-    bgColor: '#EFECE6',
-    secondaryBg: '#E5E0D5',
-    borderColor: '#B8AFA1',
-    textColor: '#2D2A26',
-    accentColor: '#6B5E4C',
-    footerText: 'VELVET BOOTH • ATELIER SERIES',
-    pattern: 'minimal',
+    id: 'bts_backstage',
+    name: 'BTS Studio Viewfinder',
+    category: 'BTS Frame',
+    frameStyle: 'bts_backstage',
+    bgColor: '#18181B',
+    secondaryBg: '#27272A',
+    borderColor: '#EF4444',
+    textColor: '#FAFAFA',
+    accentColor: '#EF4444',
+    footerText: 'REC ● RAW CAMERA ROLL',
   },
   {
-    id: 'matcha_latte',
-    name: 'Matcha Latte',
-    bgColor: '#EDF2EA',
-    secondaryBg: '#DCE5D7',
-    borderColor: '#8FA382',
-    textColor: '#283621',
-    accentColor: '#4E6642',
-    footerText: 'VELVET BOOTH • KYOTO EDITION',
-    pattern: 'minimal',
+    id: 'minimal_ivory',
+    name: 'Pure Minimalist White',
+    category: 'Minimalist',
+    frameStyle: 'minimal_ivory',
+    bgColor: '#FFFFFF',
+    secondaryBg: '#F8FAFC',
+    borderColor: '#CBD5E1',
+    textColor: '#0F172A',
+    accentColor: '#7F1D1D',
+    footerText: 'VELVET BOOTH • STUDIO',
   },
   {
-    id: 'sage_botanical',
-    name: 'Sage Botanical',
-    bgColor: '#2A382E',
-    secondaryBg: '#394B3E',
-    borderColor: '#B8C9BA',
-    textColor: '#F0F5F1',
-    accentColor: '#C5D6C7',
-    footerText: 'VELVET BOOTH • BOTANICAL STUDIO',
-    pattern: 'solid',
+    id: 'receipt_minimal',
+    name: 'Aesthetic Store Receipt',
+    category: 'Editorial',
+    frameStyle: 'receipt_minimal',
+    bgColor: '#F7F6F2',
+    secondaryBg: '#EFECE6',
+    borderColor: '#44403C',
+    textColor: '#1C1917',
+    accentColor: '#57534E',
+    footerText: 'THANK YOU FOR VISITING',
   },
   {
-    id: 'coquette_ribbon',
-    name: 'Coquette Blush',
+    id: 'editorial_press',
+    name: 'Vogue Daily Newsprint',
+    category: 'Editorial',
+    frameStyle: 'editorial_press',
+    bgColor: '#EAE4D7',
+    secondaryBg: '#DFD7C5',
+    borderColor: '#1C1917',
+    textColor: '#1C1917',
+    accentColor: '#881337',
+    footerText: 'THE VELVET CHRONICLE',
+  },
+  {
+    id: 'polaroid_classic',
+    name: 'Soft Cream Polaroid',
+    category: 'Aesthetic',
+    frameStyle: 'polaroid_classic',
+    bgColor: '#FAF5EE',
+    secondaryBg: '#F2E8DC',
+    borderColor: '#D6C5B3',
+    textColor: '#3E3228',
+    accentColor: '#8C6239',
+    footerText: 'INSTANT ARCHIVE EDITION',
+  },
+  {
+    id: 'y2k_chrome',
+    name: 'Y2K Silver Chrome',
+    category: 'Modern',
+    frameStyle: 'y2k_chrome',
+    bgColor: '#1E293B',
+    secondaryBg: '#334155',
+    borderColor: '#E2E8F0',
+    textColor: '#F8FAFC',
+    accentColor: '#38BDF8',
+    footerText: 'CYBER BOOTH • 2000s',
+  },
+  {
+    id: 'coquette_lace',
+    name: 'Coquette Ribbon Blush',
+    category: 'Aesthetic',
+    frameStyle: 'coquette_lace',
     bgColor: '#FDF2F8',
     secondaryBg: '#FCE7F3',
     borderColor: '#F472B6',
     textColor: '#831843',
     accentColor: '#DB2777',
-    footerText: 'VELVET BOOTH • CHÉRIE COLLECTION',
-    pattern: 'minimal',
+    footerText: 'CHÉRIE MON AMOUR',
   },
   {
-    id: 'espresso_mocha',
-    name: 'Espresso Mocha',
-    bgColor: '#2C1E18',
-    secondaryBg: '#3E2B23',
-    borderColor: '#C8A98E',
-    textColor: '#F5EBE1',
-    accentColor: '#D6B89C',
-    footerText: 'VELVET BOOTH • ROASTERY PRESS',
-    pattern: 'solid',
+    id: 'matcha_gallery',
+    name: 'Kyoto Matcha Minimal',
+    category: 'Aesthetic',
+    frameStyle: 'matcha_gallery',
+    bgColor: '#EDF3EA',
+    secondaryBg: '#DCE6D7',
+    borderColor: '#7C9473',
+    textColor: '#24331E',
+    accentColor: '#4A6340',
+    footerText: 'KYOTO STUDIO ARCHIVE',
   },
   {
-    id: 'lavender_mist',
-    name: 'Lavender Mist',
-    bgColor: '#F3F0FF',
-    secondaryBg: '#E5DEFF',
-    borderColor: '#A78BFA',
-    textColor: '#3B276B',
-    accentColor: '#7C3AED',
-    footerText: 'VELVET BOOTH • DREAMSCAPE',
-    pattern: 'minimal',
+    id: 'midnight_neon',
+    name: 'Late Night Cinema',
+    category: 'Bioskop',
+    frameStyle: 'midnight_neon',
+    bgColor: '#090D16',
+    secondaryBg: '#131B2E',
+    borderColor: '#F43F5E',
+    textColor: '#FFE4E6',
+    accentColor: '#FB7185',
+    footerText: 'MIDNIGHT SCREENING',
   },
   {
-    id: 'midnight_obsidian',
-    name: 'Midnight Obsidian',
-    bgColor: '#0B0F19',
-    secondaryBg: '#161E31',
-    borderColor: '#64748B',
-    textColor: '#F8FAFC',
-    accentColor: '#94A3B8',
-    footerText: 'VELVET BOOTH • NOCTURNE',
-    pattern: 'glass',
+    id: 'vintage_sepia',
+    name: '1970s Super 8 Film',
+    category: 'Retro Film',
+    frameStyle: 'vintage_sepia',
+    bgColor: '#2B1D14',
+    secondaryBg: '#3D2A1D',
+    borderColor: '#D97706',
+    textColor: '#FDE68A',
+    accentColor: '#F59E0B',
+    footerText: 'SUPER 8MM • KODACHROME',
   },
   {
-    id: 'editorial_press',
-    name: 'Editorial Newsprint',
-    bgColor: '#E8E4D9',
-    secondaryBg: '#DCD6C6',
-    borderColor: '#292524',
-    textColor: '#1C1917',
-    accentColor: '#7F1D1D',
-    footerText: 'VELVET BOOTH • THE DAILY EDITION',
-    pattern: 'minimal',
+    id: 'botanical_press',
+    name: 'Sage Botanical Frame',
+    category: 'Aesthetic',
+    frameStyle: 'botanical_press',
+    bgColor: '#243329',
+    secondaryBg: '#324739',
+    borderColor: '#B8CCB9',
+    textColor: '#F0F7F2',
+    accentColor: '#C7DBC8',
+    footerText: 'BOTANICAL CONSERVATORY',
   },
   {
-    id: 'champagne_silk',
-    name: 'Champagne Silk',
-    bgColor: '#F7EFE5',
-    secondaryBg: '#EDE0D0',
-    borderColor: '#C5A880',
-    textColor: '#4A3B2C',
-    accentColor: '#9E7B4F',
-    footerText: 'VELVET BOOTH • HAUTE COUTURE',
-    pattern: 'solid',
+    id: 'espresso_studio',
+    name: 'Espresso Dark Roast',
+    category: 'Minimalist',
+    frameStyle: 'espresso_studio',
+    bgColor: '#261712',
+    secondaryBg: '#3B241C',
+    borderColor: '#D6B89C',
+    textColor: '#F7EDE4',
+    accentColor: '#E0C3A8',
+    footerText: 'ROASTERY GALLERY',
   },
   {
-    id: 'terracotta_clay',
-    name: 'Terracotta Clay',
-    bgColor: '#6E352C',
-    secondaryBg: '#854237',
-    borderColor: '#E6C2B5',
-    textColor: '#FDF4F0',
-    accentColor: '#F0CFC3',
-    footerText: 'VELVET BOOTH • EARTH TONE',
-    pattern: 'solid',
+    id: 'cyber_grid',
+    name: 'Behind The Lens Sheet',
+    category: 'BTS Frame',
+    frameStyle: 'cyber_grid',
+    bgColor: '#111827',
+    secondaryBg: '#1F2937',
+    borderColor: '#10B981',
+    textColor: '#ECFDF5',
+    accentColor: '#34D399',
+    footerText: 'CONTACT SHEET • ISO 800',
   },
   {
-    id: 'baby_blue',
-    name: 'Baby Blue Cloud',
-    bgColor: '#EFF6FF',
-    secondaryBg: '#DBEAFE',
-    borderColor: '#93C5FD',
-    textColor: '#1E3A8A',
-    accentColor: '#2563EB',
-    footerText: 'VELVET BOOTH • SKYLINE STUDIO',
-    pattern: 'minimal',
+    id: 'cherry_gloss',
+    name: 'Cherry Velvet Gloss',
+    category: 'Signature',
+    frameStyle: 'cherry_gloss',
+    bgColor: '#69091E',
+    secondaryBg: '#940F2C',
+    borderColor: '#FECDD3',
+    textColor: '#FFF1F2',
+    accentColor: '#FDA4AF',
+    footerText: 'VELVET BOOTH • CHERRY',
   },
   {
-    id: 'monochrome_noir',
-    name: 'Monochrome Noir',
-    bgColor: '#09090B',
-    secondaryBg: '#18181B',
-    borderColor: '#E4E4E7',
-    textColor: '#FAFAFA',
-    accentColor: '#A1A1AA',
-    footerText: 'VELVET BOOTH • MONO ARCHIVE',
-    pattern: 'film',
+    id: 'nordic_slate',
+    name: 'Nordic Stone Minimal',
+    category: 'Minimalist',
+    frameStyle: 'nordic_slate',
+    bgColor: '#E2E8F0',
+    secondaryBg: '#CBD5E1',
+    borderColor: '#334155',
+    textColor: '#0F172A',
+    accentColor: '#475569',
+    footerText: 'NORDIC ATELIER',
   },
   {
-    id: 'cherry_blossom',
-    name: 'Cherry Blossom',
-    bgColor: '#FFF1F2',
-    secondaryBg: '#FFE4E6',
-    borderColor: '#FDA4AF',
-    textColor: '#881337',
-    accentColor: '#E11D48',
-    footerText: 'VELVET BOOTH • SAKURA BLOOM',
-    pattern: 'minimal',
+    id: 'golden_hour',
+    name: 'Sunset Terracotta',
+    category: 'Aesthetic',
+    frameStyle: 'golden_hour',
+    bgColor: '#7C2D12',
+    secondaryBg: '#9A3412',
+    borderColor: '#FED7AA',
+    textColor: '#FFF7ED',
+    accentColor: '#FDBA74',
+    footerText: 'GOLDEN HOUR ARCHIVE',
   },
   {
-    id: 'slate_titanium',
-    name: 'Slate Titanium',
-    bgColor: '#27272A',
-    secondaryBg: '#3F3F46',
-    borderColor: '#D4D4D8',
-    textColor: '#F4F4F5',
-    accentColor: '#E4E4E7',
-    footerText: 'VELVET BOOTH • TITANIUM PRO',
-    pattern: 'glass',
-  },
-  {
-    id: 'sunset_peach',
-    name: 'Sunset Peach',
-    bgColor: '#FFF7ED',
-    secondaryBg: '#FFEDD5',
-    borderColor: '#FDBA74',
-    textColor: '#7C2D12',
-    accentColor: '#EA580C',
-    footerText: 'VELVET BOOTH • GOLDEN HOUR',
-    pattern: 'minimal',
-  },
-  {
-    id: 'old_money_emerald',
+    id: 'old_money',
     name: 'Old Money Emerald',
-    bgColor: '#062C22',
-    secondaryBg: '#0B3E31',
+    category: 'Signature',
+    frameStyle: 'old_money',
+    bgColor: '#052E22',
+    secondaryBg: '#094231',
     borderColor: '#D4AF37',
-    textColor: '#F3EFE0',
+    textColor: '#F5F0E1',
     accentColor: '#D4AF37',
-    footerText: 'VELVET BOOTH • HERITAGE CLUB',
-    pattern: 'solid',
+    footerText: 'VELVET HERITAGE CLUB',
   },
 ];
 
-function applyBulgeEffect(ctx: CanvasRenderingContext2D, width: number, height: number) {
-  const imgData = ctx.getImageData(0, 0, width, height);
-  const src = imgData.data;
-  const out = ctx.createImageData(width, height);
-  const dst = out.data;
+/**
+ * Efek Fisheye 180° cepat & anti-crash menggunakan radial barrel distortion teroptimasi
+ */
+function applySafeFisheye(ctx: CanvasRenderingContext2D, width: number, height: number) {
+  const srcData = ctx.getImageData(0, 0, width, height);
+  const src = srcData.data;
+  const dstData = ctx.createImageData(width, height);
+  const dst = dstData.data;
 
-  const cx = width / 2;
-  const cy = height / 2;
-  const radius = Math.min(cx, cy) * 0.95;
-  const strength = 0.55;
+  const cx = width * 0.5;
+  const cy = height * 0.5;
+  const maxR = Math.sqrt(cx * cx + cy * cy);
 
   for (let y = 0; y < height; y++) {
+    const ny = (y - cy) / maxR;
+    const ny2 = ny * ny;
     for (let x = 0; x < width; x++) {
-      const dx = x - cx;
-      const dy = y - cy;
-      const dist = Math.sqrt(dx * dx + dy * dy);
+      const nx = (x - cx) / maxR;
+      const r2 = nx * nx + ny2;
       const dstIdx = (y * width + x) * 4;
 
-      if (dist < radius) {
-        const norm = dist / radius;
-        const factor = Math.pow(norm, 1 + strength * (1 - norm));
-        const sx = Math.min(width - 1, Math.max(0, Math.round(cx + (dx / (norm || 1)) * factor * radius)));
-        const sy = Math.min(height - 1, Math.max(0, Math.round(cy + (dy / (norm || 1)) * factor * radius)));
+      // Distorsi cembung fisheye lembut
+      const factor = 0.72 + 0.48 * r2;
+      const sx = Math.round(cx + nx * factor * maxR);
+      const sy = Math.round(cy + ny * factor * maxR);
+
+      if (sx >= 0 && sx < width && sy >= 0 && sy < height) {
         const srcIdx = (sy * width + sx) * 4;
-        dst[dstIdx] = src[srcIdx];
-        dst[dstIdx + 1] = src[srcIdx + 1];
-        dst[dstIdx + 2] = src[srcIdx + 2];
-        dst[dstIdx + 3] = src[srcIdx + 3];
+        // Vinyet tepi lensa lebar halus
+        const vignette = Math.max(0.55, 1 - r2 * 0.55);
+        dst[dstIdx] = src[srcIdx] * vignette;
+        dst[dstIdx + 1] = src[srcIdx + 1] * vignette;
+        dst[dstIdx + 2] = src[srcIdx + 2] * vignette;
+        dst[dstIdx + 3] = 255;
       } else {
-        dst[dstIdx] = src[dstIdx];
-        dst[dstIdx + 1] = src[dstIdx + 1];
-        dst[dstIdx + 2] = src[dstIdx + 2];
-        dst[dstIdx + 3] = src[dstIdx + 3];
+        dst[dstIdx] = 15;
+        dst[dstIdx + 1] = 4;
+        dst[dstIdx + 2] = 8;
+        dst[dstIdx + 3] = 255;
       }
     }
   }
-  ctx.putImageData(out, 0, 0);
+  ctx.putImageData(dstData, 0, 0);
 }
 
 /**
- * Proses foto hasil jepretan: Kunci rasio 3:4, sinkronisasi mirror 100%, & filter warna
+ * Proses foto jepretan: Rasio 3:4, Mirror sinkron 100%, & Filter bebas crash
  */
 export async function processCapturedPhoto(
   rawUri: string,
@@ -319,58 +368,61 @@ export async function processCapturedPhoto(
     const img = new window.Image();
     img.crossOrigin = 'anonymous';
     img.onload = () => {
-      const targetW = 600;
-      const targetH = 800;
-      const canvas = document.createElement('canvas');
-      canvas.width = targetW;
-      canvas.height = targetH;
-      const ctx = canvas.getContext('2d');
-      if (!ctx) return resolve(rawUri);
+      try {
+        const targetW = 540;
+        const targetH = 720;
+        const canvas = document.createElement('canvas');
+        canvas.width = targetW;
+        canvas.height = targetH;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return resolve(rawUri);
 
-      const srcRatio = img.width / img.height;
-      const targetRatio = 3 / 4;
-      let sw = img.width;
-      let sh = img.height;
-      let sx = 0;
-      let sy = 0;
+        const srcRatio = img.width / img.height;
+        const targetRatio = 3 / 4;
+        let sw = img.width;
+        let sh = img.height;
+        let sx = 0;
+        let sy = 0;
 
-      if (srcRatio > targetRatio) {
-        sw = img.height * targetRatio;
-        sx = (img.width - sw) / 2;
-      } else {
-        sh = img.width / targetRatio;
-        sy = (img.height - sh) / 2;
-      }
+        if (srcRatio > targetRatio) {
+          sw = img.height * targetRatio;
+          sx = (img.width - sw) / 2;
+        } else {
+          sh = img.width / targetRatio;
+          sy = (img.height - sh) / 2;
+        }
 
-      ctx.save();
-      if (shouldMirror) {
-        ctx.translate(targetW, 0);
-        ctx.scale(-1, 1);
-      }
-      // Ambil filter bersih tanpa drop-shadow agar kompatibel penuh di canvas
-      const cleanCanvasFilter = (filter.cssFilter || 'none').replace(/drop-shadow\([^)]*\)/g, '').trim() || 'none';
-      ctx.filter = cleanCanvasFilter;
-      ctx.drawImage(img, sx, sy, sw, sh, 0, 0, targetW, targetH);
-      ctx.restore();
-
-      if (filter.isBulge) {
-        applyBulgeEffect(ctx, targetW, targetH);
-      }
-
-      if (filter.isGlow) {
         ctx.save();
-        ctx.globalAlpha = 0.28;
-        ctx.filter = 'blur(14px) brightness(1.25)';
-        ctx.drawImage(canvas, 0, 0);
+        if (shouldMirror) {
+          ctx.translate(targetW, 0);
+          ctx.scale(-1, 1);
+        }
+        const cleanFilter = (filter.cssFilter || 'none').replace(/drop-shadow\([^)]*\)/g, '').trim() || 'none';
+        ctx.filter = cleanFilter;
+        ctx.drawImage(img, sx, sy, sw, sh, 0, 0, targetW, targetH);
         ctx.restore();
-      }
 
-      if (filter.overlayColor) {
-        ctx.fillStyle = filter.overlayColor;
-        ctx.fillRect(0, 0, targetW, targetH);
-      }
+        if (filter.isFisheye) {
+          applySafeFisheye(ctx, targetW, targetH);
+        }
 
-      resolve(canvas.toDataURL('image/png', 0.92));
+        if (filter.isGlow) {
+          ctx.save();
+          ctx.globalAlpha = 0.26;
+          ctx.filter = 'blur(12px) brightness(1.22)';
+          ctx.drawImage(canvas, 0, 0);
+          ctx.restore();
+        }
+
+        if (filter.overlayColor) {
+          ctx.fillStyle = filter.overlayColor;
+          ctx.fillRect(0, 0, targetW, targetH);
+        }
+
+        resolve(canvas.toDataURL('image/png', 0.92));
+      } catch {
+        resolve(rawUri);
+      }
     };
     img.onerror = () => resolve(rawUri);
     img.src = rawUri;
@@ -378,13 +430,12 @@ export async function processCapturedPhoto(
 }
 
 /**
- * Gabungkan 6 atau 8 foto menjadi strip mewah tanpa nama pembuat aplikasi
+ * Render Strip Final dengan berbagai gaya frame (Cinema Ticket, Retro 35mm, BTS Viewfinder, Receipt, Minimalist)
  */
 export async function renderFinalStripCanvas(
   slots: PhotoSlot[],
   layoutMode: '6_foto' | '8_foto',
-  template: StripTemplate,
-  userName: string
+  template: StripTemplate
 ): Promise<string> {
   if (Platform.OS !== 'web') {
     return slots.find((s) => s.uri)?.uri || '';
@@ -394,11 +445,11 @@ export async function renderFinalStripCanvas(
   const cols = 2;
   const photoW = 360;
   const photoH = 480;
-  const padX = 34;
-  const padTop = 86;
-  const padBottom = 102;
+  const padX = 42;
+  const padTop = 94;
+  const padBottom = 108;
   const gapX = 28;
-  const gapY = 22;
+  const gapY = 24;
 
   const canvasW = padX * 2 + photoW * cols + gapX;
   const canvasH = padTop + photoH * rows + gapY * (rows - 1) + padBottom;
@@ -409,33 +460,85 @@ export async function renderFinalStripCanvas(
   const ctx = canvas.getContext('2d');
   if (!ctx) return '';
 
+  // Latar gradien dasar
   const grad = ctx.createLinearGradient(0, 0, canvasW, canvasH);
   grad.addColorStop(0, template.bgColor);
   grad.addColorStop(1, template.secondaryBg);
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, canvasW, canvasH);
 
-  ctx.strokeStyle = template.borderColor;
-  ctx.lineWidth = 5;
-  ctx.strokeRect(10, 10, canvasW - 20, canvasH - 20);
-
-  if (template.pattern === 'film') {
-    ctx.fillStyle = '#09090B';
-    for (let y = 26; y < canvasH - 26; y += 36) {
-      ctx.fillRect(14, y, 10, 18);
-      ctx.fillRect(canvasW - 24, y, 10, 18);
+  // Ornamen unik berdasarkan kategori template
+  if (template.frameStyle === 'retro_35mm' || template.frameStyle === 'vintage_sepia') {
+    // Lubang sprocket rol film 35mm di tepi kiri, tengah, dan kanan
+    ctx.fillStyle = '#050505';
+    for (let y = 24; y < canvasH - 24; y += 34) {
+      ctx.fillRect(12, y, 14, 20);
+      ctx.fillRect(canvasW / 2 - 6, y, 12, 20);
+      ctx.fillRect(canvasW - 26, y, 14, 20);
     }
+    ctx.fillStyle = template.accentColor;
+    ctx.font = 'bold 11px monospace';
+    ctx.textAlign = 'left';
+    ctx.fillText('▶ 35MM FILM  ISO 400', 42, 26);
+  } else if (template.frameStyle === 'cinema_ticket' || template.frameStyle === 'midnight_neon') {
+    // Perforasi tiket bioskop & garis putus-putus
+    ctx.strokeStyle = template.accentColor;
+    ctx.lineWidth = 3;
+    ctx.setLineDash([10, 8]);
+    ctx.strokeRect(16, 16, canvasW - 32, canvasH - 32);
+    ctx.setLineDash([]);
+
+    ctx.fillStyle = '#0B0305';
+    for (let x = 40; x < canvasW - 30; x += 48) {
+      ctx.beginPath();
+      ctx.arc(x, 0, 10, 0, Math.PI * 2);
+      ctx.arc(x, canvasH, 10, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  } else if (template.frameStyle === 'bts_backstage' || template.frameStyle === 'cyber_grid') {
+    // Grid viewfinder kamera & tanda REC
+    ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+    ctx.lineWidth = 1;
+    for (let gx = 0; gx < canvasW; gx += 40) {
+      ctx.beginPath();
+      ctx.moveTo(gx, 0);
+      ctx.lineTo(gx, canvasH);
+      ctx.stroke();
+    }
+    ctx.fillStyle = '#EF4444';
+    ctx.beginPath();
+    ctx.arc(54, 30, 6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#FAFAFA';
+    ctx.font = 'bold 12px monospace';
+    ctx.textAlign = 'left';
+    ctx.fillText('REC  [00:04:26:18]', 68, 34);
+  } else if (template.frameStyle === 'receipt_minimal' || template.frameStyle === 'editorial_press') {
+    // Garis pemisah struk / koran klasik
+    ctx.strokeStyle = template.borderColor;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(36, 76);
+    ctx.lineTo(canvasW - 36, 76);
+    ctx.moveTo(36, canvasH - 84);
+    ctx.lineTo(canvasW - 36, canvasH - 84);
+    ctx.stroke();
+  } else {
+    // Bingkai elegan standar
+    ctx.strokeStyle = template.borderColor;
+    ctx.lineWidth = 4;
+    ctx.strokeRect(14, 14, canvasW - 28, canvasH - 28);
   }
 
-  // Header Brand Velvet Photobooth
+  // Header Minimalis & Simpel (Tanpa nama Admin/Pembuat)
+  ctx.fillStyle = template.textColor;
+  ctx.font = 'bold 23px Georgia, serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('VELVET BOOTH', canvasW / 2, 46);
+
   ctx.fillStyle = template.accentColor;
   ctx.font = 'bold 12px sans-serif';
-  ctx.textAlign = 'center';
-  ctx.fillText('VP • VELVET PHOTOBOOTH', canvasW / 2, 34);
-
-  ctx.fillStyle = template.textColor;
-  ctx.font = 'bold 21px Georgia, serif';
-  ctx.fillText(template.name.toUpperCase(), canvasW / 2, 62);
+  ctx.fillText(template.name.toUpperCase(), canvasW / 2, 68);
 
   const loadedImages: (HTMLImageElement | null)[] = await Promise.all(
     slots.slice(0, rows * cols).map(
@@ -465,7 +568,7 @@ export async function renderFinalStripCanvas(
       ctx.rect(x, y, photoW, photoH);
       ctx.clip();
 
-      ctx.fillStyle = '#180509';
+      ctx.fillStyle = '#140307';
       ctx.fillRect(x, y, photoW, photoH);
 
       if (img && slot) {
@@ -476,6 +579,21 @@ export async function renderFinalStripCanvas(
         const offsetY = (photoH - drawH) / 2 + slot.cropY * photoH;
         ctx.drawImage(img, x + offsetX, y + offsetY, drawW, drawH);
       }
+
+      // Nomor frame kecil di sudut foto untuk tema Film & BTS
+      if (
+        template.frameStyle === 'retro_35mm' ||
+        template.frameStyle === 'bts_backstage' ||
+        template.frameStyle === 'cyber_grid'
+      ) {
+        ctx.fillStyle = 'rgba(0,0,0,0.6)';
+        ctx.fillRect(x + 10, y + photoH - 28, 72, 20);
+        ctx.fillStyle = template.accentColor;
+        ctx.font = 'bold 11px monospace';
+        ctx.textAlign = 'left';
+        ctx.fillText(`FRAME 0${idx + 1}`, x + 16, y + photoH - 14);
+      }
+
       ctx.restore();
 
       ctx.strokeStyle = template.borderColor;
@@ -484,20 +602,20 @@ export async function renderFinalStripCanvas(
     }
   }
 
-  // Footer Strip (Hanya nama user & tanggal, tanpa nama pembuat aplikasi)
+  // Footer Minimalis (Hanya tagline template & tanggal)
   const dateStr = new Date().toLocaleDateString('id-ID', {
     day: '2-digit',
     month: 'short',
     year: 'numeric',
   });
   ctx.fillStyle = template.accentColor;
-  ctx.font = 'bold 16px sans-serif';
+  ctx.font = 'bold 15px sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText(`${template.footerText}`, canvasW / 2, canvasH - 52);
+  ctx.fillText(template.footerText, canvasW / 2, canvasH - 52);
 
   ctx.fillStyle = template.textColor;
-  ctx.font = '13px sans-serif';
-  ctx.fillText(`${userName} • ${dateStr}`, canvasW / 2, canvasH - 28);
+  ctx.font = '12.5px sans-serif';
+  ctx.fillText(dateStr, canvasW / 2, canvasH - 28);
 
   return canvas.toDataURL('image/png', 0.95);
 }
