@@ -207,7 +207,7 @@ const LAYOUT_OPTIONS: { id: LayoutMode; title: string; sub: string; count: numbe
 ];
 
 export default function App() {
-  const [screen, setScreen] = useState<'auth' | 'studio' | 'admin'>('studio');
+  const [screen, setScreen] = useState<'auth' | 'studio' | 'admin'>('auth');
   const [authMode, setAuthMode] = useState<'login' | 'register'>('login');
   const [currentUser, setCurrentUser] = useState<BoothUser | null>(null);
 
