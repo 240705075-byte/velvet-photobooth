@@ -30,23 +30,23 @@ export interface PhotoSlot {
 
 export const CAMERA_FILTERS: FilterPreset[] = [
   { id: 'normal', name: 'Normal', cssFilter: 'none' },
-  { id: 'glow', name: 'Glowing Soft', cssFilter: 'brightness(1.08) contrast(1.04) saturate(1.12)', isGlow: true },
-  { id: 'bulge', name: 'Kaca Cembung', cssFilter: 'contrast(1.08) saturate(1.1)', isBulge: true },
-  { id: 'noir', name: 'Classic Noir', cssFilter: 'grayscale(1) contrast(1.35) brightness(0.96)' },
-  { id: 'retro98', name: 'Retro Film 98', cssFilter: 'sepia(0.28) contrast(1.15) brightness(1.03) saturate(1.25)' },
-  { id: 'maroon', name: 'Velvet Maroon', cssFilter: 'sepia(0.2) hue-rotate(-25deg) saturate(1.35) contrast(1.1)', overlayColor: 'rgba(128, 0, 32, 0.14)' },
-  { id: 'rosegold', name: 'Rose Gold', cssFilter: 'sepia(0.22) saturate(1.3) brightness(1.06)', overlayColor: 'rgba(229, 193, 133, 0.12)' },
-  { id: 'golden', name: 'Golden Hour', cssFilter: 'sepia(0.35) saturate(1.45) contrast(1.08) brightness(1.05)' },
-  { id: 'arctic', name: 'Cold Arctic', cssFilter: 'hue-rotate(180deg) saturate(0.85) brightness(1.06) contrast(1.1)' },
-  { id: 'sepia', name: 'Sepia Luxe', cssFilter: 'sepia(0.75) contrast(1.15) brightness(0.98)' },
+  { id: 'glow', name: 'Glowing Soft', cssFilter: 'brightness(1.1) contrast(1.04) saturate(1.15) drop-shadow(0 0 8px rgba(255,235,210,0.45))', isGlow: true },
+  { id: 'bulge', name: 'Kaca Cembung', cssFilter: 'contrast(1.1) saturate(1.12)', isBulge: true },
+  { id: 'noir', name: 'Classic Noir', cssFilter: 'grayscale(1) contrast(1.38) brightness(0.95)' },
+  { id: 'retro98', name: 'Retro Film 98', cssFilter: 'sepia(0.32) contrast(1.16) brightness(1.03) saturate(1.28)' },
+  { id: 'maroon', name: 'Velvet Maroon', cssFilter: 'sepia(0.24) hue-rotate(-25deg) saturate(1.4) contrast(1.12)', overlayColor: 'rgba(115, 0, 28, 0.16)' },
+  { id: 'rosegold', name: 'Rose Gold', cssFilter: 'sepia(0.24) saturate(1.32) brightness(1.06)', overlayColor: 'rgba(229, 193, 133, 0.14)' },
+  { id: 'golden', name: 'Golden Hour', cssFilter: 'sepia(0.38) saturate(1.48) contrast(1.08) brightness(1.05)' },
+  { id: 'arctic', name: 'Cold Arctic', cssFilter: 'hue-rotate(180deg) saturate(0.85) brightness(1.07) contrast(1.12)' },
+  { id: 'sepia', name: 'Sepia Luxe', cssFilter: 'sepia(0.78) contrast(1.16) brightness(0.98)' },
 ];
 
 export const STRIP_TEMPLATES: StripTemplate[] = [
   {
     id: 'velvet_maroon',
     name: 'Velvet Maroon Luxe',
-    bgColor: '#3B0913',
-    secondaryBg: '#580E1D',
+    bgColor: '#2B040C',
+    secondaryBg: '#4A0816',
     borderColor: '#E5C185',
     textColor: '#FCE8C5',
     accentColor: '#E5C185',
@@ -60,7 +60,7 @@ export const STRIP_TEMPLATES: StripTemplate[] = [
     secondaryBg: '#F8FAFC',
     borderColor: '#E2E8F0',
     textColor: '#0F172A',
-    accentColor: '#7F1D1D',
+    accentColor: '#6B0B1E',
     footerText: 'VELVET BOOTH • CLEAN STUDIO',
     pattern: 'minimal',
   },
@@ -303,10 +303,13 @@ function applyBulgeEffect(ctx: CanvasRenderingContext2D, width: number, height: 
   ctx.putImageData(out, 0, 0);
 }
 
+/**
+ * Proses foto hasil jepretan: Kunci rasio 3:4, sinkronisasi mirror 100%, & filter warna
+ */
 export async function processCapturedPhoto(
   rawUri: string,
   filter: FilterPreset,
-  isMirrored: boolean
+  shouldMirror: boolean
 ): Promise<string> {
   if (Platform.OS !== 'web') {
     return rawUri;
@@ -340,11 +343,13 @@ export async function processCapturedPhoto(
       }
 
       ctx.save();
-      if (isMirrored) {
+      if (shouldMirror) {
         ctx.translate(targetW, 0);
         ctx.scale(-1, 1);
       }
-      ctx.filter = filter.cssFilter || 'none';
+      // Ambil filter bersih tanpa drop-shadow agar kompatibel penuh di canvas
+      const cleanCanvasFilter = (filter.cssFilter || 'none').replace(/drop-shadow\([^)]*\)/g, '').trim() || 'none';
+      ctx.filter = cleanCanvasFilter;
       ctx.drawImage(img, sx, sy, sw, sh, 0, 0, targetW, targetH);
       ctx.restore();
 
@@ -372,6 +377,9 @@ export async function processCapturedPhoto(
   });
 }
 
+/**
+ * Gabungkan 6 atau 8 foto menjadi strip mewah tanpa nama pembuat aplikasi
+ */
 export async function renderFinalStripCanvas(
   slots: PhotoSlot[],
   layoutMode: '6_foto' | '8_foto',
@@ -388,7 +396,7 @@ export async function renderFinalStripCanvas(
   const photoH = 480;
   const padX = 34;
   const padTop = 86;
-  const padBottom = 104;
+  const padBottom = 102;
   const gapX = 28;
   const gapY = 22;
 
@@ -419,11 +427,11 @@ export async function renderFinalStripCanvas(
     }
   }
 
-  // Personal Branding Header pada Strip
+  // Header Brand Velvet Photobooth
   ctx.fillStyle = template.accentColor;
   ctx.font = 'bold 12px sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText('VELVET BOOTH • BY MUHAMMAD NAUFAL', canvasW / 2, 34);
+  ctx.fillText('VP • VELVET PHOTOBOOTH', canvasW / 2, 34);
 
   ctx.fillStyle = template.textColor;
   ctx.font = 'bold 21px Georgia, serif';
@@ -476,7 +484,7 @@ export async function renderFinalStripCanvas(
     }
   }
 
-  // Footer Strip dengan Personal Branding
+  // Footer Strip (Hanya nama user & tanggal, tanpa nama pembuat aplikasi)
   const dateStr = new Date().toLocaleDateString('id-ID', {
     day: '2-digit',
     month: 'short',
@@ -485,11 +493,11 @@ export async function renderFinalStripCanvas(
   ctx.fillStyle = template.accentColor;
   ctx.font = 'bold 16px sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText(`${template.footerText}`, canvasW / 2, canvasH - 54);
+  ctx.fillText(`${template.footerText}`, canvasW / 2, canvasH - 52);
 
   ctx.fillStyle = template.textColor;
   ctx.font = '13px sans-serif';
-  ctx.fillText(`${userName} • ${dateStr} • By : Muhammad Naufal`, canvasW / 2, canvasH - 28);
+  ctx.fillText(`${userName} • ${dateStr}`, canvasW / 2, canvasH - 28);
 
   return canvas.toDataURL('image/png', 0.95);
 }
