@@ -6,7 +6,7 @@ export interface FilterPreset {
   cssFilter: string;
   overlayColor?: string;
   isFisheye?: boolean;
-  isGlow?: boolean;
+  glowStrength?: number;
 }
 
 export type LayoutMode = '2_foto' | '3_foto' | '4_foto' | '6_foto' | '8_foto';
@@ -26,15 +26,12 @@ export type StripFrameStyle =
 export interface StripTemplate {
   id: string;
   name: string;
-  tag: string;
   frameStyle: StripFrameStyle;
   bgColor: string;
   secondaryBg: string;
   borderColor: string;
   textColor: string;
   accentColor: string;
-  headerTitle: string;
-  subLabel: string;
 }
 
 export interface PhotoSlot {
@@ -44,153 +41,151 @@ export interface PhotoSlot {
   zoom: number;
 }
 
+// HANYA FILTER YANG DIMINTA: Normal, 3 Varian Glowing Mulus, Noir, dan Fisheye Cermin Cembung
 export const CAMERA_FILTERS: FilterPreset[] = [
   { id: 'normal', name: 'Normal', cssFilter: 'none' },
-  { id: 'fisheye', name: 'Fisheye Full', cssFilter: 'contrast(1.14) saturate(1.2)', isFisheye: true },
-  { id: 'glow', name: 'Glowing Soft', cssFilter: 'brightness(1.1) contrast(1.04) saturate(1.16)', isGlow: true },
-  { id: 'noir', name: 'Classic Noir', cssFilter: 'grayscale(1) contrast(1.38) brightness(0.95)' },
-  { id: 'retro98', name: 'Retro Film 98', cssFilter: 'sepia(0.32) contrast(1.16) brightness(1.03) saturate(1.28)' },
-  { id: 'maroon', name: 'Dark Maroon', cssFilter: 'sepia(0.24) hue-rotate(-22deg) saturate(1.42) contrast(1.14)', overlayColor: 'rgba(95, 6, 24, 0.18)' },
-  { id: 'rosegold', name: 'Rose Gold', cssFilter: 'sepia(0.24) saturate(1.32) brightness(1.06)', overlayColor: 'rgba(229, 193, 133, 0.14)' },
-  { id: 'golden', name: 'Golden Hour', cssFilter: 'sepia(0.38) saturate(1.48) contrast(1.08) brightness(1.05)' },
-  { id: 'arctic', name: 'Cold Arctic', cssFilter: 'hue-rotate(180deg) saturate(0.85) brightness(1.07) contrast(1.12)' },
-  { id: 'sepia', name: 'Sepia Luxe', cssFilter: 'sepia(0.78) contrast(1.16) brightness(0.98)' },
+  {
+    id: 'glow_soft',
+    name: 'Glowing Soft',
+    cssFilter: 'brightness(1.12) contrast(1.02) saturate(1.12)',
+    overlayColor: 'rgba(255, 236, 240, 0.12)',
+    glowStrength: 0.34,
+  },
+  {
+    id: 'glow_porcelain',
+    name: 'Glowing Porcelain',
+    cssFilter: 'brightness(1.18) contrast(0.98) saturate(1.06)',
+    overlayColor: 'rgba(255, 248, 252, 0.16)',
+    glowStrength: 0.42,
+  },
+  {
+    id: 'glow_peach',
+    name: 'Glowing Peach',
+    cssFilter: 'brightness(1.13) contrast(1.03) sepia(0.14) saturate(1.22)',
+    overlayColor: 'rgba(255, 218, 198, 0.15)',
+    glowStrength: 0.36,
+  },
+  {
+    id: 'noir',
+    name: 'Noir',
+    cssFilter: 'grayscale(1) contrast(1.42) brightness(0.95)',
+  },
+  {
+    id: 'fisheye',
+    name: 'Fisheye Cembung',
+    cssFilter: 'contrast(1.16) saturate(1.18)',
+    isFisheye: true,
+  },
 ];
 
+// 10 FRAME SAMA PERSIS DENGAN GAMBAR REFERENSI TANPA TAMBAHAN TEKS ASING
 export const STRIP_TEMPLATES: StripTemplate[] = [
   {
     id: 'denim_1989',
-    name: '1989 Denim Stars',
-    tag: 'DENIM',
+    name: '1989 Denim',
     frameStyle: 'denim_1989',
     bgColor: '#2B4870',
-    secondaryBg: '#1E3554',
+    secondaryBg: '#223B5E',
     borderColor: '#93C5FD',
     textColor: '#FFFFFF',
     accentColor: '#DBEAFE',
-    headerTitle: 'MOMENKU',
-    subLabel: "1989 TAYLOR'S VERSION",
   },
   {
     id: 'photolookup_retro',
     name: 'Photolookup 2026',
-    tag: 'RETRO TICKET',
     frameStyle: 'photolookup_retro',
     bgColor: '#F3D299',
-    secondaryBg: '#EBC380',
+    secondaryBg: '#EBC687',
     borderColor: '#13313D',
     textColor: '#991B1B',
     accentColor: '#13313D',
-    headerTitle: 'GOOD THINGS HAPPINESS',
-    subLabel: 'PHOTOLOOKUP • 2026',
   },
   {
     id: 'underground_ug',
     name: 'Underground Level',
-    tag: 'CAMERA HUD',
     frameStyle: 'underground_ug',
-    bgColor: '#0D0D0D',
-    secondaryBg: '#171717',
+    bgColor: '#0A0A0A',
+    secondaryBg: '#0A0A0A',
     borderColor: '#FFFFFF',
     textColor: '#FFFFFF',
-    accentColor: '#FACC15',
-    headerTitle: 'UNDERGROUND LEVEL (UG)',
-    subLabel: 'HDTV • RVB • 8.5',
+    accentColor: '#FFFFFF',
   },
   {
     id: 'ourbox_film',
-    name: 'Ourbox Black Film',
-    tag: 'FILM',
+    name: 'Ourbox Black',
     frameStyle: 'ourbox_film',
     bgColor: '#09090B',
-    secondaryBg: '#121215',
+    secondaryBg: '#09090B',
     borderColor: '#FFFFFF',
     textColor: '#FFFFFF',
-    accentColor: '#E4E4E7',
-    headerTitle: 'ourbox',
-    subLabel: 'OURBOX FILM',
+    accentColor: '#FFFFFF',
   },
   {
     id: 'theater_ticket_maroon',
-    name: 'Theater Ticket Maroon',
-    tag: 'THEATER',
+    name: 'Theater Ticket',
     frameStyle: 'theater_ticket_maroon',
     bgColor: '#690B1A',
-    secondaryBg: '#4C0611',
-    borderColor: '#F5E1A4',
+    secondaryBg: '#5A0815',
+    borderColor: '#F7E7B4',
     textColor: '#690B1A',
-    accentColor: '#F5E1A4',
-    headerTitle: 'THEATER TICKET',
-    subLabel: 'Seat no. 12 Row 3',
+    accentColor: '#F7E7B4',
   },
   {
     id: 'movie_theatre_stamp',
-    name: 'Movie Theatre Stamp',
-    tag: 'ADMIT ONE',
+    name: 'Movie Theatre',
     frameStyle: 'movie_theatre_stamp',
     bgColor: '#F4EFE6',
-    secondaryBg: '#E8E0D2',
+    secondaryBg: '#EDE6D8',
     borderColor: '#3B2F2F',
     textColor: '#292020',
     accentColor: '#881337',
-    headerTitle: 'Movie Theatre',
-    subLabel: '15¢ | ADMIT ONE | ONE DAY',
   },
   {
     id: 'ticket_anywhere_tape',
-    name: 'Ticket To Anywhere',
-    tag: 'TAPE MINIMAL',
+    name: 'White Tape Strip',
     frameStyle: 'ticket_anywhere_tape',
-    bgColor: '#F5F4F0',
-    secondaryBg: '#EAE8E1',
+    bgColor: '#F7F6F2',
+    secondaryBg: '#F2F0EB',
     borderColor: '#D6D3C9',
     textColor: '#1C1917',
     accentColor: '#78716C',
-    headerTitle: 'Ticket To Anywhere',
-    subLabel: 'NO. 146017',
   },
   {
     id: 'about_you_mono',
-    name: 'About You White',
-    tag: 'MINIMAL',
+    name: 'Pure White Strip',
     frameStyle: 'about_you_mono',
     bgColor: '#FAFAFA',
     secondaryBg: '#F4F4F5',
-    borderColor: '#18181B',
+    borderColor: '#E4E4E7',
     textColor: '#18181B',
     accentColor: '#52525B',
-    headerTitle: 'ABOUT YOU',
-    subLabel: 'VOL. 1... NO. 1',
   },
   {
     id: 'airmail_postcard',
     name: 'Airmail Postcard',
-    tag: 'POSTCARD',
     frameStyle: 'airmail_postcard',
     bgColor: '#DFC7A7',
-    secondaryBg: '#D1B590',
+    secondaryBg: '#D6BA96',
     borderColor: '#1E3A8A',
     textColor: '#1E3A8A',
     accentColor: '#991B1B',
-    headerTitle: 'FIRST CLASS',
-    subLabel: 'LUCKY IN LOVE',
   },
   {
     id: 'capturing_moments_oval',
     name: 'Capturing Moments',
-    tag: 'OVAL BARCODE',
     frameStyle: 'capturing_moments_oval',
     bgColor: '#6E0A16',
-    secondaryBg: '#4F050E',
+    secondaryBg: '#5C0711',
     borderColor: '#FAF5EE',
     textColor: '#FFFFFF',
     accentColor: '#FAF5EE',
-    headerTitle: 'Capturing Moments',
-    subLabel: 'ARCHIVE EDITION',
   },
 ];
 
-function applyFullScreenFisheye(ctx: CanvasRenderingContext2D, width: number, height: number) {
+/**
+ * Distorsi Fisheye Cermin Cembung Kuat (Strong Convex Mirror Barrel Distortion)
+ */
+function applyConvexMirrorFisheye(ctx: CanvasRenderingContext2D, width: number, height: number) {
   const srcData = ctx.getImageData(0, 0, width, height);
   const src = srcData.data;
   const dstData = ctx.createImageData(width, height);
@@ -207,12 +202,17 @@ function applyFullScreenFisheye(ctx: CanvasRenderingContext2D, width: number, he
       const r2 = nx * nx + ny2;
       const dstIdx = (y * width + x) * 4;
 
-      const k = 0.62 + 0.38 * Math.min(1.4, r2);
-      const sx = Math.min(width - 1, Math.max(0, Math.round(cx + nx * k * cx)));
-      const sy = Math.min(height - 1, Math.max(0, Math.round(cy + ny * k * cy)));
+      // Rumus cermin cembung: bagian tengah membesar & tepi melengkung kuat ke dalam
+      const r = Math.sqrt(r2);
+      const convexFactor = Math.pow(r, 1.55) * 0.85 + 0.34 * r;
+      const scale = r === 0 ? 0.34 : convexFactor / r;
+
+      const sx = Math.min(width - 1, Math.max(0, Math.round(cx + nx * scale * cx)));
+      const sy = Math.min(height - 1, Math.max(0, Math.round(cy + ny * scale * cy)));
       const srcIdx = (sy * width + sx) * 4;
 
-      const edgeShade = Math.max(0.68, 1 - r2 * 0.22);
+      // Vignette halus khas cermin cembung di sudut luar
+      const edgeShade = Math.max(0.55, 1 - Math.pow(r2, 1.4) * 0.28);
       dst[dstIdx] = src[srcIdx] * edgeShade;
       dst[dstIdx + 1] = src[srcIdx + 1] * edgeShade;
       dst[dstIdx + 2] = src[srcIdx + 2] * edgeShade;
@@ -264,21 +264,30 @@ export async function processCapturedPhoto(
           ctx.translate(targetW, 0);
           ctx.scale(-1, 1);
         }
-        const cleanFilter = (filter.cssFilter || 'none').replace(/drop-shadow\([^)]*\)/g, '').trim() || 'none';
+        const cleanFilter = (filter.cssFilter || 'none').trim() || 'none';
         ctx.filter = cleanFilter;
         ctx.drawImage(img, sx, sy, sw, sh, 0, 0, targetW, targetH);
         ctx.restore();
 
-        if (filter.isFisheye) {
-          applyFullScreenFisheye(ctx, targetW, targetH);
-        }
-
-        if (filter.isGlow) {
+        // Efek Glowing Mulus (Skin-smoothing soft diffusion glow)
+        if (filter.glowStrength && filter.glowStrength > 0) {
           ctx.save();
-          ctx.globalAlpha = 0.26;
-          ctx.filter = 'blur(12px) brightness(1.22)';
+          ctx.globalCompositeOperation = 'screen';
+          ctx.globalAlpha = filter.glowStrength;
+          ctx.filter = 'blur(14px) brightness(1.18)';
           ctx.drawImage(canvas, 0, 0);
           ctx.restore();
+
+          ctx.save();
+          ctx.globalAlpha = filter.glowStrength * 0.55;
+          ctx.filter = 'blur(5px)';
+          ctx.drawImage(canvas, 0, 0);
+          ctx.restore();
+        }
+
+        // Efek Fisheye Cermin Cembung
+        if (filter.isFisheye) {
+          applyConvexMirrorFisheye(ctx, targetW, targetH);
         }
 
         if (filter.overlayColor) {
@@ -286,7 +295,7 @@ export async function processCapturedPhoto(
           ctx.fillRect(0, 0, targetW, targetH);
         }
 
-        resolve(canvas.toDataURL('image/png', 0.92));
+        resolve(canvas.toDataURL('image/png', 0.94));
       } catch {
         resolve(rawUri);
       }
@@ -296,7 +305,15 @@ export async function processCapturedPhoto(
   });
 }
 
-function drawStar(ctx: CanvasRenderingContext2D, cx: number, cy: number, outerR: number, innerR: number, fill?: string, stroke?: string) {
+function drawStitchedStar(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  outerR: number,
+  innerR: number,
+  fill: string,
+  stroke: string
+) {
   ctx.save();
   ctx.beginPath();
   for (let i = 0; i < 10; i++) {
@@ -308,23 +325,50 @@ function drawStar(ctx: CanvasRenderingContext2D, cx: number, cy: number, outerR:
     else ctx.lineTo(x, y);
   }
   ctx.closePath();
-  if (fill) {
-    ctx.fillStyle = fill;
-    ctx.fill();
-  }
-  if (stroke) {
-    ctx.strokeStyle = stroke;
-    ctx.lineWidth = 2;
-    ctx.stroke();
-  }
+  ctx.fillStyle = fill;
+  ctx.fill();
+  ctx.strokeStyle = stroke;
+  ctx.lineWidth = 2;
+  ctx.stroke();
   ctx.restore();
 }
 
-function drawBarcode(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, color: string) {
+function drawSolidStar(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  outerR: number,
+  innerR: number,
+  fill: string
+) {
+  ctx.save();
+  ctx.beginPath();
+  for (let i = 0; i < 10; i++) {
+    const r = i % 2 === 0 ? outerR : innerR;
+    const angle = (Math.PI / 5) * i - Math.PI / 2;
+    const x = cx + Math.cos(angle) * r;
+    const y = cy + Math.sin(angle) * r;
+    if (i === 0) ctx.moveTo(x, y);
+    else ctx.lineTo(x, y);
+  }
+  ctx.closePath();
+  ctx.fillStyle = fill;
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawBarcode(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  color: string
+) {
   ctx.save();
   ctx.fillStyle = color;
   let curX = x;
-  const pattern = [5, 2, 7, 2, 3, 5, 2, 6, 3, 2, 7, 2, 5, 3, 2, 6, 4, 2, 3, 7, 2, 5];
+  const pattern = [6, 2, 8, 2, 3, 6, 2, 7, 3, 2, 8, 2, 5, 3, 2, 7, 4, 2, 3, 8, 2, 5];
   let i = 0;
   while (curX < x + w - 6) {
     const barW = pattern[i % pattern.length];
@@ -337,7 +381,15 @@ function drawBarcode(ctx: CanvasRenderingContext2D, x: number, y: number, w: num
   ctx.restore();
 }
 
-function drawVerticalText(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, angleRad: number, color: string, font: string) {
+function drawVerticalText(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  x: number,
+  y: number,
+  angleRad: number,
+  color: string,
+  font: string
+) {
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(angleRad);
@@ -349,8 +401,7 @@ function drawVerticalText(ctx: CanvasRenderingContext2D, text: string, x: number
 }
 
 /**
- * Render Strip Final: Mendukung 2, 3, 4 Foto (1 Kolom) dan 6, 8 Foto (2 Kolom)
- * dengan 10 desain persis seperti gambar referensi
+ * Render Strip Final: SAMA PERSIS DENGAN GAMBAR REFERENSI, TANPA TAMBAHAN APAPUN
  */
 export async function renderFinalStripCanvas(
   slots: PhotoSlot[],
@@ -372,11 +423,30 @@ export async function renderFinalStripCanvas(
 
   const photoW = isSingleCol ? 420 : 350;
   const photoH = isSingleCol ? 540 : 450;
-  const padX = isSingleCol ? 64 : 56;
-  const padTop = template.frameStyle === 'movie_theatre_stamp' || template.frameStyle === 'capturing_moments_oval' ? 145 : 96;
-  const padBottom = 165;
-  const gapX = 44;
-  const gapY = 28;
+  const padX = isSingleCol ? 58 : 52;
+
+  const padTop =
+    template.frameStyle === 'movie_theatre_stamp'
+      ? 148
+      : template.frameStyle === 'capturing_moments_oval'
+      ? 152
+      : template.frameStyle === 'ourbox_film'
+      ? 86
+      : template.frameStyle === 'ticket_anywhere_tape'
+      ? 54
+      : template.frameStyle === 'about_you_mono'
+      ? 42
+      : 68;
+
+  const padBottom =
+    template.frameStyle === 'ticket_anywhere_tape' ||
+    template.frameStyle === 'about_you_mono' ||
+    template.frameStyle === 'ourbox_film'
+      ? 48
+      : 175;
+
+  const gapX = 40;
+  const gapY = template.frameStyle === 'about_you_mono' || template.frameStyle === 'ticket_anywhere_tape' ? 22 : 28;
 
   const canvasW = padX * 2 + photoW * cols + (cols > 1 ? gapX : 0);
   const canvasH = padTop + photoH * rows + gapY * (rows - 1) + padBottom;
@@ -387,116 +457,161 @@ export async function renderFinalStripCanvas(
   const ctx = canvas.getContext('2d');
   if (!ctx) return '';
 
-  // Latar belakang dasar
-  const grad = ctx.createLinearGradient(0, 0, canvasW, canvasH);
-  grad.addColorStop(0, template.bgColor);
-  grad.addColorStop(1, template.secondaryBg);
-  ctx.fillStyle = grad;
+  // Latar dasar persis warna referensi
+  ctx.fillStyle = template.bgColor;
   ctx.fillRect(0, 0, canvasW, canvasH);
 
-  // ================= DETAIL ORNAMEN TIAP FRAME REFERENSI =================
+  // ================= 1. DENIM 1989 (SAMA PERSIS GAMBAR 1) =================
   if (template.frameStyle === 'denim_1989') {
-    // Tekstur garis denim diagonal halus & bintangjahitan
-    ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+    // Tekstur tenunan denim diagonal
+    ctx.strokeStyle = 'rgba(255,255,255,0.09)';
     ctx.lineWidth = 1;
-    for (let i = -canvasH; i < canvasW + canvasH; i += 8) {
+    for (let i = -canvasH; i < canvasW + canvasH; i += 6) {
       ctx.beginPath();
       ctx.moveTo(i, 0);
       ctx.lineTo(i + canvasH * 0.5, canvasH);
       ctx.stroke();
     }
-    drawStar(ctx, 48, 48, 22, 10, 'rgba(147,197,253,0.2)', '#93C5FD');
-    drawStar(ctx, canvasW - 48, 48, 22, 10, 'rgba(147,197,253,0.2)', '#93C5FD');
-    drawStar(ctx, canvasW - 64, canvasH - 54, 28, 13, 'rgba(147,197,253,0.2)', '#93C5FD');
 
-    ctx.fillStyle = '#FFFFFF';
-    ctx.font = 'bold 28px Georgia, serif';
+    // Bintang jahitan biru muda persis posisi referensi
+    drawStitchedStar(ctx, 42, 42, 24, 11, '#3B6294', '#93C5FD');
+    drawStitchedStar(ctx, canvasW - 44, 46, 26, 12, '#3B6294', '#93C5FD');
+    drawStitchedStar(ctx, 32, padTop + photoH + 14, 22, 10, '#3B6294', '#93C5FD');
+    drawStitchedStar(ctx, canvasW - 58, canvasH - 46, 30, 14, '#3B6294', '#93C5FD');
+
+    // Tulisan "1989" besar bergaris tepi putih & "TAYLOR'S VERSION" miring persis gambar
+    ctx.save();
     ctx.textAlign = 'center';
-    ctx.fillText('MOMENKU', canvasW / 2, 58);
-
-    // Footer "1989 TAYLOR'S VERSION"
-    ctx.fillStyle = '#93C5FD';
-    ctx.font = '900 54px Impact, sans-serif';
-    ctx.fillText('1989', canvasW / 2, canvasH - 76);
+    ctx.font = '900 66px Impact, sans-serif';
+    ctx.fillStyle = '#537BB0';
+    ctx.fillText('1989', canvasW / 2 - 12, canvasH - 82);
     ctx.strokeStyle = '#FFFFFF';
-    ctx.lineWidth = 2.5;
-    ctx.strokeText('1989', canvasW / 2, canvasH - 76);
+    ctx.lineWidth = 4;
+    ctx.strokeText('1989', canvasW / 2 - 12, canvasH - 82);
 
+    ctx.translate(canvasW / 2, canvasH - 36);
+    ctx.rotate(-0.04);
     ctx.fillStyle = '#FFFFFF';
-    ctx.font = 'bold 22px sans-serif';
-    ctx.fillText("TAYLOR'S VERSION", canvasW / 2, canvasH - 36);
-  } else if (template.frameStyle === 'photolookup_retro') {
-    // Bingkai luar biru tua & border garis merah
+    ctx.font = '900 24px sans-serif';
+    ctx.fillText("TAYLOR'S VERSION", 0, 0);
+    ctx.restore();
+  }
+
+  // ================= 2. PHOTOLOOKUP 2026 (SAMA PERSIS GAMBAR 2) =================
+  else if (template.frameStyle === 'photolookup_retro') {
+    // Bingkai luar biru gelap & garis merah tipis di dalam
     ctx.strokeStyle = '#13313D';
     ctx.lineWidth = 22;
     ctx.strokeRect(0, 0, canvasW, canvasH);
 
     ctx.strokeStyle = '#991B1B';
-    ctx.lineWidth = 3;
+    ctx.lineWidth = 2.5;
     ctx.strokeRect(20, 20, canvasW - 40, canvasH - 40);
 
-    // Bintang merah kecil di sudut atas & bawah
-    drawStar(ctx, 36, 46, 9, 4, '#991B1B');
-    drawStar(ctx, canvasW - 36, 46, 9, 4, '#991B1B');
-    drawStar(ctx, 36, canvasH - 180, 9, 4, '#991B1B');
-    drawStar(ctx, canvasW - 36, canvasH - 180, 9, 4, '#991B1B');
+    // Bintang merah kecil di sudut atas & bawah area foto
+    drawSolidStar(ctx, 35, 42, 8, 3.5, '#991B1B');
+    drawSolidStar(ctx, canvasW - 35, 42, 8, 3.5, '#991B1B');
+    drawSolidStar(ctx, 35, canvasH - 188, 8, 3.5, '#991B1B');
+    drawSolidStar(ctx, canvasW - 35, canvasH - 188, 8, 3.5, '#991B1B');
 
-    // Teks vertikal "GOOD THINGS HAPPINESS" di sisi kiri & kanan
-    drawVerticalText(ctx, 'GOOD THINGS HAPPINESS', 34, canvasH * 0.45, -Math.PI / 2, '#991B1B', 'bold 15px sans-serif');
-    drawVerticalText(ctx, 'GOOD THINGS HAPPINESS', canvasW - 34, canvasH * 0.45, Math.PI / 2, '#991B1B', 'bold 15px sans-serif');
+    // Teks vertikal "GOOD THINGS HAPPINESS" kiri & kanan
+    drawVerticalText(ctx, 'GOOD THINGS HAPPINESS', 34, canvasH * 0.44, -Math.PI / 2, '#991B1B', 'bold 14px sans-serif');
+    drawVerticalText(ctx, 'GOOD THINGS HAPPINESS', canvasW - 34, canvasH * 0.44, Math.PI / 2, '#991B1B', 'bold 14px sans-serif');
 
-    // Garis putus-putus sobekan tiket bawah & footer "2026 PHOTOLOOKUP"
+    // Garis sobekan putus-putus & "2026" vertikal + "PHOTOLOOKUP" + 12 bintang hitam
     ctx.save();
     ctx.setLineDash([8, 6]);
     ctx.strokeStyle = '#13313D';
     ctx.lineWidth = 3;
     ctx.beginPath();
-    ctx.moveTo(20, canvasH - 145);
-    ctx.lineTo(canvasW - 20, canvasH - 145);
+    ctx.moveTo(18, canvasH - 150);
+    ctx.lineTo(canvasW - 18, canvasH - 150);
     ctx.stroke();
     ctx.restore();
 
-    drawVerticalText(ctx, '2026', 44, canvasH - 75, -Math.PI / 2, '#991B1B', '900 18px sans-serif');
-    drawVerticalText(ctx, '2026', canvasW - 44, canvasH - 75, Math.PI / 2, '#991B1B', '900 18px sans-serif');
+    drawVerticalText(ctx, '2026', 42, canvasH - 76, -Math.PI / 2, '#991B1B', '900 18px sans-serif');
+    drawVerticalText(ctx, '2026', canvasW - 42, canvasH - 76, Math.PI / 2, '#991B1B', '900 18px sans-serif');
 
     ctx.fillStyle = '#991B1B';
-    ctx.font = '900 28px Georgia, serif';
+    ctx.font = '900 30px Georgia, serif';
     ctx.textAlign = 'center';
-    ctx.fillText('PHOTOLOOKUP', canvasW / 2, canvasH - 82);
+    ctx.fillText('PHOTOLOOKUP', canvasW / 2, canvasH - 84);
 
     ctx.fillStyle = '#13313D';
-    ctx.font = 'bold 16px sans-serif';
-    ctx.fillText('★ ★ ★ ★ ★ ★ ★ ★ ★ ★', canvasW / 2, canvasH - 50);
-  } else if (template.frameStyle === 'underground_ug') {
-    // Teks HUD kamera & UNDERGROUND LEVEL (UG) ▲
+    ctx.font = 'bold 15px sans-serif';
+    ctx.fillText('★ ★ ★ ★ ★ ★ ★ ★ ★ ★ ★ ★', canvasW / 2, canvasH - 52);
+  }
+
+  // ================= 3. UNDERGROUND LEVEL (SAMA PERSIS GAMBAR 3) =================
+  else if (template.frameStyle === 'underground_ug') {
     ctx.fillStyle = '#FFFFFF';
     ctx.font = 'bold 20px monospace';
     ctx.textAlign = 'left';
-    ctx.fillText('HDTV', padX, canvasH - 115);
+    ctx.fillText('HDTV', padX, canvasH - 125);
+
+    if (!isSingleCol) {
+      ctx.fillText('RVB', padX + photoW + gapX, canvasH - 125);
+    }
 
     ctx.textAlign = 'right';
-    ctx.fillText('8.5', canvasW - padX, canvasH - 115);
+    ctx.fillText('8.5', canvasW - padX, canvasH - 125);
 
     ctx.textAlign = 'left';
     ctx.font = 'bold 28px sans-serif';
-    ctx.fillText('UNDERGROUND', padX, canvasH - 74);
-    ctx.fillText('LEVEL (UG) ▲', padX, canvasH - 42);
+    ctx.fillText('UNDERGROUND', padX, canvasH - 80);
+    ctx.fillText('LEVEL (UG) ▲', padX, canvasH - 48);
 
-    // Badge putih "PHOTOSTRIP"
+    // Lingkaran nomor 1-6 di sisi kanan bawah persis referensi
+    const circleBaseX = isSingleCol ? canvasW - padX - 55 : padX + photoW + gapX + photoW * 0.5;
+    const nums = [
+      ['1', '2'],
+      ['3', '4'],
+      ['5', '6'],
+    ];
+    nums.forEach((pair, rIdx) => {
+      pair.forEach((num, cIdx) => {
+        const cx = circleBaseX + cIdx * 32;
+        const cy = canvasH - 96 + rIdx * 28;
+        ctx.beginPath();
+        ctx.arc(cx, cy, 11, 0, Math.PI * 2);
+        if (num === '3') {
+          ctx.strokeStyle = '#FFFFFF';
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+          ctx.fillStyle = '#FFFFFF';
+        } else {
+          ctx.fillStyle = '#FFFFFF';
+          ctx.fill();
+          ctx.fillStyle = '#0A0A0A';
+        }
+        ctx.font = '900 12px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(num, cx, cy + 4);
+      });
+    });
+
+    // Kotak putih "PHOTOSTRIP" bawah
     ctx.fillStyle = '#FFFFFF';
-    ctx.fillRect(padX, canvasH - 28, 130, 18);
-    ctx.fillStyle = '#0D0D0D';
+    ctx.fillRect(padX + 45, canvasH - 28, 120, 17);
+    ctx.fillStyle = '#0A0A0A';
     ctx.font = '900 11px sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('PHOTOSTRIP', padX + 65, canvasH - 15);
-  } else if (template.frameStyle === 'ourbox_film') {
-    // Header "ourbox" putih tebal & penanda film ▲ U / OURBOX
+    ctx.fillText('PHOTOSTRIP', padX + 105, canvasH - 16);
+  }
+
+  // ================= 4. OURBOX BLACK FILM (SAMA PERSIS GAMBAR 4) =================
+  else if (template.frameStyle === 'ourbox_film') {
     ctx.fillStyle = '#FFFFFF';
     ctx.font = '900 32px sans-serif';
     ctx.textAlign = 'left';
-    ctx.fillText('ourbox', padX, 58);
-  } else if (template.frameStyle === 'theater_ticket_maroon') {
-    // Kartu tiket krem di dalam latar maroon dengan deretan bintang & "THEATER TICKET"
+    ctx.fillText('ourbox', padX, 56);
+    if (!isSingleCol) {
+      ctx.fillText('ourbox', padX + photoW + gapX, 56);
+    }
+  }
+
+  // ================= 5. THEATER TICKET MAROON (SAMA PERSIS GAMBAR 5) =================
+  else if (template.frameStyle === 'theater_ticket_maroon') {
     ctx.fillStyle = '#F7E7B4';
     ctx.beginPath();
     ctx.roundRect(22, 22, canvasW - 44, canvasH - 44, 14);
@@ -506,11 +621,11 @@ export async function renderFinalStripCanvas(
     ctx.lineWidth = 3;
     ctx.strokeRect(32, 32, canvasW - 64, canvasH - 64);
 
-    // Deretan bintang di tepi kiri & kanan
+    // Deretan bintang maroon di sisi kiri & kanan
     ctx.fillStyle = '#690B1A';
     ctx.font = 'bold 13px sans-serif';
     ctx.textAlign = 'center';
-    for (let sy = 55; sy < canvasH - 175; sy += 22) {
+    for (let sy = 54; sy < canvasH - 175; sy += 22) {
       ctx.fillText('★', 44, sy);
       ctx.fillText('★', canvasW - 44, sy);
     }
@@ -522,6 +637,7 @@ export async function renderFinalStripCanvas(
     ctx.arc(canvasW - 22, canvasH - 155, 16, 0, Math.PI * 2);
     ctx.fill();
 
+    // Teks persis gambar: THEATER / TICKET / Seat no. 12 Row 3
     ctx.fillStyle = '#690B1A';
     ctx.font = '900 30px Georgia, serif';
     ctx.fillText('THEATER', canvasW / 2, canvasH - 96);
@@ -529,19 +645,22 @@ export async function renderFinalStripCanvas(
     ctx.fillText('TICKET', canvasW / 2, canvasH - 68);
     ctx.font = 'italic 15px Georgia, serif';
     ctx.fillText('Seat no. 12 Row 3', canvasW / 2, canvasH - 42);
-  } else if (template.frameStyle === 'movie_theatre_stamp') {
-    // Bergerigi perangko di pinggir & header "Movie Theatre | 15¢ | ADMIT ONE | ONE DAY"
+  }
+
+  // ================= 6. MOVIE THEATRE STAMP (SAMA PERSIS GAMBAR 6) =================
+  else if (template.frameStyle === 'movie_theatre_stamp') {
+    // Bergerigi perangko rapat di pinggir kiri & kanan
     ctx.fillStyle = '#292020';
-    for (let py = 12; py < canvasH - 12; py += 16) {
+    for (let py = 12; py < canvasH - 12; py += 15) {
       ctx.beginPath();
-      ctx.arc(6, py, 5, 0, Math.PI * 2);
-      ctx.arc(canvasW - 6, py, 5, 0, Math.PI * 2);
+      ctx.arc(5, py, 4.5, 0, Math.PI * 2);
+      ctx.arc(canvasW - 5, py, 4.5, 0, Math.PI * 2);
       ctx.fill();
     }
 
     ctx.strokeStyle = '#3B2F2F';
     ctx.lineWidth = 2;
-    ctx.strokeRect(24, 24, canvasW - 48, 102);
+    ctx.strokeRect(24, 24, canvasW - 48, 104);
 
     ctx.fillStyle = '#292020';
     ctx.font = 'italic bold 28px Georgia, serif';
@@ -553,50 +672,59 @@ export async function renderFinalStripCanvas(
     ctx.lineTo(canvasW - 36, 76);
     ctx.stroke();
 
-    ctx.font = '900 18px sans-serif';
+    ctx.font = '900 17px sans-serif';
     ctx.fillText('15¢  |  ADMIT ONE  |  ONE DAY', canvasW / 2, 106);
 
-    // Label merah "TICKET MOVIE" di pojok bawah
+    // Label merah "TICKET MOVIE" & "VW.COFFEE LESUNPIPI.STUDIO" persis gambar
     ctx.fillStyle = '#881337';
-    ctx.fillRect(24, canvasH - 64, 120, 40);
+    ctx.fillRect(24, canvasH - 64, 118, 40);
     ctx.fillStyle = '#FFFFFF';
-    ctx.font = 'bold 12px monospace';
-    ctx.fillText('TICKET MOVIE', 84, canvasH - 40);
+    ctx.font = 'bold 11.5px monospace';
+    ctx.fillText('TICKET MOVIE', 83, canvasH - 40);
 
     ctx.fillStyle = '#292020';
-    ctx.font = 'bold 12px monospace';
-    ctx.fillText('VELVET.STUDIO', canvasW / 2 + 40, canvasH - 40);
-  } else if (template.frameStyle === 'ticket_anywhere_tape') {
-    // Selotip krem semi-transparan di atas tengah
+    ctx.font = 'bold 10.5px sans-serif';
+    ctx.fillText('VW.COFFEE', canvasW / 2 + 45, canvasH - 46);
+    ctx.fillText('LESUNPIPI.STUDIO', canvasW / 2 + 45, canvasH - 32);
+  }
+
+  // ================= 7. WHITE TAPE STRIP (SAMA PERSIS GAMBAR 7) =================
+  else if (template.frameStyle === 'ticket_anywhere_tape') {
+    // Hanya selotip kertas semi-transparan di bagian atas tengah, tanpa teks tambahan
     ctx.fillStyle = 'rgba(226, 217, 198, 0.85)';
-    ctx.fillRect(canvasW / 2 - 75, 10, 150, 34);
-    ctx.fillStyle = '#44403C';
-    ctx.font = 'bold 16px monospace';
-    ctx.textAlign = 'center';
-    ctx.fillText('Ticket To Anywhere • 146017', canvasW / 2, canvasH - 55);
-  } else if (template.frameStyle === 'about_you_mono') {
-    ctx.fillStyle = '#18181B';
-    ctx.font = '900 26px Georgia, serif';
-    ctx.textAlign = 'center';
-    ctx.fillText('ABOUT YOU', canvasW / 2, 58);
-    ctx.font = 'bold 13px monospace';
-    ctx.fillText('VOL. 1... NO. 1', canvasW / 2, canvasH - 55);
-  } else if (template.frameStyle === 'airmail_postcard') {
-    // Garis miring merah-putih-biru airmail di sekeliling tepi
+    ctx.fillRect(canvasW / 2 - 75, 8, 150, 34);
+  }
+
+  // ================= 8. PURE WHITE STRIP (SAMA PERSIS GAMBAR 8) =================
+  else if (template.frameStyle === 'about_you_mono') {
+    // Polos putih bersih tanpa tambahan teks apapun
+  }
+
+  // ================= 9. AIRMAIL POSTCARD (SAMA PERSIS GAMBAR 9) =================
+  else if (template.frameStyle === 'airmail_postcard') {
     for (let y = 0; y < canvasH; y += 36) {
       ctx.fillStyle = (y / 36) % 2 === 0 ? '#991B1B' : '#1E3A8A';
       ctx.fillRect(0, y, 16, 18);
       ctx.fillRect(canvasW - 16, y, 16, 18);
     }
+
     ctx.fillStyle = '#1E3A8A';
-    ctx.font = '900 32px Impact, sans-serif';
+    ctx.font = '900 34px Impact, sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('FIRST CLASS POSTCARD', canvasW / 2, canvasH - 85);
+    ctx.fillText('KATE & JACKSON', canvasW / 2, canvasH - 102);
+
     ctx.fillStyle = '#991B1B';
     ctx.font = 'italic bold 20px Georgia, serif';
-    ctx.fillText('got hitched! • 2026', canvasW / 2, canvasH - 45);
-  } else if (template.frameStyle === 'capturing_moments_oval') {
-    // Renda putih atas-bawah, header kaligrafi "Capturing Moments", kartu krem & barcode bawah
+    ctx.fillText('got hitched!', canvasW / 2 + 24, canvasH - 72);
+
+    ctx.fillStyle = '#1E3A8A';
+    ctx.font = '900 22px monospace';
+    ctx.fillText('1.10.14', canvasW / 2 + 24, canvasH - 42);
+  }
+
+  // ================= 10. CAPTURING MOMENTS OVAL (SAMA PERSIS GAMBAR 10) =================
+  else if (template.frameStyle === 'capturing_moments_oval') {
+    // Renda putih atas & bawah
     ctx.fillStyle = '#FFFFFF';
     for (let rx = 10; rx < canvasW; rx += 20) {
       ctx.beginPath();
@@ -605,14 +733,16 @@ export async function renderFinalStripCanvas(
       ctx.fill();
     }
 
+    // Header kaligrafi "Capturing Moments"
     ctx.fillStyle = '#FFFFFF';
     ctx.font = 'italic bold 34px Georgia, serif';
     ctx.textAlign = 'center';
-    ctx.fillText('Capturing Moments', canvasW / 2, 82);
+    ctx.fillText('Capturing Moments', canvasW / 2, 84);
 
+    // Kartu krem di dalam latar maroon
     ctx.fillStyle = '#FAF5EE';
     ctx.beginPath();
-    ctx.roundRect(34, 118, canvasW - 68, canvasH - 144, 16);
+    ctx.roundRect(34, 120, canvasW - 68, canvasH - 146, 16);
     ctx.fill();
 
     // Garis sobekan & Barcode hitam di bagian bawah
@@ -657,13 +787,11 @@ export async function renderFinalStripCanvas(
       ctx.save();
       ctx.beginPath();
       if (template.frameStyle === 'capturing_moments_oval') {
-        // Bentuk Oval persis seperti referensi Capturing Moments
-        ctx.ellipse(x + photoW / 2, y + photoH / 2, photoW * 0.48, photoH * 0.47, 0, 0, Math.PI * 2);
+        ctx.ellipse(x + photoW / 2, y + photoH / 2, photoW * 0.47, photoH * 0.46, 0, 0, Math.PI * 2);
       } else if (template.frameStyle === 'denim_1989') {
-        // Sudut membulat besar persis seperti referensi 1989 Denim
-        ctx.roundRect(x, y, photoW, photoH, 34);
+        ctx.roundRect(x, y, photoW, photoH, 36);
       } else {
-        ctx.roundRect(x, y, photoW, photoH, 4);
+        ctx.rect(x, y, photoW, photoH);
       }
       ctx.clip();
 
@@ -680,7 +808,7 @@ export async function renderFinalStripCanvas(
       }
       ctx.restore();
 
-      // Label samping "OURBOX" khusus frame Ourbox Film
+      // Label samping "▲ U" & "OURBOX" khusus frame Ourbox Film
       if (template.frameStyle === 'ourbox_film') {
         drawVerticalText(ctx, '▲ U', x - 14, y + 40, -Math.PI / 2, '#FFFFFF', 'bold 11px monospace');
         drawVerticalText(ctx, 'OURBOX', x + photoW + 16, y + photoH / 2, -Math.PI / 2, '#FFFFFF', 'bold 11px monospace');

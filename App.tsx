@@ -90,7 +90,6 @@ const liquidGlassBtn: any = Platform.select({
     borderBottomColor: 'rgba(229, 193, 133, 0.18)',
     boxShadow:
       '0 6px 18px rgba(10, 1, 3, 0.52), inset 0 1px 1.5px rgba(255, 235, 240, 0.35)',
-    transition: 'all 0.2s ease',
   },
   default: {
     backgroundColor: 'rgba(72, 6, 20, 0.78)',
@@ -103,23 +102,72 @@ const liquidGlassBtn: any = Platform.select({
 const liquidIndicatorStyle: any = Platform.select({
   web: {
     background:
-      'linear-gradient(145deg, rgba(165, 18, 48, 0.72) 0%, rgba(92, 8, 26, 0.62) 100%)',
-    backdropFilter: 'blur(18px) saturate(240%)',
-    WebkitBackdropFilter: 'blur(18px) saturate(240%)',
+      'linear-gradient(145deg, rgba(175, 20, 52, 0.78) 0%, rgba(92, 8, 26, 0.66) 100%)',
+    backdropFilter: 'blur(20px) saturate(250%)',
+    WebkitBackdropFilter: 'blur(20px) saturate(250%)',
     borderWidth: 1,
-    borderTopColor: 'rgba(255, 240, 245, 0.75)',
-    borderLeftColor: 'rgba(255, 220, 228, 0.5)',
-    borderRightColor: 'rgba(229, 193, 133, 0.3)',
-    borderBottomColor: 'rgba(229, 193, 133, 0.25)',
+    borderTopColor: 'rgba(255, 242, 246, 0.85)',
+    borderLeftColor: 'rgba(255, 225, 232, 0.55)',
+    borderRightColor: 'rgba(229, 193, 133, 0.35)',
+    borderBottomColor: 'rgba(229, 193, 133, 0.28)',
     boxShadow:
-      '0 6px 18px rgba(0, 0, 0, 0.45), inset 0 1.5px 3px rgba(255, 245, 248, 0.55)',
+      '0 8px 22px rgba(0, 0, 0, 0.5), inset 0 1.5px 3.5px rgba(255, 248, 250, 0.65)',
   },
   default: {
-    backgroundColor: 'rgba(155, 16, 45, 0.75)',
+    backgroundColor: 'rgba(165, 18, 48, 0.8)',
     borderWidth: 1,
-    borderColor: 'rgba(255, 235, 240, 0.6)',
+    borderColor: 'rgba(255, 235, 240, 0.65)',
   },
 });
+
+/**
+ * Tombol Beranimasi Spring Bounce untuk semua aksi & jepret
+ */
+function AnimatedScaleBtn({
+  children,
+  onPress,
+  disabled,
+  style,
+}: {
+  children: React.ReactNode;
+  onPress?: () => void;
+  disabled?: boolean;
+  style?: any;
+}) {
+  const scaleAnim = useRef(new Animated.Value(1)).current;
+
+  const handlePressIn = () => {
+    Animated.spring(scaleAnim, {
+      toValue: 0.92,
+      friction: 6,
+      tension: 160,
+      useNativeDriver: false,
+    }).start();
+  };
+
+  const handlePressOut = () => {
+    Animated.spring(scaleAnim, {
+      toValue: 1,
+      friction: 4,
+      tension: 130,
+      useNativeDriver: false,
+    }).start();
+  };
+
+  return (
+    <TouchableOpacity
+      activeOpacity={0.9}
+      disabled={disabled}
+      onPressIn={handlePressIn}
+      onPressOut={handlePressOut}
+      onPress={onPress}
+    >
+      <Animated.View style={[style, { transform: [{ scale: scaleAnim }] }]}>
+        {children}
+      </Animated.View>
+    </TouchableOpacity>
+  );
+}
 
 function VelvetBrandLogo({ size = 'md' }: { size?: 'sm' | 'md' }) {
   const isSmall = size === 'sm';
@@ -162,7 +210,6 @@ const LAYOUT_OPTIONS: { id: LayoutMode; title: string; sub: string; count: numbe
 ];
 
 export default function App() {
-  // Langsung masuk ke Beranda ('studio')
   const [screen, setScreen] = useState<'auth' | 'studio' | 'admin'>('studio');
   const [authMode, setAuthMode] = useState<'login' | 'register'>('login');
   const [currentUser, setCurrentUser] = useState<BoothUser | null>(null);
@@ -173,11 +220,129 @@ export default function App() {
   const [authLoading, setAuthLoading] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
 
-  // Navigasi Bottom Bar + Animasi Liquid Glass Smooth
+  // Animasi Masuk Halaman Login & Shutter Pulse
+  const authFadeAnim = useRef(new Animated.Value(0)).current;
+  const authSlideAnim = useRef(new Animated.Value(28)).current;
+  const shutterPulseAnim = useRef(new Animated.Value(1)).current;
+  const shutterFlashAnim = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    if (screen === 'auth') {
+      authFadeAnim.setValue(0);
+      authSlideAnim.setValue(28);
+      Animated.parallel([
+        Animated.timing(authFadeAnim, {
+          toValue: 1,
+          duration: 380,
+          useNativeDriver: false,
+        }),
+        Animated.spring(authSlideAnim, {
+          toValue: 0,
+          friction: 7,
+          tension: 90,
+          useNativeDriver: false,
+        }),
+      ]).start();
+    }
+  }, [screen, authMode]);
+
+  useEffect(() => {
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(shutterPulseAnim, {
+          toValue: 1.06,
+          duration: 950,
+          useNativeDriver: false,
+        }),
+        Animated.timing(shutterPulseAnim, {
+          toValue: 1,
+          duration: 950,
+          useNativeDriver: false,
+        }),
+      ])
+    );
+    loop.start();
+    return () => loop.stop();
+  }, []);
+
+  // Navigasi Bottom Bar Liquid Glass yang mengikuti gerakan tangan/jari secara langsung
   const [studioTab, setStudioTab] = useState<'home' | 'gallery' | 'menu' | 'profile'>('home');
   const [barWidth, setBarWidth] = useState<number>(320);
+  const barWidthRef = useRef<number>(320);
   const tabAnimX = useRef(new Animated.Value(0)).current;
   const tabScale = useRef(new Animated.Value(1)).current;
+  const currentTabIdxRef = useRef<number>(0);
+
+  const itemWidth = Math.max(60, (barWidth - 16) / 4);
+
+  useEffect(() => {
+    barWidthRef.current = barWidth;
+    const w = Math.max(60, (barWidth - 16) / 4);
+    tabAnimX.setValue(currentTabIdxRef.current * w);
+  }, [barWidth]);
+
+  const switchStudioTabSmooth = (nextTab: 'home' | 'gallery' | 'menu' | 'profile') => {
+    const idx = TAB_KEYS.indexOf(nextTab);
+    currentTabIdxRef.current = idx;
+    setStudioTab(nextTab);
+    if (nextTab === 'gallery' && currentUser) {
+      loadUserPrints(currentUser.id);
+    }
+
+    const w = Math.max(60, (barWidthRef.current - 16) / 4);
+    Animated.parallel([
+      Animated.spring(tabScale, {
+        toValue: 1,
+        friction: 5,
+        tension: 120,
+        useNativeDriver: false,
+      }),
+      Animated.spring(tabAnimX, {
+        toValue: idx * w,
+        friction: 6,
+        tension: 100,
+        useNativeDriver: false,
+      }),
+    ]).start();
+  };
+
+  // PanResponder agar Liquid Glass Pill mengikuti sentuhan & geseran jari secara real-time
+  const bottomBarPanResponder = useRef(
+    PanResponder.create({
+      onStartShouldSetPanResponder: () => false,
+      onMoveShouldSetPanResponder: (_, gesture) => Math.abs(gesture.dx) > 4,
+      onPanResponderGrant: () => {
+        Animated.spring(tabScale, {
+          toValue: 1.12,
+          friction: 6,
+          tension: 150,
+          useNativeDriver: false,
+        }).start();
+      },
+      onPanResponderMove: (_, gesture) => {
+        const w = Math.max(60, (barWidthRef.current - 16) / 4);
+        const maxOffset = w * 3;
+        const baseOffset = currentTabIdxRef.current * w;
+        const nextX = Math.max(0, Math.min(maxOffset, baseOffset + gesture.dx));
+        tabAnimX.setValue(nextX);
+
+        const hoveredIdx = Math.round(nextX / w);
+        const hoveredTab = TAB_KEYS[hoveredIdx];
+        if (hoveredTab && hoveredTab !== studioTab) {
+          setStudioTab(hoveredTab);
+        }
+      },
+      onPanResponderRelease: (_, gesture) => {
+        const w = Math.max(60, (barWidthRef.current - 16) / 4);
+        const maxOffset = w * 3;
+        const baseOffset = currentTabIdxRef.current * w;
+        const finalX = Math.max(0, Math.min(maxOffset, baseOffset + gesture.dx));
+        const targetIdx = Math.round(finalX / w);
+        const targetTab = TAB_KEYS[targetIdx] || 'home';
+        switchStudioTabSmooth(targetTab);
+      },
+    })
+  ).current;
 
   const [myPrints, setMyPrints] = useState<BoothPrint[]>([]);
   const [loadingMyPrints, setLoadingMyPrints] = useState(false);
@@ -195,7 +360,6 @@ export default function App() {
   const [countdown, setCountdown] = useState<number | null>(null);
   const [capturing, setCapturing] = useState<boolean>(false);
 
-  // Pilihan 2, 3, 4, 6, 8 Foto + 10 Template Persis Referensi
   const [layoutMode, setLayoutMode] = useState<LayoutMode>('3_foto');
   const [selectedTemplate, setSelectedTemplate] = useState<StripTemplate>(STRIP_TEMPLATES[0]);
   const [slots, setSlots] = useState<PhotoSlot[]>(
@@ -229,42 +393,6 @@ export default function App() {
       : 4;
   const totalSlotsNeeded = isSingleCol ? rowsCount : rowsCount * 2;
   const filledCount = slots.slice(0, totalSlotsNeeded).filter((s) => s.uri !== null).length;
-
-  const itemWidth = Math.max(60, (barWidth - 16) / 4);
-
-  const switchStudioTabSmooth = (nextTab: 'home' | 'gallery' | 'menu' | 'profile') => {
-    const idx = TAB_KEYS.indexOf(nextTab);
-    setStudioTab(nextTab);
-    if (nextTab === 'gallery' && currentUser) {
-      loadUserPrints(currentUser.id);
-    }
-
-    Animated.sequence([
-      Animated.timing(tabScale, {
-        toValue: 1.08,
-        duration: 110,
-        useNativeDriver: false,
-      }),
-      Animated.spring(tabScale, {
-        toValue: 1,
-        friction: 5,
-        tension: 120,
-        useNativeDriver: false,
-      }),
-    ]).start();
-
-    Animated.spring(tabAnimX, {
-      toValue: idx * itemWidth,
-      friction: 6,
-      tension: 95,
-      useNativeDriver: false,
-    }).start();
-  };
-
-  useEffect(() => {
-    const idx = TAB_KEYS.indexOf(studioTab);
-    tabAnimX.setValue(idx * itemWidth);
-  }, [barWidth]);
 
   useEffect(() => {
     mirrorRef.current = isMirrored;
@@ -422,6 +550,15 @@ export default function App() {
     setFacing((prev) => (prev === 'front' ? 'back' : 'front'));
   };
 
+  const triggerShutterFlash = () => {
+    shutterFlashAnim.setValue(0.88);
+    Animated.timing(shutterFlashAnim, {
+      toValue: 0,
+      duration: 320,
+      useNativeDriver: false,
+    }).start();
+  };
+
   const triggerCaptureWithTimer = () => {
     if (capturing || countdown !== null) return;
     let sec = 7;
@@ -441,6 +578,7 @@ export default function App() {
   const captureNow = async () => {
     if (!cameraRef.current) return;
     setCapturing(true);
+    triggerShutterFlash();
     try {
       const photo = await cameraRef.current.takePictureAsync({
         quality: 0.88,
@@ -636,21 +774,30 @@ export default function App() {
     setAdminPrints((prev) => prev.filter((p) => p.id !== printId));
   };
 
-  // ================= TAMPILAN LOGIN & REGISTER =================
+  // ================= TAMPILAN LOGIN & REGISTER BERANIMASI =================
   if (screen === 'auth') {
     return (
       <SafeAreaView style={styles.maroonBg}>
         <ScrollView contentContainerStyle={styles.authCenter}>
-          <View style={[styles.glassCard, liquidGlassPanel]}>
+          <Animated.View
+            style={[
+              styles.glassCard,
+              liquidGlassPanel,
+              {
+                opacity: authFadeAnim,
+                transform: [{ translateY: authSlideAnim }],
+              },
+            ]}
+          >
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 18 }}>
               <VelvetBrandLogo size="md" />
-              <TouchableOpacity
+              <AnimatedScaleBtn
                 style={[styles.glassPillBtn, liquidGlassBtn]}
                 onPress={() => setScreen('studio')}
               >
                 <Ionicons name="arrow-back" size={15} color="#E5C185" />
                 <Text style={styles.glassPillText}>Beranda</Text>
-              </TouchableOpacity>
+              </AnimatedScaleBtn>
             </View>
 
             <Text style={styles.heroHeading}>
@@ -708,7 +855,7 @@ export default function App() {
               </View>
             )}
 
-            <TouchableOpacity
+            <AnimatedScaleBtn
               style={[styles.liquidActionBtn, liquidGlassBtn]}
               disabled={authLoading}
               onPress={handleAuthSubmit}
@@ -720,7 +867,7 @@ export default function App() {
                   ? 'Masuk Sekarang'
                   : 'Daftar & Simpan Akun'}
               </Text>
-            </TouchableOpacity>
+            </AnimatedScaleBtn>
 
             <TouchableOpacity
               style={{ marginTop: 16 }}
@@ -735,7 +882,7 @@ export default function App() {
                   : 'Sudah punya akun? Masuk di sini'}
               </Text>
             </TouchableOpacity>
-          </View>
+          </Animated.View>
 
           <Text style={styles.creditFooterText}>By : Muhammad Naufal</Text>
         </ScrollView>
@@ -753,14 +900,14 @@ export default function App() {
             <Text style={styles.navSub}>Control Center • {currentUser.name}</Text>
           </View>
           <View style={{ flexDirection: 'row', gap: 8 }}>
-            <TouchableOpacity
+            <AnimatedScaleBtn
               style={[styles.glassPillBtn, liquidGlassBtn]}
               onPress={() => setScreen('studio')}
             >
               <Ionicons name="camera" size={16} color="#E5C185" />
               <Text style={styles.glassPillText}>Beranda</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
+            </AnimatedScaleBtn>
+            <AnimatedScaleBtn
               style={[styles.glassPillBtn, liquidGlassBtn, { borderColor: '#F87171' }]}
               onPress={() => {
                 setCurrentUser(null);
@@ -769,7 +916,7 @@ export default function App() {
               }}
             >
               <Ionicons name="log-out-outline" size={16} color="#FCA5A5" />
-            </TouchableOpacity>
+            </AnimatedScaleBtn>
           </View>
         </View>
 
@@ -785,18 +932,18 @@ export default function App() {
         </View>
 
         <View style={styles.adminTabRow}>
-          <TouchableOpacity
+          <AnimatedScaleBtn
             style={[styles.adminTab, liquidGlassBtn, adminTab === 'gallery' && styles.adminTabActive]}
             onPress={() => setAdminTab('gallery')}
           >
             <Text style={styles.adminTabText}>Galeri Cetak User ({adminPrints.length})</Text>
-          </TouchableOpacity>
-          <TouchableOpacity
+          </AnimatedScaleBtn>
+          <AnimatedScaleBtn
             style={[styles.adminTab, liquidGlassBtn, adminTab === 'users' && styles.adminTabActive]}
             onPress={() => setAdminTab('users')}
           >
             <Text style={styles.adminTabText}>Kelola Akun ({adminUsers.length})</Text>
-          </TouchableOpacity>
+          </AnimatedScaleBtn>
         </View>
 
         {adminLoading ? (
@@ -816,18 +963,18 @@ export default function App() {
                   <Text style={styles.adminMeta}>Layout: {item.layout_mode}</Text>
                   <Text style={styles.adminMeta}>Filter: {item.filter_name}</Text>
                   <View style={{ flexDirection: 'row', gap: 8, marginTop: 10 }}>
-                    <TouchableOpacity
+                    <AnimatedScaleBtn
                       style={[styles.glassPillBtn, liquidGlassBtn]}
                       onPress={() => Linking.openURL(item.image_url)}
                     >
                       <Text style={styles.glassPillText}>Unduh HD</Text>
-                    </TouchableOpacity>
-                    <TouchableOpacity
+                    </AnimatedScaleBtn>
+                    <AnimatedScaleBtn
                       style={styles.dangerSmallBtn}
                       onPress={() => deleteAdminPrint(item.id)}
                     >
                       <Text style={styles.dangerSmallBtnText}>Hapus</Text>
-                    </TouchableOpacity>
+                    </AnimatedScaleBtn>
                   </View>
                 </View>
               </View>
@@ -845,14 +992,14 @@ export default function App() {
                   <Text style={styles.adminMeta}>{u.email}</Text>
                 </View>
                 {u.role !== 'admin' && (
-                  <TouchableOpacity
+                  <AnimatedScaleBtn
                     style={[styles.glassPillBtn, liquidGlassBtn]}
                     onPress={() => toggleUserStatus(u)}
                   >
                     <Text style={styles.glassPillText}>
                       {u.is_active ? 'Blokir' : 'Aktifkan'}
                     </Text>
-                  </TouchableOpacity>
+                  </AnimatedScaleBtn>
                 )}
               </View>
             ))}
@@ -875,28 +1022,28 @@ export default function App() {
         </View>
         <View style={{ flexDirection: 'row', gap: 8 }}>
           {currentUser?.role === 'admin' && (
-            <TouchableOpacity
+            <AnimatedScaleBtn
               style={[styles.glassPillBtn, liquidGlassBtn]}
               onPress={() => setScreen('admin')}
             >
               <Ionicons name="shield-checkmark" size={15} color="#E5C185" />
               <Text style={styles.glassPillText}>Admin</Text>
-            </TouchableOpacity>
+            </AnimatedScaleBtn>
           )}
-          <TouchableOpacity
+          <AnimatedScaleBtn
             style={[styles.glassPillBtn, liquidGlassBtn]}
             onPress={resetAllPhotos}
           >
             <Ionicons name="refresh" size={15} color="#FCE8C5" />
             <Text style={styles.glassPillText}>Reset</Text>
-          </TouchableOpacity>
+          </AnimatedScaleBtn>
         </View>
       </View>
 
       {studioTab === 'home' && (
         <ScrollView contentContainerStyle={{ padding: 14, paddingBottom: 115 }}>
           <View style={[styles.glassPanel, liquidGlassPanel]}>
-            {/* Kontrol Atas Kamera: Mirror OFF di Awal Masuk */}
+            {/* Kontrol Atas Kamera: Mirror OFF saat awal masuk */}
             <View style={styles.cameraControlsTop}>
               <View style={[styles.switchPillBox, liquidGlassBtn]}>
                 <Text style={styles.controlChipText}>
@@ -910,7 +1057,7 @@ export default function App() {
                 />
               </View>
 
-              <TouchableOpacity
+              <AnimatedScaleBtn
                 style={[styles.controlChip, liquidGlassBtn]}
                 onPress={handleSwitchCamera}
               >
@@ -918,15 +1065,15 @@ export default function App() {
                 <Text style={styles.controlChipText}>
                   {facing === 'front' ? 'Depan' : 'Belakang'}
                 </Text>
-              </TouchableOpacity>
+              </AnimatedScaleBtn>
 
-              <TouchableOpacity
+              <AnimatedScaleBtn
                 style={[styles.controlChip, liquidGlassBtn]}
                 onPress={pickFromGalleryToSlot}
               >
                 <Ionicons name="images-outline" size={15} color="#FCE8C5" />
                 <Text style={styles.controlChipText}>Unggah</Text>
-              </TouchableOpacity>
+              </AnimatedScaleBtn>
             </View>
 
             {/* Viewfinder Kamera 3:4 */}
@@ -935,12 +1082,12 @@ export default function App() {
                 <View style={styles.permissionCenter}>
                   <Ionicons name="camera-outline" size={38} color="#E5C185" />
                   <Text style={styles.heroSub}>Izinkan akses kamera untuk memulai sesi foto</Text>
-                  <TouchableOpacity
+                  <AnimatedScaleBtn
                     style={[styles.glassPillBtn, liquidGlassBtn]}
                     onPress={requestPermission}
                   >
                     <Text style={styles.glassPillText}>Aktifkan Kamera</Text>
-                  </TouchableOpacity>
+                  </AnimatedScaleBtn>
                 </View>
               ) : (
                 <View
@@ -952,7 +1099,7 @@ export default function App() {
                           transform: [
                             { scaleX: isMirrored ? -1 : 1 },
                             ...(selectedFilter.isFisheye
-                              ? [{ perspective: 420 }, { scale: 1.28 }]
+                              ? [{ perspective: 280 }, { scale: 1.42 }]
                               : []),
                           ],
                         } as any)
@@ -979,6 +1126,7 @@ export default function App() {
                 </View>
               )}
 
+              {/* Efek lengkung Cermin Cembung visual di Viewfinder */}
               {selectedFilter.isFisheye && (
                 <View
                   pointerEvents="none"
@@ -986,14 +1134,27 @@ export default function App() {
                     StyleSheet.absoluteFill,
                     Platform.OS === 'web'
                       ? ({
+                          borderRadius: '44%',
                           background:
-                            'radial-gradient(circle at 50% 50%, rgba(255,255,255,0.06) 45%, rgba(0,0,0,0.48) 100%)',
-                          boxShadow: 'inset 0 0 38px 10px rgba(0,0,0,0.65)',
+                            'radial-gradient(circle at 50% 50%, rgba(255,255,255,0.12) 32%, rgba(0,0,0,0.58) 100%)',
+                          boxShadow: 'inset 0 0 46px 14px rgba(0,0,0,0.72)',
                         } as any)
                       : {},
                   ]}
                 />
               )}
+
+              {/* Kilatan Shutter Beranimasi saat Jepret */}
+              <Animated.View
+                pointerEvents="none"
+                style={[
+                  StyleSheet.absoluteFill,
+                  {
+                    backgroundColor: '#FFFFFF',
+                    opacity: shutterFlashAnim,
+                  },
+                ]}
+              />
 
               <View style={[styles.filterTagOverlay, liquidGlassBtn]}>
                 <Text style={styles.filterTagText}>
@@ -1008,12 +1169,12 @@ export default function App() {
               )}
             </View>
 
-            <Text style={styles.sectionMiniLabel}>FILTER & LENSA REAL-TIME</Text>
+            <Text style={styles.sectionMiniLabel}>FILTER (GLOWING MULUS, NOIR & FISHEYE CEMBUNG)</Text>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 14 }}>
               {CAMERA_FILTERS.map((flt) => {
                 const active = selectedFilter.id === flt.id;
                 return (
-                  <TouchableOpacity
+                  <AnimatedScaleBtn
                     key={flt.id}
                     style={[styles.filterPill, liquidGlassBtn, active && styles.filterPillActive]}
                     onPress={() => setSelectedFilter(flt)}
@@ -1021,30 +1182,34 @@ export default function App() {
                     <Text style={[styles.filterPillText, active && styles.filterPillTextActive]}>
                       {flt.name}
                     </Text>
-                  </TouchableOpacity>
+                  </AnimatedScaleBtn>
                 );
               })}
             </ScrollView>
 
             <View style={styles.shutterRow}>
-              <TouchableOpacity
+              <AnimatedScaleBtn
                 style={[styles.timerBtn, liquidGlassBtn]}
                 disabled={capturing || countdown !== null}
                 onPress={triggerCaptureWithTimer}
               >
                 <Ionicons name="timer-outline" size={20} color="#E5C185" />
                 <Text style={styles.timerBtnText}>7s</Text>
-              </TouchableOpacity>
+              </AnimatedScaleBtn>
 
-              <TouchableOpacity
-                style={[styles.shutterOuter, liquidGlassBtn]}
+              <AnimatedScaleBtn
+                style={[
+                  styles.shutterOuter,
+                  liquidGlassBtn,
+                  { transform: [{ scale: shutterPulseAnim }] },
+                ]}
                 disabled={capturing || countdown !== null}
                 onPress={captureNow}
               >
                 <View style={styles.shutterInner}>
                   <Ionicons name="camera" size={26} color="#FFF5F7" />
                 </View>
-              </TouchableOpacity>
+              </AnimatedScaleBtn>
 
               <View style={[styles.timerBtn, liquidGlassBtn]}>
                 <Text style={{ color: '#E5C185', fontWeight: '800', fontSize: 13 }}>
@@ -1055,14 +1220,14 @@ export default function App() {
             </View>
           </View>
 
-          {/* Pilihan Jumlah Foto (2, 3, 4, 6, 8) & 10 Frame Referensi */}
+          {/* Pilihan Jumlah Foto (2, 3, 4, 6, 8) & 10 Frame Sama Persis Referensi */}
           <View style={[styles.glassPanel, liquidGlassPanel, { marginTop: 14 }]}>
             <Text style={styles.sectionMiniLabel}>JUMLAH FOTO DI STRIP (2, 3, 4, 6, 8)</Text>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 4 }}>
               {LAYOUT_OPTIONS.map((opt) => {
                 const active = layoutMode === opt.id;
                 return (
-                  <TouchableOpacity
+                  <AnimatedScaleBtn
                     key={opt.id}
                     style={[
                       styles.layoutChipBtn,
@@ -1076,19 +1241,19 @@ export default function App() {
                   >
                     <Text style={styles.layoutOptionTitle}>{opt.title}</Text>
                     <Text style={styles.layoutOptionSub}>{opt.sub}</Text>
-                  </TouchableOpacity>
+                  </AnimatedScaleBtn>
                 );
               })}
             </ScrollView>
 
             <Text style={[styles.sectionMiniLabel, { marginTop: 14 }]}>
-              PILIH DESAIN FRAME ({STRIP_TEMPLATES.length} TEMPLATE)
+              PILIH TEMPLATE FRAME ({STRIP_TEMPLATES.length} DESAIN REFERENSI)
             </Text>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 14 }}>
               {STRIP_TEMPLATES.map((tpl) => {
                 const active = selectedTemplate.id === tpl.id;
                 return (
-                  <TouchableOpacity
+                  <AnimatedScaleBtn
                     key={tpl.id}
                     style={[
                       styles.templateCardBtn,
@@ -1105,23 +1270,20 @@ export default function App() {
                     ]}
                     onPress={() => setSelectedTemplate(tpl)}
                   >
-                    <Text style={{ fontSize: 9, fontWeight: '800', color: tpl.accentColor, marginBottom: 2 }}>
-                      {tpl.tag}
-                    </Text>
                     <Text
                       style={[
                         styles.templateCardName,
                         {
                           color:
                             tpl.frameStyle === 'theater_ticket_maroon'
-                              ? '#F5E1A4'
+                              ? '#F7E7B4'
                               : tpl.textColor,
                         },
                       ]}
                     >
                       {tpl.name}
                     </Text>
-                  </TouchableOpacity>
+                  </AnimatedScaleBtn>
                 );
               })}
             </ScrollView>
@@ -1130,6 +1292,7 @@ export default function App() {
               PRATINJAU STRIP REAL-TIME (KETUK FOTO UNTUK GESER / CROP)
             </Text>
 
+            {/* Pratinjau Strip Persis Sesuai Frame Referensi */}
             <View
               style={[
                 styles.liveStripContainer,
@@ -1145,34 +1308,42 @@ export default function App() {
                 },
               ]}
             >
-              <Text
-                style={{
-                  fontSize: 8.5,
-                  color: selectedTemplate.accentColor,
-                  fontWeight: '900',
-                  textAlign: 'center',
-                  letterSpacing: 1.1,
-                }}
-              >
-                {selectedTemplate.subLabel}
-              </Text>
+              {selectedTemplate.frameStyle === 'ourbox_film' && (
+                <Text style={{ color: '#FFFFFF', fontSize: 15, fontWeight: '900', marginBottom: 6 }}>
+                  ourbox
+                </Text>
+              )}
+              {selectedTemplate.frameStyle === 'movie_theatre_stamp' && (
+                <Text
+                  style={{
+                    color: '#292020',
+                    fontSize: 13,
+                    fontWeight: '900',
+                    textAlign: 'center',
+                    marginBottom: 6,
+                    fontFamily: Platform.OS === 'web' ? 'Georgia, serif' : undefined,
+                  }}
+                >
+                  Movie Theatre • 15¢ ADMIT ONE
+                </Text>
+              )}
+              {selectedTemplate.frameStyle === 'capturing_moments_oval' && (
+                <Text
+                  style={{
+                    color: '#FFFFFF',
+                    fontSize: 14,
+                    fontStyle: 'italic',
+                    fontWeight: '800',
+                    textAlign: 'center',
+                    marginBottom: 6,
+                    fontFamily: Platform.OS === 'web' ? 'Georgia, serif' : undefined,
+                  }}
+                >
+                  Capturing Moments
+                </Text>
+              )}
 
-              <Text
-                style={[
-                  styles.liveStripHeader,
-                  {
-                    color:
-                      selectedTemplate.frameStyle === 'theater_ticket_maroon'
-                        ? '#F5E1A4'
-                        : selectedTemplate.textColor,
-                  },
-                ]}
-              >
-                {selectedTemplate.headerTitle}
-              </Text>
-
-              <View style={[styles.stripTwoCols, { marginTop: 8 }]}>
-                {/* KOLOM KIRI / KOLOM TUNGGAL */}
+              <View style={styles.stripTwoCols}>
                 <View style={styles.stripCol}>
                   {Array.from({ length: rowsCount }).map((_, r) => {
                     const slotIndex = r;
@@ -1189,7 +1360,7 @@ export default function App() {
                                 ? 999
                                 : selectedTemplate.frameStyle === 'denim_1989'
                                 ? 18
-                                : 4,
+                                : 2,
                             borderColor: isTarget ? '#E5C185' : selectedTemplate.borderColor,
                           },
                           isTarget && { borderWidth: 2.5 },
@@ -1229,7 +1400,6 @@ export default function App() {
                   })}
                 </View>
 
-                {/* KOLOM KANAN (KHUSUS 6 FOTO & 8 FOTO) */}
                 {!isSingleCol && (
                   <View style={styles.stripCol}>
                     {Array.from({ length: rowsCount }).map((_, r) => {
@@ -1247,7 +1417,7 @@ export default function App() {
                                   ? 999
                                   : selectedTemplate.frameStyle === 'denim_1989'
                                   ? 18
-                                  : 4,
+                                  : 2,
                               borderColor: isTarget ? '#E5C185' : selectedTemplate.borderColor,
                             },
                             isTarget && { borderWidth: 2.5 },
@@ -1289,12 +1459,34 @@ export default function App() {
                 )}
               </View>
 
-              <Text style={[styles.liveStripFooter, { color: selectedTemplate.accentColor }]}>
-                ★ {selectedTemplate.subLabel} ★
-              </Text>
+              {selectedTemplate.frameStyle === 'denim_1989' && (
+                <Text style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '900', textAlign: 'center', marginTop: 8 }}>
+                  1989 TAYLOR&apos;S VERSION
+                </Text>
+              )}
+              {selectedTemplate.frameStyle === 'photolookup_retro' && (
+                <Text style={{ color: '#991B1B', fontSize: 11, fontWeight: '900', textAlign: 'center', marginTop: 8 }}>
+                  PHOTOLOOKUP • 2026
+                </Text>
+              )}
+              {selectedTemplate.frameStyle === 'underground_ug' && (
+                <Text style={{ color: '#FFFFFF', fontSize: 10.5, fontWeight: '900', marginTop: 8 }}>
+                  UNDERGROUND LEVEL (UG) ▲
+                </Text>
+              )}
+              {selectedTemplate.frameStyle === 'theater_ticket_maroon' && (
+                <Text style={{ color: '#F7E7B4', fontSize: 11, fontWeight: '900', textAlign: 'center', marginTop: 8 }}>
+                  THEATER TICKET • Seat no. 12 Row 3
+                </Text>
+              )}
+              {selectedTemplate.frameStyle === 'airmail_postcard' && (
+                <Text style={{ color: '#1E3A8A', fontSize: 11, fontWeight: '900', textAlign: 'center', marginTop: 8 }}>
+                  KATE &amp; JACKSON • 1.10.14
+                </Text>
+              )}
             </View>
 
-            <TouchableOpacity
+            <AnimatedScaleBtn
               style={[styles.liquidActionBtn, liquidGlassBtn, { marginTop: 16 }]}
               disabled={printing}
               onPress={handlePrintAndSync}
@@ -1305,7 +1497,7 @@ export default function App() {
                   ? 'Memproses Strip & QR Code...'
                   : `Cetak Strip & Buat QR (${filledCount}/${totalSlotsNeeded})`}
               </Text>
-            </TouchableOpacity>
+            </AnimatedScaleBtn>
           </View>
 
           <Text style={styles.creditFooterText}>By : Muhammad Naufal</Text>
@@ -1325,12 +1517,12 @@ export default function App() {
           {!currentUser ? (
             <View style={[styles.glassCard, liquidGlassPanel]}>
               <Text style={styles.heroSub}>Kamu sedang menggunakan mode Studio Guest.</Text>
-              <TouchableOpacity
+              <AnimatedScaleBtn
                 style={[styles.liquidActionBtn, liquidGlassBtn]}
                 onPress={() => setScreen('auth')}
               >
                 <Text style={styles.liquidActionBtnText}>Masuk / Daftar Akun</Text>
-              </TouchableOpacity>
+              </AnimatedScaleBtn>
             </View>
           ) : loadingMyPrints ? (
             <ActivityIndicator size="large" color="#E5C185" style={{ marginTop: 30 }} />
@@ -1355,13 +1547,13 @@ export default function App() {
                     {new Date(item.created_at).toLocaleString('id-ID')}
                   </Text>
 
-                  <TouchableOpacity
+                  <AnimatedScaleBtn
                     style={[styles.glassPillBtn, liquidGlassBtn, { marginTop: 12, alignSelf: 'flex-start' }]}
                     onPress={() => handleDownloadToDevice(item.image_url)}
                   >
                     <Ionicons name="download-outline" size={15} color="#E5C185" />
                     <Text style={styles.glassPillText}>Unduh Strip</Text>
-                  </TouchableOpacity>
+                  </AnimatedScaleBtn>
                 </View>
               </View>
             ))
@@ -1376,7 +1568,7 @@ export default function App() {
         <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 115 }}>
           <Text style={styles.navGoldTitle}>MENU KONTROL STUDIO</Text>
           <Text style={[styles.navSub, { marginBottom: 14 }]}>
-            Pilih format foto dan desain frame favoritmu.
+            Atur kamera, timer, dan pilihan frame favoritmu.
           </Text>
 
           <View style={[styles.glassPanel, liquidGlassPanel, { marginBottom: 14 }]}>
@@ -1395,7 +1587,7 @@ export default function App() {
               />
             </View>
 
-            <TouchableOpacity
+            <AnimatedScaleBtn
               style={[styles.menuRowBtn, liquidGlassBtn]}
               onPress={() => {
                 switchStudioTabSmooth('home');
@@ -1407,9 +1599,9 @@ export default function App() {
                 <Text style={styles.glassPillText}>Mulai Jepret Timer Otomatis</Text>
               </View>
               <Text style={styles.navGoldTitle}>7 Detik</Text>
-            </TouchableOpacity>
+            </AnimatedScaleBtn>
 
-            <TouchableOpacity
+            <AnimatedScaleBtn
               style={[styles.menuRowBtn, liquidGlassBtn]}
               onPress={() => {
                 resetAllPhotos();
@@ -1421,16 +1613,16 @@ export default function App() {
                 <Text style={styles.glassPillText}>Bersihkan Semua Slot Foto</Text>
               </View>
               <Ionicons name="chevron-forward" size={18} color="#E2B6BF" />
-            </TouchableOpacity>
+            </AnimatedScaleBtn>
           </View>
 
           <View style={[styles.glassPanel, liquidGlassPanel]}>
-            <Text style={styles.sectionMiniLabel}>KATALOG {STRIP_TEMPLATES.length} FRAME</Text>
+            <Text style={styles.sectionMiniLabel}>KATALOG {STRIP_TEMPLATES.length} FRAME REFERENSI</Text>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
               {STRIP_TEMPLATES.map((tpl) => {
                 const active = selectedTemplate.id === tpl.id;
                 return (
-                  <TouchableOpacity
+                  <AnimatedScaleBtn
                     key={tpl.id}
                     style={[
                       styles.menuTemplateBadge,
@@ -1443,14 +1635,14 @@ export default function App() {
                   >
                     <Text
                       style={{
-                        color: tpl.frameStyle === 'theater_ticket_maroon' ? '#F5E1A4' : tpl.textColor,
+                        color: tpl.frameStyle === 'theater_ticket_maroon' ? '#F7E7B4' : tpl.textColor,
                         fontSize: 11.5,
                         fontWeight: '800',
                       }}
                     >
                       {tpl.name}
                     </Text>
-                  </TouchableOpacity>
+                  </AnimatedScaleBtn>
                 );
               })}
             </View>
@@ -1489,7 +1681,7 @@ export default function App() {
                   </Text>
                 </View>
 
-                <TouchableOpacity
+                <AnimatedScaleBtn
                   style={[styles.liquidActionBtn, liquidGlassBtn, { marginTop: 18, borderColor: '#F87171' }]}
                   onPress={() => {
                     setCurrentUser(null);
@@ -1499,16 +1691,16 @@ export default function App() {
                 >
                   <Ionicons name="log-out-outline" size={18} color="#FCA5A5" />
                   <Text style={[styles.liquidActionBtnText, { color: '#FECACA' }]}>Keluar Akun</Text>
-                </TouchableOpacity>
+                </AnimatedScaleBtn>
               </>
             ) : (
-              <TouchableOpacity
+              <AnimatedScaleBtn
                 style={[styles.liquidActionBtn, liquidGlassBtn, { marginTop: 10 }]}
                 onPress={() => setScreen('auth')}
               >
                 <Ionicons name="log-in-outline" size={18} color="#E5C185" />
                 <Text style={styles.liquidActionBtnText}>Masuk / Daftar Akun</Text>
-              </TouchableOpacity>
+              </AnimatedScaleBtn>
             )}
           </View>
 
@@ -1516,10 +1708,15 @@ export default function App() {
         </ScrollView>
       )}
 
-      {/* ================= BOTTOM NAVIGATION BAR SLIDING LIQUID GLASS ================= */}
+      {/* ================= BOTTOM NAVIGATION BAR LIQUID GLASS DRAGGABLE ================= */}
       <View
+        {...bottomBarPanResponder.panHandlers}
         onLayout={(e) => setBarWidth(e.nativeEvent.layout.width)}
-        style={[styles.bottomGlassBar, liquidGlassPanel]}
+        style={[
+          styles.bottomGlassBar,
+          liquidGlassPanel,
+          Platform.OS === 'web' ? ({ touchAction: 'none', userSelect: 'none' } as any) : {},
+        ]}
       >
         <Animated.View
           pointerEvents="none"
@@ -1659,7 +1856,7 @@ export default function App() {
                 </View>
 
                 <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 10 }}>
-                  <TouchableOpacity
+                  <AnimatedScaleBtn
                     style={[styles.glassPillBtn, liquidGlassBtn]}
                     onPress={() =>
                       setSlots((prev) =>
@@ -1671,9 +1868,9 @@ export default function App() {
                   >
                     <Ionicons name="remove-circle-outline" size={16} color="#E5C185" />
                     <Text style={styles.glassPillText}>Perkecil</Text>
-                  </TouchableOpacity>
+                  </AnimatedScaleBtn>
 
-                  <TouchableOpacity
+                  <AnimatedScaleBtn
                     style={[styles.glassPillBtn, liquidGlassBtn]}
                     onPress={() =>
                       setSlots((prev) =>
@@ -1684,9 +1881,9 @@ export default function App() {
                     }
                   >
                     <Text style={styles.glassPillText}>Reset Posisi</Text>
-                  </TouchableOpacity>
+                  </AnimatedScaleBtn>
 
-                  <TouchableOpacity
+                  <AnimatedScaleBtn
                     style={[styles.glassPillBtn, liquidGlassBtn]}
                     onPress={() =>
                       setSlots((prev) =>
@@ -1698,11 +1895,11 @@ export default function App() {
                   >
                     <Ionicons name="add-circle-outline" size={16} color="#E5C185" />
                     <Text style={styles.glassPillText}>Perbesar</Text>
-                  </TouchableOpacity>
+                  </AnimatedScaleBtn>
                 </View>
 
                 <View style={{ flexDirection: 'row', gap: 10, marginTop: 14 }}>
-                  <TouchableOpacity
+                  <AnimatedScaleBtn
                     style={[styles.dangerSmallBtn, { flex: 1, paddingVertical: 10, alignItems: 'center' }]}
                     onPress={() => {
                       setSlots((prev) =>
@@ -1714,13 +1911,13 @@ export default function App() {
                     }}
                   >
                     <Text style={styles.dangerSmallBtnText}>Foto Ulang</Text>
-                  </TouchableOpacity>
-                  <TouchableOpacity
+                  </AnimatedScaleBtn>
+                  <AnimatedScaleBtn
                     style={[styles.glassPillBtn, liquidGlassBtn, { flex: 1, justifyContent: 'center', paddingVertical: 10 }]}
                     onPress={() => setCropModalIndex(null)}
                   >
                     <Text style={styles.glassPillText}>Selesai</Text>
-                  </TouchableOpacity>
+                  </AnimatedScaleBtn>
                 </View>
               </>
             )}
@@ -1759,20 +1956,20 @@ export default function App() {
                 </View>
               )}
 
-              <TouchableOpacity
+              <AnimatedScaleBtn
                 style={[styles.liquidActionBtn, liquidGlassBtn, { marginTop: 14 }]}
                 onPress={() => handleDownloadToDevice()}
               >
                 <Ionicons name="download-outline" size={18} color="#E5C185" />
                 <Text style={styles.liquidActionBtnText}>Download ke Galeri Perangkat</Text>
-              </TouchableOpacity>
+              </AnimatedScaleBtn>
 
-              <TouchableOpacity
+              <AnimatedScaleBtn
                 style={[styles.glassPillBtn, liquidGlassBtn, { marginTop: 10, justifyContent: 'center', paddingVertical: 11 }]}
                 onPress={() => setResultModalVisible(false)}
               >
                 <Text style={styles.glassPillText}>Tutup & Kembali ke Studio</Text>
-              </TouchableOpacity>
+              </AnimatedScaleBtn>
             </View>
           </ScrollView>
         </View>
@@ -2108,25 +2305,19 @@ const styles: any = StyleSheet.create({
     borderRadius: 16,
     borderWidth: 1.5,
     marginRight: 9,
-    minWidth: 152,
+    minWidth: 145,
+    alignItems: 'center',
   },
   templateCardName: {
     fontSize: 12,
     fontWeight: '800',
   },
   liveStripContainer: {
-    borderRadius: 18,
+    borderRadius: 14,
     borderWidth: 2,
     padding: 12,
     alignSelf: 'center',
     width: '100%',
-  },
-  liveStripHeader: {
-    textAlign: 'center',
-    fontSize: 13.5,
-    fontWeight: '900',
-    letterSpacing: 1.2,
-    marginTop: 2,
   },
   stripTwoCols: {
     flexDirection: 'row',
@@ -2152,13 +2343,6 @@ const styles: any = StyleSheet.create({
     backgroundColor: 'rgba(0,0,0,0.68)',
     padding: 4,
     borderRadius: 8,
-  },
-  liveStripFooter: {
-    textAlign: 'center',
-    fontSize: 10.5,
-    fontWeight: '800',
-    marginTop: 10,
-    letterSpacing: 0.6,
   },
   menuRowBtn: {
     flexDirection: 'row',
