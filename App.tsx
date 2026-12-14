@@ -26,6 +26,7 @@ import { supabase } from './lib/supabase';
 import {
   CAMERA_FILTERS,
   FilterPreset,
+  LayoutMode,
   PhotoSlot,
   processCapturedPhoto,
   renderFinalStripCanvas,
@@ -52,7 +53,6 @@ interface BoothPrint {
   created_at: string;
 }
 
-// Efek iOS Liquid Glass Warna Maroon Gelap Pekat & Berkilau
 const liquidGlassPanel: any = Platform.select({
   web: {
     background:
@@ -100,7 +100,6 @@ const liquidGlassBtn: any = Platform.select({
   },
 });
 
-// Kapsul Liquid Glass Bergerak Mulus Mengikuti Tab Aktif
 const liquidIndicatorStyle: any = Platform.select({
   web: {
     background:
@@ -122,7 +121,6 @@ const liquidIndicatorStyle: any = Platform.select({
   },
 });
 
-// Logo Aesthetic Monogram "VP" (Velvet Photobooth) Deep Maroon
 function VelvetBrandLogo({ size = 'md' }: { size?: 'sm' | 'md' }) {
   const isSmall = size === 'sm';
   return (
@@ -155,8 +153,16 @@ const TAB_KEYS: ('home' | 'gallery' | 'menu' | 'profile')[] = [
   'profile',
 ];
 
+const LAYOUT_OPTIONS: { id: LayoutMode; title: string; sub: string; count: number }[] = [
+  { id: '2_foto', title: '2 Foto', sub: '1 Kolom (2)', count: 2 },
+  { id: '3_foto', title: '3 Foto', sub: '1 Kolom (3)', count: 3 },
+  { id: '4_foto', title: '4 Foto', sub: '1 Kolom (4)', count: 4 },
+  { id: '6_foto', title: '6 Foto', sub: '3 Kiri • 3 Kanan', count: 6 },
+  { id: '8_foto', title: '8 Foto', sub: '4 Kiri • 4 Kanan', count: 8 },
+];
+
 export default function App() {
-  // 1. Langsung buka Beranda ('studio') saat awal masuk
+  // Langsung masuk ke Beranda ('studio')
   const [screen, setScreen] = useState<'auth' | 'studio' | 'admin'>('studio');
   const [authMode, setAuthMode] = useState<'login' | 'register'>('login');
   const [currentUser, setCurrentUser] = useState<BoothUser | null>(null);
@@ -167,7 +173,7 @@ export default function App() {
   const [authLoading, setAuthLoading] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
 
-  // 2. State Navigasi Bottom Bar 4 Menu + Animasi Liquid Glass Mengikuti Gerakan
+  // Navigasi Bottom Bar + Animasi Liquid Glass Smooth
   const [studioTab, setStudioTab] = useState<'home' | 'gallery' | 'menu' | 'profile'>('home');
   const [barWidth, setBarWidth] = useState<number>(320);
   const tabAnimX = useRef(new Animated.Value(0)).current;
@@ -176,12 +182,12 @@ export default function App() {
   const [myPrints, setMyPrints] = useState<BoothPrint[]>([]);
   const [loadingMyPrints, setLoadingMyPrints] = useState(false);
 
-  // 3. State Kamera 3:4, Switch Mirror (Hasil Kebalikan dari Kamera), Timer 7 Detik & Filter Real-time
+  // Mirror MATI (false) saat awal masuk
   const [permission, requestPermission] = useCameraPermissions();
   const cameraRef = useRef<CameraView | null>(null);
   const [facing, setFacing] = useState<'front' | 'back'>('front');
-  const [isMirrored, setIsMirrored] = useState<boolean>(true);
-  const mirrorRef = useRef<boolean>(true);
+  const [isMirrored, setIsMirrored] = useState<boolean>(false);
+  const mirrorRef = useRef<boolean>(false);
 
   const [selectedFilter, setSelectedFilter] = useState<FilterPreset>(CAMERA_FILTERS[0]);
   const filterRef = useRef<FilterPreset>(CAMERA_FILTERS[0]);
@@ -189,8 +195,8 @@ export default function App() {
   const [countdown, setCountdown] = useState<number | null>(null);
   const [capturing, setCapturing] = useState<boolean>(false);
 
-  // 4. State Layout Strip (6 Foto vs 8 Foto), 20 Template & Crop Geser Jari/Mouse
-  const [layoutMode, setLayoutMode] = useState<'6_foto' | '8_foto'>('6_foto');
+  // Pilihan 2, 3, 4, 6, 8 Foto + 10 Template Persis Referensi
+  const [layoutMode, setLayoutMode] = useState<LayoutMode>('3_foto');
   const [selectedTemplate, setSelectedTemplate] = useState<StripTemplate>(STRIP_TEMPLATES[0]);
   const [slots, setSlots] = useState<PhotoSlot[]>(
     Array.from({ length: 8 }, () => ({ uri: null, cropX: 0, cropY: 0, zoom: 1 }))
@@ -204,20 +210,24 @@ export default function App() {
   const isPointerDownRef = useRef<boolean>(false);
   const pointerOriginRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
 
-  // 5. State Cetak Final, Download Galeri & QR Code DataURL Lokal
   const [finalStripUrl, setFinalStripUrl] = useState<string | null>(null);
   const [qrCodeDataUrl, setQrCodeDataUrl] = useState<string | null>(null);
   const [printing, setPrinting] = useState<boolean>(false);
   const [resultModalVisible, setResultModalVisible] = useState<boolean>(false);
 
-  // 6. State Khusus Dashboard Admin
   const [adminTab, setAdminTab] = useState<'gallery' | 'users'>('gallery');
   const [adminPrints, setAdminPrints] = useState<BoothPrint[]>([]);
   const [adminUsers, setAdminUsers] = useState<BoothUser[]>([]);
   const [adminLoading, setAdminLoading] = useState<boolean>(false);
 
-  const totalSlotsNeeded = layoutMode === '6_foto' ? 6 : 8;
-  const rowsCount = layoutMode === '6_foto' ? 3 : 4;
+  const isSingleCol = layoutMode === '2_foto' || layoutMode === '3_foto' || layoutMode === '4_foto';
+  const rowsCount =
+    layoutMode === '2_foto'
+      ? 2
+      : layoutMode === '3_foto' || layoutMode === '6_foto'
+      ? 3
+      : 4;
+  const totalSlotsNeeded = isSingleCol ? rowsCount : rowsCount * 2;
   const filledCount = slots.slice(0, totalSlotsNeeded).filter((s) => s.uri !== null).length;
 
   const itemWidth = Math.max(60, (barWidth - 16) / 4);
@@ -272,7 +282,6 @@ export default function App() {
     cropModalIndexRef.current = cropModalIndex;
   }, [cropModalIndex]);
 
-  // PanResponder untuk menggeser posisi foto langsung pakai jari
   const cropPanResponder = useRef(
     PanResponder.create({
       onStartShouldSetPanResponder: () => true,
@@ -305,7 +314,6 @@ export default function App() {
     })
   ).current;
 
-  // ================= AUTENTIKASI PERMANEN SUPABASE =================
   const handleAuthSubmit = async () => {
     const cleanEmail = emailInput.trim().toLowerCase();
     const cleanPass = passwordInput.trim();
@@ -390,7 +398,6 @@ export default function App() {
     }
   };
 
-  // Isolasi ketat: hanya memuat foto milik user_id yang sedang login
   const loadUserPrints = async (userId: string) => {
     if (!userId) return;
     setLoadingMyPrints(true);
@@ -406,23 +413,15 @@ export default function App() {
     }
   };
 
-  // ================= SWITCH MIRROR & KAMERA DEPAN/BELAKANG =================
   const handleSwitchMirror = (val: boolean) => {
     setIsMirrored(val);
     mirrorRef.current = val;
   };
 
   const handleSwitchCamera = () => {
-    setFacing((prev) => {
-      const next = prev === 'front' ? 'back' : 'front';
-      const autoMirror = next === 'front';
-      setIsMirrored(autoMirror);
-      mirrorRef.current = autoMirror;
-      return next;
-    });
+    setFacing((prev) => (prev === 'front' ? 'back' : 'front'));
   };
 
-  // ================= TIMER 7 DETIK & JEPRET =================
   const triggerCaptureWithTimer = () => {
     if (capturing || countdown !== null) return;
     let sec = 7;
@@ -480,7 +479,7 @@ export default function App() {
           return updated;
         });
       }
-    } catch (e) {
+    } catch {
       Alert.alert('Kamera Error', 'Gagal mengambil gambar, coba lagi.');
     } finally {
       setCapturing(false);
@@ -515,12 +514,11 @@ export default function App() {
     setQrCodeDataUrl(null);
   };
 
-  // ================= CETAK STRIP + QR CODE LOKAL + SINKRON CLOUD =================
   const handlePrintAndSync = async () => {
     if (filledCount < totalSlotsNeeded) {
       Alert.alert(
         'Foto Belum Lengkap',
-        `Lengkapi ${totalSlotsNeeded} foto (${rowsCount} kiri, ${rowsCount} kanan) sebelum mencetak.`
+        `Lengkapi ${totalSlotsNeeded} foto sebelum mencetak strip.`
       );
       return;
     }
@@ -563,7 +561,6 @@ export default function App() {
       });
       setQrCodeDataUrl(qrPng);
 
-      // Simpan terikat pada user_id pemilik jika sudah login
       if (currentUser) {
         await supabase.from('booth_prints').insert([
           {
@@ -605,7 +602,6 @@ export default function App() {
     }
   };
 
-  // ================= FUNGSI KHUSUS ADMIN =================
   const loadAdminData = async () => {
     setAdminLoading(true);
     try {
@@ -640,7 +636,7 @@ export default function App() {
     setAdminPrints((prev) => prev.filter((p) => p.id !== printId));
   };
 
-  // ================= TAMPILAN LOGIN & REGISTER (OPSIONAL DARI TAB PROFIL) =================
+  // ================= TAMPILAN LOGIN & REGISTER =================
   if (screen === 'auth') {
     return (
       <SafeAreaView style={styles.maroonBg}>
@@ -807,47 +803,35 @@ export default function App() {
           <ActivityIndicator size="large" color="#E5C185" style={{ marginTop: 40 }} />
         ) : adminTab === 'gallery' ? (
           <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40 }}>
-            {adminPrints.length === 0 ? (
-              <View style={[styles.glassCard, liquidGlassPanel]}>
-                <Text style={styles.heroSub}>Belum ada photostrip yang dicetak oleh user.</Text>
-              </View>
-            ) : (
-              adminPrints.map((item) => (
-                <View key={item.id} style={[styles.adminPrintCard, liquidGlassPanel]}>
-                  <Image
-                    source={{ uri: item.image_url }}
-                    style={styles.adminStripThumb}
-                    resizeMode="contain"
-                  />
-                  <View style={{ flex: 1 }}>
-                    <Text style={styles.adminUserBadge}>👤 {item.user_name}</Text>
-                    <Text style={styles.adminStripTitle}>{item.strip_theme}</Text>
-                    <Text style={styles.adminMeta}>
-                      Layout: {item.layout_mode === '6_foto' ? '6 Foto (3x2)' : '8 Foto (4x2)'}
-                    </Text>
-                    <Text style={styles.adminMeta}>Filter: {item.filter_name}</Text>
-                    <Text style={styles.adminMeta}>
-                      {new Date(item.created_at).toLocaleString('id-ID')}
-                    </Text>
-
-                    <View style={{ flexDirection: 'row', gap: 8, marginTop: 10 }}>
-                      <TouchableOpacity
-                        style={[styles.glassPillBtn, liquidGlassBtn]}
-                        onPress={() => Linking.openURL(item.image_url)}
-                      >
-                        <Text style={styles.glassPillText}>Unduh HD</Text>
-                      </TouchableOpacity>
-                      <TouchableOpacity
-                        style={styles.dangerSmallBtn}
-                        onPress={() => deleteAdminPrint(item.id)}
-                      >
-                        <Text style={styles.dangerSmallBtnText}>Hapus</Text>
-                      </TouchableOpacity>
-                    </View>
+            {adminPrints.map((item) => (
+              <View key={item.id} style={[styles.adminPrintCard, liquidGlassPanel]}>
+                <Image
+                  source={{ uri: item.image_url }}
+                  style={styles.adminStripThumb}
+                  resizeMode="contain"
+                />
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.adminUserBadge}>👤 {item.user_name}</Text>
+                  <Text style={styles.adminStripTitle}>{item.strip_theme}</Text>
+                  <Text style={styles.adminMeta}>Layout: {item.layout_mode}</Text>
+                  <Text style={styles.adminMeta}>Filter: {item.filter_name}</Text>
+                  <View style={{ flexDirection: 'row', gap: 8, marginTop: 10 }}>
+                    <TouchableOpacity
+                      style={[styles.glassPillBtn, liquidGlassBtn]}
+                      onPress={() => Linking.openURL(item.image_url)}
+                    >
+                      <Text style={styles.glassPillText}>Unduh HD</Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                      style={styles.dangerSmallBtn}
+                      onPress={() => deleteAdminPrint(item.id)}
+                    >
+                      <Text style={styles.dangerSmallBtnText}>Hapus</Text>
+                    </TouchableOpacity>
                   </View>
                 </View>
-              ))
-            )}
+              </View>
+            ))}
             <Text style={styles.creditFooterText}>By : Muhammad Naufal</Text>
           </ScrollView>
         ) : (
@@ -859,9 +843,6 @@ export default function App() {
                     {u.name} {u.role === 'admin' ? '👑' : ''}
                   </Text>
                   <Text style={styles.adminMeta}>{u.email}</Text>
-                  <Text style={[styles.adminMeta, { color: u.is_active ? '#6EE7B7' : '#FCA5A5' }]}>
-                    Status: {u.is_active ? 'Aktif' : 'Nonaktif'}
-                  </Text>
                 </View>
                 {u.role !== 'admin' && (
                   <TouchableOpacity
@@ -882,7 +863,7 @@ export default function App() {
     );
   }
 
-  // ================= TAMPILAN BERANDA UTAMA (LANGSUNG TERBUKA) =================
+  // ================= TAMPILAN BERANDA UTAMA =================
   return (
     <SafeAreaView style={styles.maroonBg}>
       <View style={[styles.topNavGlass, liquidGlassPanel]}>
@@ -912,11 +893,10 @@ export default function App() {
         </View>
       </View>
 
-      {/* ================= TAB 1: HOME (BERANDA PHOTOBOOTH) ================= */}
       {studioTab === 'home' && (
         <ScrollView contentContainerStyle={{ padding: 14, paddingBottom: 115 }}>
           <View style={[styles.glassPanel, liquidGlassPanel]}>
-            {/* Kontrol Atas Kamera: Button Switch Mirror, Balik Kamera, Unggah */}
+            {/* Kontrol Atas Kamera: Mirror OFF di Awal Masuk */}
             <View style={styles.cameraControlsTop}>
               <View style={[styles.switchPillBox, liquidGlassBtn]}>
                 <Text style={styles.controlChipText}>
@@ -949,7 +929,7 @@ export default function App() {
               </TouchableOpacity>
             </View>
 
-            {/* Viewfinder Kamera 3:4 dengan Fisheye Full 1 Layar & Mirror Real-time */}
+            {/* Viewfinder Kamera 3:4 */}
             <View style={styles.cameraFrame34}>
               {!permission?.granted ? (
                 <View style={styles.permissionCenter}>
@@ -1017,7 +997,7 @@ export default function App() {
 
               <View style={[styles.filterTagOverlay, liquidGlassBtn]}>
                 <Text style={styles.filterTagText}>
-                  ✨ {selectedFilter.name} • Hasil {isMirrored ? 'Normal' : 'Mirror'}
+                  ✨ {selectedFilter.name} • Mirror {isMirrored ? 'ON' : 'OFF'}
                 </Text>
               </View>
 
@@ -1028,7 +1008,6 @@ export default function App() {
               )}
             </View>
 
-            {/* Pilihan Filter Real-time */}
             <Text style={styles.sectionMiniLabel}>FILTER & LENSA REAL-TIME</Text>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 14 }}>
               {CAMERA_FILTERS.map((flt) => {
@@ -1047,7 +1026,6 @@ export default function App() {
               })}
             </ScrollView>
 
-            {/* Baris Tombol Shutter & Timer 7 Detik */}
             <View style={styles.shutterRow}>
               <TouchableOpacity
                 style={[styles.timerBtn, liquidGlassBtn]}
@@ -1077,40 +1055,34 @@ export default function App() {
             </View>
           </View>
 
-          {/* Pilihan Layout & 20 Varian Strip + Live Strip Preview */}
+          {/* Pilihan Jumlah Foto (2, 3, 4, 6, 8) & 10 Frame Referensi */}
           <View style={[styles.glassPanel, liquidGlassPanel, { marginTop: 14 }]}>
-            <Text style={styles.sectionMiniLabel}>JUMLAH FOTO DI STRIP</Text>
-            <View style={styles.layoutToggleRow}>
-              <TouchableOpacity
-                style={[
-                  styles.layoutOptionBtn,
-                  liquidGlassBtn,
-                  layoutMode === '6_foto' && styles.layoutOptionActive,
-                ]}
-                onPress={() => {
-                  setLayoutMode('6_foto');
-                  if (activeSlotIdx >= 6) setActiveSlotIdx(0);
-                }}
-              >
-                <Text style={styles.layoutOptionTitle}>6 Foto (3 Kiri • 3 Kanan)</Text>
-                <Text style={styles.layoutOptionSub}>Double Strip Klasik</Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                style={[
-                  styles.layoutOptionBtn,
-                  liquidGlassBtn,
-                  layoutMode === '8_foto' && styles.layoutOptionActive,
-                ]}
-                onPress={() => setLayoutMode('8_foto')}
-              >
-                <Text style={styles.layoutOptionTitle}>8 Foto (4 Kiri • 4 Kanan)</Text>
-                <Text style={styles.layoutOptionSub}>Double Strip Panjang</Text>
-              </TouchableOpacity>
-            </View>
+            <Text style={styles.sectionMiniLabel}>JUMLAH FOTO DI STRIP (2, 3, 4, 6, 8)</Text>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 4 }}>
+              {LAYOUT_OPTIONS.map((opt) => {
+                const active = layoutMode === opt.id;
+                return (
+                  <TouchableOpacity
+                    key={opt.id}
+                    style={[
+                      styles.layoutChipBtn,
+                      liquidGlassBtn,
+                      active && styles.layoutOptionActive,
+                    ]}
+                    onPress={() => {
+                      setLayoutMode(opt.id);
+                      if (activeSlotIdx >= opt.count) setActiveSlotIdx(0);
+                    }}
+                  >
+                    <Text style={styles.layoutOptionTitle}>{opt.title}</Text>
+                    <Text style={styles.layoutOptionSub}>{opt.sub}</Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </ScrollView>
 
             <Text style={[styles.sectionMiniLabel, { marginTop: 14 }]}>
-              20 CUSTOM FRAME PHOTOBOX (FILM REEL, TICKET, MUSIC PLAYER & STAMP)
+              PILIH DESAIN FRAME ({STRIP_TEMPLATES.length} TEMPLATE)
             </Text>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 14 }}>
               {STRIP_TEMPLATES.map((tpl) => {
@@ -1124,7 +1096,8 @@ export default function App() {
                         backgroundColor: tpl.bgColor,
                         borderColor: active ? '#E5C185' : tpl.borderColor,
                         borderStyle:
-                          tpl.frameStyle.includes('ticket') || tpl.frameStyle.includes('stamp')
+                          tpl.frameStyle === 'movie_theatre_stamp' ||
+                          tpl.frameStyle === 'airmail_postcard'
                             ? 'dashed'
                             : 'solid',
                       },
@@ -1135,7 +1108,17 @@ export default function App() {
                     <Text style={{ fontSize: 9, fontWeight: '800', color: tpl.accentColor, marginBottom: 2 }}>
                       {tpl.tag}
                     </Text>
-                    <Text style={[styles.templateCardName, { color: tpl.textColor }]}>
+                    <Text
+                      style={[
+                        styles.templateCardName,
+                        {
+                          color:
+                            tpl.frameStyle === 'theater_ticket_maroon'
+                              ? '#F5E1A4'
+                              : tpl.textColor,
+                        },
+                      ]}
+                    >
                       {tpl.name}
                     </Text>
                   </TouchableOpacity>
@@ -1151,11 +1134,12 @@ export default function App() {
               style={[
                 styles.liveStripContainer,
                 {
+                  maxWidth: isSingleCol ? 230 : 340,
                   backgroundColor: selectedTemplate.bgColor,
                   borderColor: selectedTemplate.borderColor,
                   borderStyle:
-                    selectedTemplate.frameStyle.includes('ticket') ||
-                    selectedTemplate.frameStyle.includes('stamp')
+                    selectedTemplate.frameStyle === 'movie_theatre_stamp' ||
+                    selectedTemplate.frameStyle === 'airmail_postcard'
                       ? 'dashed'
                       : 'solid',
                 },
@@ -1167,18 +1151,28 @@ export default function App() {
                   color: selectedTemplate.accentColor,
                   fontWeight: '900',
                   textAlign: 'center',
-                  letterSpacing: 1.2,
+                  letterSpacing: 1.1,
                 }}
               >
                 {selectedTemplate.subLabel}
               </Text>
 
-              <Text style={[styles.liveStripHeader, { color: selectedTemplate.textColor }]}>
+              <Text
+                style={[
+                  styles.liveStripHeader,
+                  {
+                    color:
+                      selectedTemplate.frameStyle === 'theater_ticket_maroon'
+                        ? '#F5E1A4'
+                        : selectedTemplate.textColor,
+                  },
+                ]}
+              >
                 {selectedTemplate.headerTitle}
               </Text>
 
               <View style={[styles.stripTwoCols, { marginTop: 8 }]}>
-                {/* KOLOM KIRI */}
+                {/* KOLOM KIRI / KOLOM TUNGGAL */}
                 <View style={styles.stripCol}>
                   {Array.from({ length: rowsCount }).map((_, r) => {
                     const slotIndex = r;
@@ -1190,8 +1184,13 @@ export default function App() {
                         style={[
                           styles.stripPhotoSlot,
                           {
+                            borderRadius:
+                              selectedTemplate.frameStyle === 'capturing_moments_oval'
+                                ? 999
+                                : selectedTemplate.frameStyle === 'denim_1989'
+                                ? 18
+                                : 4,
                             borderColor: isTarget ? '#E5C185' : selectedTemplate.borderColor,
-                            borderStyle: selectedTemplate.frameStyle.includes('stamp') ? 'dashed' : 'solid',
                           },
                           isTarget && { borderWidth: 2.5 },
                         ]}
@@ -1222,7 +1221,7 @@ export default function App() {
                           </>
                         ) : (
                           <Text style={{ color: selectedTemplate.accentColor, fontSize: 10.5, fontWeight: '700' }}>
-                            0{slotIndex + 1}A
+                            0{slotIndex + 1}
                           </Text>
                         )}
                       </TouchableOpacity>
@@ -1230,72 +1229,69 @@ export default function App() {
                   })}
                 </View>
 
-                {/* KOLOM KANAN */}
-                <View style={styles.stripCol}>
-                  {Array.from({ length: rowsCount }).map((_, r) => {
-                    const slotIndex = rowsCount + r;
-                    const slot = slots[slotIndex];
-                    const isTarget = activeSlotIdx === slotIndex;
-                    return (
-                      <TouchableOpacity
-                        key={slotIndex}
-                        style={[
-                          styles.stripPhotoSlot,
-                          {
-                            borderColor: isTarget ? '#E5C185' : selectedTemplate.borderColor,
-                            borderStyle: selectedTemplate.frameStyle.includes('stamp') ? 'dashed' : 'solid',
-                          },
-                          isTarget && { borderWidth: 2.5 },
-                        ]}
-                        onPress={() => {
-                          setActiveSlotIdx(slotIndex);
-                          if (slot.uri) setCropModalIndex(slotIndex);
-                        }}
-                      >
-                        {slot.uri ? (
-                          <>
-                            <Image
-                              source={{ uri: slot.uri }}
-                              style={[
-                                StyleSheet.absoluteFill,
-                                {
-                                  transform: [
-                                    { scale: slot.zoom },
-                                    { translateX: slot.cropX * 100 },
-                                    { translateY: slot.cropY * 100 },
-                                  ],
-                                },
-                              ]}
-                              resizeMode="cover"
-                            />
-                            <View style={styles.cropBadge}>
-                              <Ionicons name="hand-left-outline" size={11} color="#FFF" />
-                            </View>
-                          </>
-                        ) : (
-                          <Text style={{ color: selectedTemplate.accentColor, fontSize: 10.5, fontWeight: '700' }}>
-                            0{slotIndex + 1}A
-                          </Text>
-                        )}
-                      </TouchableOpacity>
-                    );
-                  })}
-                </View>
+                {/* KOLOM KANAN (KHUSUS 6 FOTO & 8 FOTO) */}
+                {!isSingleCol && (
+                  <View style={styles.stripCol}>
+                    {Array.from({ length: rowsCount }).map((_, r) => {
+                      const slotIndex = rowsCount + r;
+                      const slot = slots[slotIndex];
+                      const isTarget = activeSlotIdx === slotIndex;
+                      return (
+                        <TouchableOpacity
+                          key={slotIndex}
+                          style={[
+                            styles.stripPhotoSlot,
+                            {
+                              borderRadius:
+                                selectedTemplate.frameStyle === 'capturing_moments_oval'
+                                  ? 999
+                                  : selectedTemplate.frameStyle === 'denim_1989'
+                                  ? 18
+                                  : 4,
+                              borderColor: isTarget ? '#E5C185' : selectedTemplate.borderColor,
+                            },
+                            isTarget && { borderWidth: 2.5 },
+                          ]}
+                          onPress={() => {
+                            setActiveSlotIdx(slotIndex);
+                            if (slot.uri) setCropModalIndex(slotIndex);
+                          }}
+                        >
+                          {slot.uri ? (
+                            <>
+                              <Image
+                                source={{ uri: slot.uri }}
+                                style={[
+                                  StyleSheet.absoluteFill,
+                                  {
+                                    transform: [
+                                      { scale: slot.zoom },
+                                      { translateX: slot.cropX * 100 },
+                                      { translateY: slot.cropY * 100 },
+                                    ],
+                                  },
+                                ]}
+                                resizeMode="cover"
+                              />
+                              <View style={styles.cropBadge}>
+                                <Ionicons name="hand-left-outline" size={11} color="#FFF" />
+                              </View>
+                            </>
+                          ) : (
+                            <Text style={{ color: selectedTemplate.accentColor, fontSize: 10.5, fontWeight: '700' }}>
+                              0{slotIndex + 1}
+                            </Text>
+                          )}
+                        </TouchableOpacity>
+                      );
+                    })}
+                  </View>
+                )}
               </View>
 
-              {/* Footer Pratinjau Sesuai Gaya Frame */}
-              {selectedTemplate.frameStyle.includes('music_player') ? (
-                <View style={{ marginTop: 10, alignItems: 'center' }}>
-                  <View style={{ width: '85%', height: 2, backgroundColor: selectedTemplate.borderColor, marginBottom: 6 }} />
-                  <Text style={{ color: selectedTemplate.textColor, fontSize: 11, fontWeight: '800', letterSpacing: 4 }}>
-                    ⇄  ⏮  ⏸  ⏭  ↻
-                  </Text>
-                </View>
-              ) : (
-                <Text style={[styles.liveStripFooter, { color: selectedTemplate.accentColor }]}>
-                  ★ VELVET BOOTH • 2026 ★
-                </Text>
-              )}
+              <Text style={[styles.liveStripFooter, { color: selectedTemplate.accentColor }]}>
+                ★ {selectedTemplate.subLabel} ★
+              </Text>
             </View>
 
             <TouchableOpacity
@@ -1353,7 +1349,7 @@ export default function App() {
                 <View style={{ flex: 1 }}>
                   <Text style={styles.adminStripTitle}>{item.strip_theme}</Text>
                   <Text style={styles.adminMeta}>
-                    {item.layout_mode === '6_foto' ? '6 Foto (3x2)' : '8 Foto (4x2)'} • {item.filter_name}
+                    {item.layout_mode} • {item.filter_name}
                   </Text>
                   <Text style={styles.adminMeta}>
                     {new Date(item.created_at).toLocaleString('id-ID')}
@@ -1375,12 +1371,12 @@ export default function App() {
         </ScrollView>
       )}
 
-      {/* ================= TAB 3: MENU STUDIO & PRESET CEPAT ================= */}
+      {/* ================= TAB 3: MENU STUDIO ================= */}
       {studioTab === 'menu' && (
         <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 115 }}>
           <Text style={styles.navGoldTitle}>MENU KONTROL STUDIO</Text>
           <Text style={[styles.navSub, { marginBottom: 14 }]}>
-            Atur preferensi sesi photobooth dan pilih custom frame favorit.
+            Pilih format foto dan desain frame favoritmu.
           </Text>
 
           <View style={[styles.glassPanel, liquidGlassPanel, { marginBottom: 14 }]}>
@@ -1398,22 +1394,6 @@ export default function App() {
                 thumbColor={isMirrored ? '#E5C185' : '#E4E4E7'}
               />
             </View>
-
-            <TouchableOpacity
-              style={[styles.menuRowBtn, liquidGlassBtn]}
-              onPress={() => {
-                setLayoutMode(layoutMode === '6_foto' ? '8_foto' : '6_foto');
-                switchStudioTabSmooth('home');
-              }}
-            >
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                <Ionicons name="grid-outline" size={20} color="#E5C185" />
-                <Text style={styles.glassPillText}>Format Grid Strip</Text>
-              </View>
-              <Text style={styles.navGoldTitle}>
-                {layoutMode === '6_foto' ? '6 Foto' : '8 Foto'}
-              </Text>
-            </TouchableOpacity>
 
             <TouchableOpacity
               style={[styles.menuRowBtn, liquidGlassBtn]}
@@ -1445,7 +1425,7 @@ export default function App() {
           </View>
 
           <View style={[styles.glassPanel, liquidGlassPanel]}>
-            <Text style={styles.sectionMiniLabel}>KATALOG 20 CUSTOM FRAME</Text>
+            <Text style={styles.sectionMiniLabel}>KATALOG {STRIP_TEMPLATES.length} FRAME</Text>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
               {STRIP_TEMPLATES.map((tpl) => {
                 const active = selectedTemplate.id === tpl.id;
@@ -1461,7 +1441,13 @@ export default function App() {
                       switchStudioTabSmooth('home');
                     }}
                   >
-                    <Text style={{ color: tpl.textColor, fontSize: 11.5, fontWeight: '800' }}>
+                    <Text
+                      style={{
+                        color: tpl.frameStyle === 'theater_ticket_maroon' ? '#F5E1A4' : tpl.textColor,
+                        fontSize: 11.5,
+                        fontWeight: '800',
+                      }}
+                    >
                       {tpl.name}
                     </Text>
                   </TouchableOpacity>
@@ -1530,12 +1516,11 @@ export default function App() {
         </ScrollView>
       )}
 
-      {/* ================= BOTTOM NAVIGATION BAR DENGAN SLIDING LIQUID GLASS SMOOTH ================= */}
+      {/* ================= BOTTOM NAVIGATION BAR SLIDING LIQUID GLASS ================= */}
       <View
         onLayout={(e) => setBarWidth(e.nativeEvent.layout.width)}
         style={[styles.bottomGlassBar, liquidGlassPanel]}
       >
-        {/* Kapsul Liquid Glass Bergerak Mulus Mengikuti Tab Aktif */}
         <Animated.View
           pointerEvents="none"
           style={[
@@ -1796,7 +1781,6 @@ export default function App() {
   );
 }
 
-// ================= STYLES: DEEP DARK MAROON & SLIDING LIQUID GLASS =================
 const styles: any = StyleSheet.create({
   maroonBg: {
     flex: 1,
@@ -2097,14 +2081,12 @@ const styles: any = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
-  layoutToggleRow: {
-    flexDirection: 'row',
-    gap: 10,
-  },
-  layoutOptionBtn: {
-    flex: 1,
-    padding: 12,
-    borderRadius: 17,
+  layoutChipBtn: {
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderRadius: 16,
+    marginRight: 8,
+    minWidth: 104,
   },
   layoutOptionActive: {
     backgroundColor: 'rgba(110, 10, 32, 0.88)',
@@ -2112,12 +2094,12 @@ const styles: any = StyleSheet.create({
   },
   layoutOptionTitle: {
     color: '#FFF5F7',
-    fontSize: 12,
+    fontSize: 12.5,
     fontWeight: '800',
   },
   layoutOptionSub: {
     color: '#E2B6BF',
-    fontSize: 10.5,
+    fontSize: 10,
     marginTop: 2,
   },
   templateCardBtn: {
@@ -2138,7 +2120,6 @@ const styles: any = StyleSheet.create({
     padding: 12,
     alignSelf: 'center',
     width: '100%',
-    maxWidth: 340,
   },
   liveStripHeader: {
     textAlign: 'center',
@@ -2160,7 +2141,6 @@ const styles: any = StyleSheet.create({
     aspectRatio: 3 / 4,
     backgroundColor: 'rgba(0,0,0,0.35)',
     borderWidth: 1.5,
-    borderRadius: 8,
     overflow: 'hidden',
     justifyContent: 'center',
     alignItems: 'center',
