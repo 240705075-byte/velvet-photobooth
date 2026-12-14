@@ -51,55 +51,55 @@ interface BoothPrint {
   created_at: string;
 }
 
-// Efek iOS Liquid Glass Merah Maroon Berwarna & Berkilau (Tidak Butek)
+// Efek iOS Liquid Glass Warna Maroon Gelap Pekat & Berkilau
 const liquidGlassPanel: any = Platform.select({
   web: {
     background:
-      'linear-gradient(145deg, rgba(168, 16, 48, 0.34) 0%, rgba(92, 8, 26, 0.24) 100%)',
-    backgroundColor: 'rgba(130, 12, 38, 0.28)',
-    backdropFilter: 'blur(26px) saturate(210%)',
-    WebkitBackdropFilter: 'blur(26px) saturate(210%)',
+      'linear-gradient(150deg, rgba(68, 6, 19, 0.72) 0%, rgba(34, 2, 9, 0.65) 100%)',
+    backgroundColor: 'rgba(54, 4, 15, 0.68)',
+    backdropFilter: 'blur(26px) saturate(195%)',
+    WebkitBackdropFilter: 'blur(26px) saturate(195%)',
     borderWidth: 1,
-    borderTopColor: 'rgba(255, 220, 226, 0.55)',
-    borderLeftColor: 'rgba(255, 200, 210, 0.38)',
-    borderRightColor: 'rgba(229, 193, 133, 0.22)',
-    borderBottomColor: 'rgba(229, 193, 133, 0.18)',
+    borderTopColor: 'rgba(229, 193, 133, 0.45)',
+    borderLeftColor: 'rgba(255, 205, 215, 0.28)',
+    borderRightColor: 'rgba(229, 193, 133, 0.16)',
+    borderBottomColor: 'rgba(229, 193, 133, 0.14)',
     boxShadow:
-      '0 14px 36px rgba(25, 2, 7, 0.55), inset 0 1px 2px rgba(255, 230, 235, 0.38)',
+      '0 14px 36px rgba(10, 1, 3, 0.65), inset 0 1px 1.5px rgba(255, 225, 230, 0.28)',
   },
   default: {
-    backgroundColor: 'rgba(135, 12, 38, 0.32)',
+    backgroundColor: 'rgba(56, 5, 16, 0.72)',
     borderWidth: 1,
-    borderTopColor: 'rgba(255, 220, 226, 0.5)',
-    borderBottomColor: 'rgba(229, 193, 133, 0.2)',
+    borderTopColor: 'rgba(229, 193, 133, 0.45)',
+    borderBottomColor: 'rgba(229, 193, 133, 0.16)',
   },
 });
 
 const liquidGlassBtn: any = Platform.select({
   web: {
     background:
-      'linear-gradient(160deg, rgba(205, 22, 62, 0.44) 0%, rgba(118, 10, 34, 0.30) 100%)',
-    backgroundColor: 'rgba(165, 16, 48, 0.36)',
-    backdropFilter: 'blur(20px) saturate(220%)',
-    WebkitBackdropFilter: 'blur(20px) saturate(220%)',
+      'linear-gradient(160deg, rgba(88, 8, 25, 0.78) 0%, rgba(44, 3, 12, 0.72) 100%)',
+    backgroundColor: 'rgba(72, 6, 20, 0.75)',
+    backdropFilter: 'blur(20px) saturate(210%)',
+    WebkitBackdropFilter: 'blur(20px) saturate(210%)',
     borderWidth: 1,
-    borderTopColor: 'rgba(255, 235, 240, 0.68)',
-    borderLeftColor: 'rgba(255, 210, 220, 0.45)',
-    borderRightColor: 'rgba(229, 193, 133, 0.26)',
-    borderBottomColor: 'rgba(229, 193, 133, 0.22)',
+    borderTopColor: 'rgba(255, 228, 234, 0.52)',
+    borderLeftColor: 'rgba(255, 200, 210, 0.34)',
+    borderRightColor: 'rgba(229, 193, 133, 0.22)',
+    borderBottomColor: 'rgba(229, 193, 133, 0.18)',
     boxShadow:
-      '0 6px 20px rgba(20, 2, 6, 0.42), inset 0 1px 2px rgba(255, 240, 244, 0.48)',
+      '0 6px 18px rgba(10, 1, 3, 0.52), inset 0 1px 1.5px rgba(255, 235, 240, 0.35)',
     transition: 'all 0.2s ease',
   },
   default: {
-    backgroundColor: 'rgba(165, 16, 48, 0.4)',
+    backgroundColor: 'rgba(72, 6, 20, 0.78)',
     borderWidth: 1,
-    borderTopColor: 'rgba(255, 235, 240, 0.6)',
-    borderBottomColor: 'rgba(229, 193, 133, 0.24)',
+    borderTopColor: 'rgba(255, 228, 234, 0.48)',
+    borderBottomColor: 'rgba(229, 193, 133, 0.2)',
   },
 });
 
-// Logo Aesthetic Monogram "VP" (Velvet Photobooth) Maroon Mewah
+// Logo Aesthetic Monogram "VP" (Velvet Photobooth) Deep Maroon
 function VelvetBrandLogo({ size = 'md' }: { size?: 'sm' | 'md' }) {
   const isSmall = size === 'sm';
   return (
@@ -118,7 +118,7 @@ function VelvetBrandLogo({ size = 'md' }: { size?: 'sm' | 'md' }) {
           VELVET PHOTOBOOTH
         </Text>
         {!isSmall && (
-          <Text style={styles.logoBrandTagline}>CRIMSON GLASS STUDIO</Text>
+          <Text style={styles.logoBrandTagline}>DARK MAROON STUDIO</Text>
         )}
       </View>
     </View>
@@ -142,7 +142,7 @@ export default function App() {
   const [myPrints, setMyPrints] = useState<BoothPrint[]>([]);
   const [loadingMyPrints, setLoadingMyPrints] = useState(false);
 
-  // 3. State Kamera 3:4, Switch Mirror Sinkron, Timer 7 Detik & Filter Real-time
+  // 3. State Kamera 3:4, Switch Mirror (Hasil Kebalikan dari Kamera), Timer 7 Detik & Filter Real-time
   const [permission, requestPermission] = useCameraPermissions();
   const cameraRef = useRef<CameraView | null>(null);
   const [facing, setFacing] = useState<'front' | 'back'>('front');
@@ -155,7 +155,7 @@ export default function App() {
   const [countdown, setCountdown] = useState<number | null>(null);
   const [capturing, setCapturing] = useState<boolean>(false);
 
-  // 4. State Layout Strip (6 Foto vs 8 Foto), 20 Template & Touch-Drag Crop
+  // 4. State Layout Strip (6 Foto vs 8 Foto), 20 Template & Crop Geser Jari/Mouse
   const [layoutMode, setLayoutMode] = useState<'6_foto' | '8_foto'>('6_foto');
   const [selectedTemplate, setSelectedTemplate] = useState<StripTemplate>(STRIP_TEMPLATES[0]);
   const [slots, setSlots] = useState<PhotoSlot[]>(
@@ -163,8 +163,12 @@ export default function App() {
   );
   const [activeSlotIdx, setActiveSlotIdx] = useState<number>(0);
   const activeSlotRef = useRef<number>(0);
+
   const [cropModalIndex, setCropModalIndex] = useState<number | null>(null);
+  const cropModalIndexRef = useRef<number | null>(null);
   const dragStartRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
+  const isPointerDownRef = useRef<boolean>(false);
+  const pointerOriginRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
 
   // 5. State Cetak Final, Download Galeri & QR Code DataURL Lokal
   const [finalStripUrl, setFinalStripUrl] = useState<string | null>(null);
@@ -194,32 +198,39 @@ export default function App() {
     activeSlotRef.current = activeSlotIdx;
   }, [activeSlotIdx]);
 
-  // PanResponder untuk menggeser posisi foto langsung pakai jari / tarik mouse di modal crop
+  useEffect(() => {
+    cropModalIndexRef.current = cropModalIndex;
+  }, [cropModalIndex]);
+
+  // PanResponder yang membaca cropModalIndexRef secara dinamis sehingga geser jari 100% responsif
   const cropPanResponder = useRef(
     PanResponder.create({
       onStartShouldSetPanResponder: () => true,
       onMoveShouldSetPanResponder: () => true,
       onPanResponderGrant: () => {
+        const targetIdx = cropModalIndexRef.current;
+        if (targetIdx === null) return;
         setSlots((prev) => {
-          if (cropModalIndex !== null && prev[cropModalIndex]) {
+          if (prev[targetIdx]) {
             dragStartRef.current = {
-              x: prev[cropModalIndex].cropX,
-              y: prev[cropModalIndex].cropY,
+              x: prev[targetIdx].cropX,
+              y: prev[targetIdx].cropY,
             };
           }
           return prev;
         });
       },
       onPanResponderMove: (_, gestureState) => {
-        setSlots((prev) => {
-          if (cropModalIndex === null) return prev;
-          return prev.map((s, idx) => {
-            if (idx !== cropModalIndex) return s;
-            const nextX = Math.max(-0.35, Math.min(0.35, dragStartRef.current.x + gestureState.dx / 220));
-            const nextY = Math.max(-0.35, Math.min(0.35, dragStartRef.current.y + gestureState.dy / 290));
+        const targetIdx = cropModalIndexRef.current;
+        if (targetIdx === null) return;
+        setSlots((prev) =>
+          prev.map((s, idx) => {
+            if (idx !== targetIdx) return s;
+            const nextX = Math.max(-0.4, Math.min(0.4, dragStartRef.current.x + gestureState.dx / 210));
+            const nextY = Math.max(-0.4, Math.min(0.4, dragStartRef.current.y + gestureState.dy / 280));
             return { ...s, cropX: nextX, cropY: nextY };
-          });
-        });
+          })
+        );
       },
     })
   ).current;
@@ -325,7 +336,7 @@ export default function App() {
     }
   };
 
-  // ================= SWITCH MIRROR & KAMERA DEPAN/BELAKANG SINKRON =================
+  // ================= SWITCH MIRROR & KAMERA DEPAN/BELAKANG =================
   const handleSwitchMirror = (val: boolean) => {
     setIsMirrored(val);
     mirrorRef.current = val;
@@ -368,14 +379,15 @@ export default function App() {
       });
 
       if (photo?.uri) {
-        const currentMirror = mirrorRef.current;
+        // Sesuai permintaan: Jika kamera mirror (true), hasil fotonya TIDAK mirror (false), dan sebaliknya
+        const shouldMirrorOutput = !mirrorRef.current;
         const currentFilter = filterRef.current;
         const targetSlot = activeSlotRef.current;
 
         const processedUri = await processCapturedPhoto(
           photo.uri,
           currentFilter,
-          currentMirror
+          shouldMirrorOutput
         );
 
         setSlots((prev) => {
@@ -417,7 +429,7 @@ export default function App() {
       const processedUri = await processCapturedPhoto(
         res.assets[0].uri,
         selectedFilter,
-        isMirrored
+        !isMirrored
       );
       setSlots((prev) => {
         const updated = [...prev];
@@ -476,7 +488,7 @@ export default function App() {
         width: 220,
         margin: 2,
         color: {
-          dark: '#3A0410',
+          dark: '#2B030B',
           light: '#FFFFFF',
         },
       });
@@ -582,7 +594,7 @@ export default function App() {
                 <TextInput
                   style={styles.glassInput}
                   placeholder="Nama lengkap..."
-                  placeholderTextColor="#D49AA6"
+                  placeholderTextColor="#B87A86"
                   value={nameInput}
                   onChangeText={(val) => {
                     setNameInput(val);
@@ -596,7 +608,7 @@ export default function App() {
             <TextInput
               style={styles.glassInput}
               placeholder="nama@email.com"
-              placeholderTextColor="#D49AA6"
+              placeholderTextColor="#B87A86"
               autoCapitalize="none"
               value={emailInput}
               onChangeText={(val) => {
@@ -609,7 +621,7 @@ export default function App() {
             <TextInput
               style={styles.glassInput}
               placeholder="Masukkan kata sandi..."
-              placeholderTextColor="#D49AA6"
+              placeholderTextColor="#B87A86"
               secureTextEntry
               value={passwordInput}
               onChangeText={(val) => {
@@ -828,7 +840,7 @@ export default function App() {
       {studioTab === 'home' && (
         <ScrollView contentContainerStyle={{ padding: 14, paddingBottom: 115 }}>
           <View style={[styles.glassPanel, liquidGlassPanel]}>
-            {/* Kontrol Atas Kamera: Button Switch Mirror ON/OFF, Balik Kamera, Unggah */}
+            {/* Kontrol Atas Kamera: Button Switch Mirror, Balik Kamera, Unggah */}
             <View style={styles.cameraControlsTop}>
               <View style={[styles.switchPillBox, liquidGlassBtn]}>
                 <Text style={styles.controlChipText}>
@@ -837,8 +849,8 @@ export default function App() {
                 <Switch
                   value={isMirrored}
                   onValueChange={handleSwitchMirror}
-                  trackColor={{ false: 'rgba(255,255,255,0.2)', true: '#C81E45' }}
-                  thumbColor={isMirrored ? '#E5C185' : '#F4F4F5'}
+                  trackColor={{ false: 'rgba(255,255,255,0.18)', true: '#7A0B22' }}
+                  thumbColor={isMirrored ? '#E5C185' : '#E4E4E7'}
                 />
               </View>
 
@@ -861,7 +873,7 @@ export default function App() {
               </TouchableOpacity>
             </View>
 
-            {/* Viewfinder Kamera 3:4 dengan CSS Filter Real-time, Fisheye Real-time & Mirror Sinkron */}
+            {/* Viewfinder Kamera 3:4 dengan Fisheye Full 1 Layar & Mirror Real-time */}
             <View style={styles.cameraFrame34}>
               {!permission?.granted ? (
                 <View style={styles.permissionCenter}>
@@ -883,10 +895,10 @@ export default function App() {
                           filter: selectedFilter.cssFilter,
                           transform: [
                             { scaleX: isMirrored ? -1 : 1 },
-                            ...(selectedFilter.isFisheye ? [{ scale: 1.18 }] : []),
+                            ...(selectedFilter.isFisheye
+                              ? [{ perspective: 420 }, { scale: 1.28 }]
+                              : []),
                           ],
-                          borderRadius: selectedFilter.isFisheye ? 150 : 0,
-                          overflow: 'hidden',
                         } as any)
                       : {
                           transform: [{ scaleX: isMirrored ? -1 : 1 }],
@@ -911,7 +923,7 @@ export default function App() {
                 </View>
               )}
 
-              {/* Vinyet Optik Real-time khusus Fisheye 180° */}
+              {/* Efek lengkung optik penuh 1 layar untuk Fisheye Full */}
               {selectedFilter.isFisheye && (
                 <View
                   pointerEvents="none"
@@ -919,8 +931,9 @@ export default function App() {
                     StyleSheet.absoluteFill,
                     Platform.OS === 'web'
                       ? ({
-                          boxShadow: 'inset 0 0 58px 24px rgba(0,0,0,0.88)',
-                          borderRadius: 22,
+                          background:
+                            'radial-gradient(circle at 50% 50%, rgba(255,255,255,0.06) 45%, rgba(0,0,0,0.48) 100%)',
+                          boxShadow: 'inset 0 0 38px 10px rgba(0,0,0,0.65)',
                         } as any)
                       : {},
                   ]}
@@ -929,7 +942,7 @@ export default function App() {
 
               <View style={[styles.filterTagOverlay, liquidGlassBtn]}>
                 <Text style={styles.filterTagText}>
-                  ✨ {selectedFilter.name} • Mirror {isMirrored ? 'ON' : 'OFF'}
+                  ✨ {selectedFilter.name} • Hasil {isMirrored ? 'Normal' : 'Mirror'}
                 </Text>
               </View>
 
@@ -984,7 +997,7 @@ export default function App() {
                 <Text style={{ color: '#E5C185', fontWeight: '800', fontSize: 13 }}>
                   #{activeSlotIdx + 1}
                 </Text>
-                <Text style={{ color: '#F5C2CC', fontSize: 10 }}>Slot</Text>
+                <Text style={{ color: '#E2B6BF', fontSize: 10 }}>Slot</Text>
               </View>
             </View>
           </View>
@@ -1022,7 +1035,7 @@ export default function App() {
             </View>
 
             <Text style={[styles.sectionMiniLabel, { marginTop: 14 }]}>
-              20 DESAIN STRIP (BIOSKOP, RETRO FILM, BTS, & MINIMALIS)
+              20 DESAIN STRIP AESTHETIC (FILM ROLL, TICKET, BTS & ORNATE)
             </Text>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 14 }}>
               {STRIP_TEMPLATES.map((tpl) => {
@@ -1036,7 +1049,7 @@ export default function App() {
                         backgroundColor: tpl.bgColor,
                         borderColor: active ? '#E5C185' : tpl.borderColor,
                         borderStyle:
-                          tpl.frameStyle === 'cinema_ticket' || tpl.frameStyle === 'receipt_minimal'
+                          tpl.frameStyle === 'cinema_imax' || tpl.frameStyle === 'postage_stamp'
                             ? 'dashed'
                             : 'solid',
                       },
@@ -1045,7 +1058,7 @@ export default function App() {
                     onPress={() => setSelectedTemplate(tpl)}
                   >
                     <Text style={{ fontSize: 9, fontWeight: '800', color: tpl.accentColor, marginBottom: 2 }}>
-                      {tpl.category.toUpperCase()}
+                      {tpl.tag}
                     </Text>
                     <Text style={[styles.templateCardName, { color: tpl.textColor }]}>
                       {tpl.name}
@@ -1066,47 +1079,31 @@ export default function App() {
                   backgroundColor: selectedTemplate.bgColor,
                   borderColor: selectedTemplate.borderColor,
                   borderStyle:
-                    selectedTemplate.frameStyle === 'cinema_ticket' ||
-                    selectedTemplate.frameStyle === 'receipt_minimal'
+                    selectedTemplate.frameStyle === 'cinema_imax' ||
+                    selectedTemplate.frameStyle === 'postage_stamp'
                       ? 'dashed'
                       : 'solid',
                 },
               ]}
             >
               {/* Indikator Gaya Frame di Pratinjau */}
-              {selectedTemplate.frameStyle === 'bts_backstage' && (
-                <Text style={{ fontSize: 9, color: '#EF4444', fontWeight: '900', textAlign: 'left' }}>
-                  ● REC [RAW BTS FRAME]
-                </Text>
-              )}
-              {selectedTemplate.frameStyle === 'retro_35mm' && (
-                <Text style={{ fontSize: 9, color: selectedTemplate.accentColor, fontWeight: '900', textAlign: 'center' }}>
-                  🎞️ 35MM FILM NEGATIVE STRIP
-                </Text>
-              )}
-              {selectedTemplate.frameStyle === 'cinema_ticket' && (
-                <Text style={{ fontSize: 9, color: selectedTemplate.accentColor, fontWeight: '900', textAlign: 'center' }}>
-                  🎟️ CINEMA TICKET • ADMIT ONE
-                </Text>
-              )}
+              <Text
+                style={{
+                  fontSize: 8.5,
+                  color: selectedTemplate.accentColor,
+                  fontWeight: '900',
+                  textAlign: 'center',
+                  letterSpacing: 1.2,
+                }}
+              >
+                {selectedTemplate.stampCode}
+              </Text>
 
               <Text style={[styles.liveStripHeader, { color: selectedTemplate.textColor }]}>
                 VELVET BOOTH
               </Text>
-              <Text
-                style={{
-                  fontSize: 9.5,
-                  fontWeight: '800',
-                  color: selectedTemplate.accentColor,
-                  textAlign: 'center',
-                  letterSpacing: 1,
-                  marginBottom: 8,
-                }}
-              >
-                {selectedTemplate.name.toUpperCase()}
-              </Text>
 
-              <View style={styles.stripTwoCols}>
+              <View style={[styles.stripTwoCols, { marginTop: 8 }]}>
                 {/* KOLOM KIRI */}
                 <View style={styles.stripCol}>
                   {Array.from({ length: rowsCount }).map((_, r) => {
@@ -1147,8 +1144,8 @@ export default function App() {
                             </View>
                           </>
                         ) : (
-                          <Text style={{ color: selectedTemplate.accentColor, fontSize: 11, fontWeight: '700' }}>
-                            Kiri #{r + 1}
+                          <Text style={{ color: selectedTemplate.accentColor, fontSize: 10.5, fontWeight: '700' }}>
+                            0{slotIndex + 1}A
                           </Text>
                         )}
                       </TouchableOpacity>
@@ -1196,8 +1193,8 @@ export default function App() {
                             </View>
                           </>
                         ) : (
-                          <Text style={{ color: selectedTemplate.accentColor, fontSize: 11, fontWeight: '700' }}>
-                            Kanan #{r + 1}
+                          <Text style={{ color: selectedTemplate.accentColor, fontSize: 10.5, fontWeight: '700' }}>
+                            0{slotIndex + 1}A
                           </Text>
                         )}
                       </TouchableOpacity>
@@ -1207,7 +1204,7 @@ export default function App() {
               </View>
 
               <Text style={[styles.liveStripFooter, { color: selectedTemplate.accentColor }]}>
-                {selectedTemplate.footerText}
+                ★ {selectedTemplate.name.toUpperCase()} • 2026 ★
               </Text>
             </View>
 
@@ -1295,8 +1292,8 @@ export default function App() {
               <Switch
                 value={isMirrored}
                 onValueChange={handleSwitchMirror}
-                trackColor={{ false: 'rgba(255,255,255,0.2)', true: '#C81E45' }}
-                thumbColor={isMirrored ? '#E5C185' : '#F4F4F5'}
+                trackColor={{ false: 'rgba(255,255,255,0.18)', true: '#7A0B22' }}
+                thumbColor={isMirrored ? '#E5C185' : '#E4E4E7'}
               />
             </View>
 
@@ -1341,7 +1338,7 @@ export default function App() {
                 <Ionicons name="refresh-circle-outline" size={20} color="#FCA5A5" />
                 <Text style={styles.glassPillText}>Bersihkan Semua Slot Foto</Text>
               </View>
-              <Ionicons name="chevron-forward" size={18} color="#F5C2CC" />
+              <Ionicons name="chevron-forward" size={18} color="#E2B6BF" />
             </TouchableOpacity>
           </View>
 
@@ -1393,7 +1390,7 @@ export default function App() {
             </View>
             <View style={styles.profileInfoRow}>
               <Text style={styles.adminMeta}>Keanggotaan Studio</Text>
-              <Text style={styles.navGoldTitle}>Velvet Crimson Member</Text>
+              <Text style={styles.navGoldTitle}>Velvet Dark Maroon Member</Text>
             </View>
 
             <TouchableOpacity
@@ -1422,7 +1419,7 @@ export default function App() {
           <Ionicons
             name={studioTab === 'home' ? 'home' : 'home-outline'}
             size={20}
-            color={studioTab === 'home' ? '#E5C185' : '#F5C2CC'}
+            color={studioTab === 'home' ? '#E5C185' : '#E2B6BF'}
           />
           <Text style={[styles.bottomBarText, studioTab === 'home' && styles.bottomBarTextActive]}>
             Home
@@ -1439,7 +1436,7 @@ export default function App() {
           <Ionicons
             name={studioTab === 'gallery' ? 'images' : 'images-outline'}
             size={20}
-            color={studioTab === 'gallery' ? '#E5C185' : '#F5C2CC'}
+            color={studioTab === 'gallery' ? '#E5C185' : '#E2B6BF'}
           />
           <Text style={[styles.bottomBarText, studioTab === 'gallery' && styles.bottomBarTextActive]}>
             Galeri
@@ -1453,7 +1450,7 @@ export default function App() {
           <Ionicons
             name={studioTab === 'menu' ? 'grid' : 'grid-outline'}
             size={20}
-            color={studioTab === 'menu' ? '#E5C185' : '#F5C2CC'}
+            color={studioTab === 'menu' ? '#E5C185' : '#E2B6BF'}
           />
           <Text style={[styles.bottomBarText, studioTab === 'menu' && styles.bottomBarTextActive]}>
             Menu
@@ -1467,7 +1464,7 @@ export default function App() {
           <Ionicons
             name={studioTab === 'profile' ? 'person' : 'person-outline'}
             size={20}
-            color={studioTab === 'profile' ? '#E5C185' : '#F5C2CC'}
+            color={studioTab === 'profile' ? '#E5C185' : '#E2B6BF'}
           />
           <Text style={[styles.bottomBarText, studioTab === 'profile' && styles.bottomBarTextActive]}>
             Profil
@@ -1475,7 +1472,7 @@ export default function App() {
         </TouchableOpacity>
       </View>
 
-      {/* ================= MODAL CROP SENTUH / DRAG LANGSUNG PAKAI TANGAN ================= */}
+      {/* ================= MODAL CROP SENTUH / DRAG LANGSUNG PAKAI JARI ================= */}
       <Modal visible={cropModalIndex !== null} transparent animationType="fade">
         <View style={styles.modalBackdrop}>
           <View style={[styles.glassModalCard, liquidGlassPanel]}>
@@ -1488,7 +1485,40 @@ export default function App() {
               <>
                 <View
                   {...cropPanResponder.panHandlers}
-                  style={styles.cropPreviewFrame}
+                  {...(Platform.OS === 'web'
+                    ? ({
+                        onPointerDown: (e: any) => {
+                          isPointerDownRef.current = true;
+                          pointerOriginRef.current = { x: e.clientX, y: e.clientY };
+                          const idx = cropModalIndexRef.current;
+                          if (idx !== null && slots[idx]) {
+                            dragStartRef.current = {
+                              x: slots[idx].cropX,
+                              y: slots[idx].cropY,
+                            };
+                          }
+                        },
+                        onPointerMove: (e: any) => {
+                          if (!isPointerDownRef.current) return;
+                          const idx = cropModalIndexRef.current;
+                          if (idx === null) return;
+                          const dx = e.clientX - pointerOriginRef.current.x;
+                          const dy = e.clientY - pointerOriginRef.current.y;
+                          setSlots((prev) =>
+                            prev.map((s, i) => {
+                              if (i !== idx) return s;
+                              const nextX = Math.max(-0.4, Math.min(0.4, dragStartRef.current.x + dx / 210));
+                              const nextY = Math.max(-0.4, Math.min(0.4, dragStartRef.current.y + dy / 280));
+                              return { ...s, cropX: nextX, cropY: nextY };
+                            })
+                          );
+                        },
+                        onPointerUp: () => {
+                          isPointerDownRef.current = false;
+                        },
+                        style: [styles.cropPreviewFrame, { cursor: 'grab', touchAction: 'none' }],
+                      } as any)
+                    : { style: styles.cropPreviewFrame })}
                 >
                   <Image
                     source={{ uri: slots[cropModalIndex].uri! }}
@@ -1629,15 +1659,15 @@ export default function App() {
   );
 }
 
-// ================= STYLES: RICH CRIMSON MAROON & LIQUID GLASS =================
+// ================= STYLES: DEEP DARK MAROON LIQUID GLASS =================
 const styles: any = StyleSheet.create({
   maroonBg: {
     flex: 1,
-    backgroundColor: '#3A0410',
+    backgroundColor: '#1F0208',
     ...(Platform.OS === 'web'
       ? {
           backgroundImage:
-            'radial-gradient(circle at 20% 10%, #8A0D29 0%, #4E0616 45%, #26020A 100%)',
+            'radial-gradient(circle at 20% 10%, #4E0616 0%, #2B030B 48%, #120104 100%)',
         }
       : {}),
   },
@@ -1650,7 +1680,7 @@ const styles: any = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 15,
-    backgroundColor: '#69091E',
+    backgroundColor: '#3B0410',
     justifyContent: 'center',
     alignItems: 'center',
     borderWidth: 1.3,
@@ -1696,7 +1726,7 @@ const styles: any = StyleSheet.create({
     marginBottom: 6,
   },
   heroSub: {
-    color: '#F5C2CC',
+    color: '#E2B6BF',
     fontSize: 13,
     lineHeight: 19,
     marginBottom: 16,
@@ -1708,9 +1738,9 @@ const styles: any = StyleSheet.create({
     marginBottom: 6,
   },
   glassInput: {
-    backgroundColor: 'rgba(38, 3, 11, 0.55)',
+    backgroundColor: 'rgba(22, 2, 6, 0.65)',
     borderWidth: 1,
-    borderColor: 'rgba(255, 210, 220, 0.3)',
+    borderColor: 'rgba(229, 193, 133, 0.32)',
     borderRadius: 16,
     paddingHorizontal: 14,
     paddingVertical: 12,
@@ -1753,7 +1783,7 @@ const styles: any = StyleSheet.create({
     fontWeight: '600',
   },
   creditFooterText: {
-    color: '#F5C2CC',
+    color: '#E2B6BF',
     fontSize: 12,
     fontWeight: '700',
     textAlign: 'center',
@@ -1779,7 +1809,7 @@ const styles: any = StyleSheet.create({
     letterSpacing: 0.8,
   },
   navSub: {
-    color: '#F5C2CC',
+    color: '#E2B6BF',
     fontSize: 11.5,
     marginTop: 3,
   },
@@ -1833,9 +1863,9 @@ const styles: any = StyleSheet.create({
     aspectRatio: 3 / 4,
     borderRadius: 24,
     overflow: 'hidden',
-    backgroundColor: '#180207',
+    backgroundColor: '#120104',
     borderWidth: 1.5,
-    borderColor: 'rgba(229, 193, 133, 0.55)',
+    borderColor: 'rgba(229, 193, 133, 0.5)',
     marginBottom: 12,
   },
   permissionCenter: {
@@ -1859,7 +1889,7 @@ const styles: any = StyleSheet.create({
   },
   countdownOverlay: {
     ...StyleSheet.absoluteFillObject,
-    backgroundColor: 'rgba(58, 4, 16, 0.48)',
+    backgroundColor: 'rgba(31, 2, 8, 0.5)',
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -1882,11 +1912,11 @@ const styles: any = StyleSheet.create({
     marginRight: 8,
   },
   filterPillActive: {
-    backgroundColor: 'rgba(210, 24, 66, 0.85)',
+    backgroundColor: 'rgba(110, 10, 32, 0.9)',
     borderColor: '#E5C185',
   },
   filterPillText: {
-    color: '#F5C2CC',
+    color: '#E2B6BF',
     fontSize: 12,
     fontWeight: '600',
   },
@@ -1924,9 +1954,9 @@ const styles: any = StyleSheet.create({
     width: '100%',
     height: '100%',
     borderRadius: 33,
-    backgroundColor: 'rgba(215, 26, 70, 0.65)',
+    backgroundColor: 'rgba(115, 10, 34, 0.85)',
     borderWidth: 1.5,
-    borderColor: 'rgba(255, 240, 244, 0.85)',
+    borderColor: 'rgba(229, 193, 133, 0.85)',
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -1940,7 +1970,7 @@ const styles: any = StyleSheet.create({
     borderRadius: 17,
   },
   layoutOptionActive: {
-    backgroundColor: 'rgba(210, 24, 66, 0.82)',
+    backgroundColor: 'rgba(110, 10, 32, 0.88)',
     borderColor: '#E5C185',
   },
   layoutOptionTitle: {
@@ -1949,7 +1979,7 @@ const styles: any = StyleSheet.create({
     fontWeight: '800',
   },
   layoutOptionSub: {
-    color: '#F5C2CC',
+    color: '#E2B6BF',
     fontSize: 10.5,
     marginTop: 2,
   },
@@ -2048,10 +2078,10 @@ const styles: any = StyleSheet.create({
     gap: 3,
   },
   bottomBarItemActive: {
-    backgroundColor: 'rgba(225, 29, 72, 0.45)',
+    backgroundColor: 'rgba(115, 10, 34, 0.72)',
   },
   bottomBarText: {
-    color: '#F5C2CC',
+    color: '#E2B6BF',
     fontSize: 10.5,
     fontWeight: '700',
   },
@@ -2076,12 +2106,12 @@ const styles: any = StyleSheet.create({
   },
   modalBackdrop: {
     flex: 1,
-    backgroundColor: 'rgba(24, 2, 7, 0.85)',
+    backgroundColor: 'rgba(14, 1, 4, 0.86)',
     justifyContent: 'center',
     padding: 16,
   },
   glassModalCard: {
-    backgroundColor: 'rgba(74, 6, 20, 0.94)',
+    backgroundColor: 'rgba(43, 3, 11, 0.95)',
     borderRadius: 28,
     padding: 18,
   },
@@ -2101,7 +2131,7 @@ const styles: any = StyleSheet.create({
     height: 310,
     borderRadius: 14,
     marginVertical: 12,
-    backgroundColor: '#180308',
+    backgroundColor: '#120104',
   },
   qrBox: {
     backgroundColor: '#FFFFFF',
@@ -2110,7 +2140,7 @@ const styles: any = StyleSheet.create({
     alignItems: 'center',
   },
   qrCaption: {
-    color: '#3A0410',
+    color: '#2B030B',
     fontSize: 11.5,
     fontWeight: '700',
     textAlign: 'center',
@@ -2134,7 +2164,7 @@ const styles: any = StyleSheet.create({
     fontWeight: '900',
   },
   statLbl: {
-    color: '#F5C2CC',
+    color: '#E2B6BF',
     fontSize: 11.5,
     marginTop: 2,
   },
@@ -2151,7 +2181,7 @@ const styles: any = StyleSheet.create({
     alignItems: 'center',
   },
   adminTabActive: {
-    backgroundColor: 'rgba(210, 24, 66, 0.82)',
+    backgroundColor: 'rgba(110, 10, 32, 0.88)',
   },
   adminTabText: {
     color: '#FFF5F7',
@@ -2183,7 +2213,7 @@ const styles: any = StyleSheet.create({
     fontWeight: '800',
   },
   adminMeta: {
-    color: '#F5C2CC',
+    color: '#E2B6BF',
     fontSize: 11.5,
     marginTop: 2,
   },

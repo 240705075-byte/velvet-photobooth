@@ -10,38 +10,38 @@ export interface FilterPreset {
 }
 
 export type StripFrameStyle =
-  | 'velvet_luxe'
-  | 'cinema_ticket'
-  | 'retro_35mm'
-  | 'bts_backstage'
-  | 'polaroid_classic'
-  | 'receipt_minimal'
-  | 'editorial_press'
-  | 'y2k_chrome'
-  | 'coquette_lace'
-  | 'matcha_gallery'
-  | 'vintage_sepia'
-  | 'midnight_neon'
-  | 'botanical_press'
-  | 'minimal_ivory'
-  | 'espresso_studio'
-  | 'cyber_grid'
-  | 'cherry_gloss'
-  | 'nordic_slate'
-  | 'golden_hour'
-  | 'old_money';
+  | 'film_35mm_kodak'
+  | 'film_bw_ilford'
+  | 'cinema_imax'
+  | 'vhs_camcorder'
+  | 'bts_contact_sheet'
+  | 'baroque_gold'
+  | 'checkerboard_y2k'
+  | 'postage_stamp'
+  | 'cyber_hud'
+  | 'starlight_celestial'
+  | 'newspaper_gazette'
+  | 'botanical_vine'
+  | 'vinyl_record'
+  | 'polaroid_tape'
+  | 'velvet_curtain'
+  | 'blueprint_grid'
+  | 'crimson_lace'
+  | 'chrome_rivets'
+  | 'sakura_petals'
+  | 'emerald_crest';
 
 export interface StripTemplate {
   id: string;
   name: string;
-  category: string;
+  tag: string;
   frameStyle: StripFrameStyle;
   bgColor: string;
   secondaryBg: string;
   borderColor: string;
   textColor: string;
   accentColor: string;
-  footerText: string;
+  stampCode: string;
 }
 
 export interface PhotoSlot {
@@ -53,11 +53,11 @@ export interface PhotoSlot {
 
 export const CAMERA_FILTERS: FilterPreset[] = [
   { id: 'normal', name: 'Normal', cssFilter: 'none' },
-  { id: 'fisheye', name: 'Fisheye 180°', cssFilter: 'contrast(1.12) saturate(1.18)', isFisheye: true },
+  { id: 'fisheye', name: 'Fisheye Full', cssFilter: 'contrast(1.14) saturate(1.2)', isFisheye: true },
   { id: 'glow', name: 'Glowing Soft', cssFilter: 'brightness(1.1) contrast(1.04) saturate(1.16)', isGlow: true },
   { id: 'noir', name: 'Classic Noir', cssFilter: 'grayscale(1) contrast(1.38) brightness(0.95)' },
   { id: 'retro98', name: 'Retro Film 98', cssFilter: 'sepia(0.32) contrast(1.16) brightness(1.03) saturate(1.28)' },
-  { id: 'maroon', name: 'Crimson Velvet', cssFilter: 'sepia(0.22) hue-rotate(-22deg) saturate(1.42) contrast(1.12)', overlayColor: 'rgba(135, 10, 38, 0.16)' },
+  { id: 'maroon', name: 'Dark Maroon', cssFilter: 'sepia(0.24) hue-rotate(-22deg) saturate(1.42) contrast(1.14)', overlayColor: 'rgba(95, 6, 24, 0.18)' },
   { id: 'rosegold', name: 'Rose Gold', cssFilter: 'sepia(0.24) saturate(1.32) brightness(1.06)', overlayColor: 'rgba(229, 193, 133, 0.14)' },
   { id: 'golden', name: 'Golden Hour', cssFilter: 'sepia(0.38) saturate(1.48) contrast(1.08) brightness(1.05)' },
   { id: 'arctic', name: 'Cold Arctic', cssFilter: 'hue-rotate(180deg) saturate(0.85) brightness(1.07) contrast(1.12)' },
@@ -66,251 +66,251 @@ export const CAMERA_FILTERS: FilterPreset[] = [
 
 export const STRIP_TEMPLATES: StripTemplate[] = [
   {
-    id: 'velvet_luxe',
-    name: 'Velvet Crimson Luxe',
-    category: 'Signature',
-    frameStyle: 'velvet_luxe',
-    bgColor: '#4A0614',
-    secondaryBg: '#7A0C24',
-    borderColor: '#E5C185',
-    textColor: '#FFF5F7',
-    accentColor: '#E5C185',
-    footerText: 'VELVET BOOTH • SIGNATURE',
-  },
-  {
-    id: 'cinema_ticket',
-    name: 'Cinema Premiere Ticket',
-    category: 'Bioskop',
-    frameStyle: 'cinema_ticket',
-    bgColor: '#1E080C',
-    secondaryBg: '#330D14',
-    borderColor: '#FBBF24',
-    textColor: '#FEF3C7',
-    accentColor: '#F59E0B',
-    footerText: 'ADMIT ONE • ROW A SEAT 01',
-  },
-  {
-    id: 'retro_35mm',
-    name: 'Kodak 35mm Film Roll',
-    category: 'Retro Film',
-    frameStyle: 'retro_35mm',
-    bgColor: '#121212',
-    secondaryBg: '#1C1C1E',
+    id: 'film_35mm_kodak',
+    name: 'Kodak Gold 35mm',
+    tag: 'FILM ROLL',
+    frameStyle: 'film_35mm_kodak',
+    bgColor: '#111111',
+    secondaryBg: '#1C1917',
     borderColor: '#F59E0B',
     textColor: '#FBBF24',
     accentColor: '#F59E0B',
-    footerText: 'KODAK PORTRA 400 • 35MM',
+    stampCode: 'KODAK 400 • 35MM',
   },
   {
-    id: 'bts_backstage',
-    name: 'BTS Studio Viewfinder',
-    category: 'BTS Frame',
-    frameStyle: 'bts_backstage',
-    bgColor: '#18181B',
-    secondaryBg: '#27272A',
-    borderColor: '#EF4444',
-    textColor: '#FAFAFA',
-    accentColor: '#EF4444',
-    footerText: 'REC ● RAW CAMERA ROLL',
+    id: 'velvet_curtain',
+    name: 'Velvet Royale',
+    tag: 'SIGNATURE',
+    frameStyle: 'velvet_curtain',
+    bgColor: '#2B030B',
+    secondaryBg: '#470613',
+    borderColor: '#E5C185',
+    textColor: '#FCE8C5',
+    accentColor: '#E5C185',
+    stampCode: 'NO. 01 • VELVET',
   },
   {
-    id: 'minimal_ivory',
-    name: 'Pure Minimalist White',
-    category: 'Minimalist',
-    frameStyle: 'minimal_ivory',
-    bgColor: '#FFFFFF',
-    secondaryBg: '#F8FAFC',
-    borderColor: '#CBD5E1',
-    textColor: '#0F172A',
-    accentColor: '#7F1D1D',
-    footerText: 'VELVET BOOTH • STUDIO',
-  },
-  {
-    id: 'receipt_minimal',
-    name: 'Aesthetic Store Receipt',
-    category: 'Editorial',
-    frameStyle: 'receipt_minimal',
-    bgColor: '#F7F6F2',
-    secondaryBg: '#EFECE6',
-    borderColor: '#44403C',
-    textColor: '#1C1917',
-    accentColor: '#57534E',
-    footerText: 'THANK YOU FOR VISITING',
-  },
-  {
-    id: 'editorial_press',
-    name: 'Vogue Daily Newsprint',
-    category: 'Editorial',
-    frameStyle: 'editorial_press',
-    bgColor: '#EAE4D7',
-    secondaryBg: '#DFD7C5',
-    borderColor: '#1C1917',
-    textColor: '#1C1917',
-    accentColor: '#881337',
-    footerText: 'THE VELVET CHRONICLE',
-  },
-  {
-    id: 'polaroid_classic',
-    name: 'Soft Cream Polaroid',
-    category: 'Aesthetic',
-    frameStyle: 'polaroid_classic',
-    bgColor: '#FAF5EE',
-    secondaryBg: '#F2E8DC',
-    borderColor: '#D6C5B3',
-    textColor: '#3E3228',
-    accentColor: '#8C6239',
-    footerText: 'INSTANT ARCHIVE EDITION',
-  },
-  {
-    id: 'y2k_chrome',
-    name: 'Y2K Silver Chrome',
-    category: 'Modern',
-    frameStyle: 'y2k_chrome',
-    bgColor: '#1E293B',
-    secondaryBg: '#334155',
-    borderColor: '#E2E8F0',
-    textColor: '#F8FAFC',
-    accentColor: '#38BDF8',
-    footerText: 'CYBER BOOTH • 2000s',
-  },
-  {
-    id: 'coquette_lace',
-    name: 'Coquette Ribbon Blush',
-    category: 'Aesthetic',
-    frameStyle: 'coquette_lace',
-    bgColor: '#FDF2F8',
-    secondaryBg: '#FCE7F3',
-    borderColor: '#F472B6',
-    textColor: '#831843',
-    accentColor: '#DB2777',
-    footerText: 'CHÉRIE MON AMOUR',
-  },
-  {
-    id: 'matcha_gallery',
-    name: 'Kyoto Matcha Minimal',
-    category: 'Aesthetic',
-    frameStyle: 'matcha_gallery',
-    bgColor: '#EDF3EA',
-    secondaryBg: '#DCE6D7',
-    borderColor: '#7C9473',
-    textColor: '#24331E',
-    accentColor: '#4A6340',
-    footerText: 'KYOTO STUDIO ARCHIVE',
-  },
-  {
-    id: 'midnight_neon',
-    name: 'Late Night Cinema',
-    category: 'Bioskop',
-    frameStyle: 'midnight_neon',
-    bgColor: '#090D16',
-    secondaryBg: '#131B2E',
-    borderColor: '#F43F5E',
-    textColor: '#FFE4E6',
-    accentColor: '#FB7185',
-    footerText: 'MIDNIGHT SCREENING',
-  },
-  {
-    id: 'vintage_sepia',
-    name: '1970s Super 8 Film',
-    category: 'Retro Film',
-    frameStyle: 'vintage_sepia',
-    bgColor: '#2B1D14',
-    secondaryBg: '#3D2A1D',
-    borderColor: '#D97706',
-    textColor: '#FDE68A',
+    id: 'cinema_imax',
+    name: 'Cinema Premiere',
+    tag: 'TICKET',
+    frameStyle: 'cinema_imax',
+    bgColor: '#1A0509',
+    secondaryBg: '#2E0910',
+    borderColor: '#FBBF24',
+    textColor: '#FEF3C7',
     accentColor: '#F59E0B',
-    footerText: 'SUPER 8MM • KODACHROME',
+    stampCode: 'ADMIT ONE • VIP',
   },
   {
-    id: 'botanical_press',
-    name: 'Sage Botanical Frame',
-    category: 'Aesthetic',
-    frameStyle: 'botanical_press',
-    bgColor: '#243329',
-    secondaryBg: '#324739',
-    borderColor: '#B8CCB9',
-    textColor: '#F0F7F2',
-    accentColor: '#C7DBC8',
-    footerText: 'BOTANICAL CONSERVATORY',
+    id: 'vhs_camcorder',
+    name: '1998 Camcorder',
+    tag: 'VHS RAW',
+    frameStyle: 'vhs_camcorder',
+    bgColor: '#0F172A',
+    secondaryBg: '#1E293B',
+    borderColor: '#EF4444',
+    textColor: '#F8FAFC',
+    accentColor: '#EF4444',
+    stampCode: 'SP • HI-FI STEREO',
   },
   {
-    id: 'espresso_studio',
-    name: 'Espresso Dark Roast',
-    category: 'Minimalist',
-    frameStyle: 'espresso_studio',
-    bgColor: '#261712',
-    secondaryBg: '#3B241C',
-    borderColor: '#D6B89C',
-    textColor: '#F7EDE4',
-    accentColor: '#E0C3A8',
-    footerText: 'ROASTERY GALLERY',
+    id: 'bts_contact_sheet',
+    name: 'BTS Contact Sheet',
+    tag: 'BACKSTAGE',
+    frameStyle: 'bts_contact_sheet',
+    bgColor: '#141414',
+    secondaryBg: '#222222',
+    borderColor: '#E4E4E7',
+    textColor: '#FAFAFA',
+    accentColor: '#A1A1AA',
+    stampCode: 'PROOF SHEET • 120',
   },
   {
-    id: 'cyber_grid',
-    name: 'Behind The Lens Sheet',
-    category: 'BTS Frame',
-    frameStyle: 'cyber_grid',
-    bgColor: '#111827',
-    secondaryBg: '#1F2937',
+    id: 'film_bw_ilford',
+    name: 'Ilford HP5 Noir',
+    tag: 'MONO FILM',
+    frameStyle: 'film_bw_ilford',
+    bgColor: '#09090B',
+    secondaryBg: '#18181B',
+    borderColor: '#D4D4D8',
+    textColor: '#FFFFFF',
+    accentColor: '#A1A1AA',
+    stampCode: 'ILFORD HP5 • 400',
+  },
+  {
+    id: 'baroque_gold',
+    name: 'Baroque Gilded',
+    tag: 'ORNATE',
+    frameStyle: 'baroque_gold',
+    bgColor: '#24040A',
+    secondaryBg: '#3B0711',
+    borderColor: '#D4AF37',
+    textColor: '#FDF6E3',
+    accentColor: '#D4AF37',
+    stampCode: 'EST. 2026 • LUXE',
+  },
+  {
+    id: 'checkerboard_y2k',
+    name: 'Y2K Checkerboard',
+    tag: 'RETRO POP',
+    frameStyle: 'checkerboard_y2k',
+    bgColor: '#1E1B4B',
+    secondaryBg: '#312E81',
+    borderColor: '#F472B6',
+    textColor: '#FDF2F8',
+    accentColor: '#F472B6',
+    stampCode: 'Y2K • ARCHIVE',
+  },
+  {
+    id: 'postage_stamp',
+    name: 'Vintage Postage',
+    tag: 'PHILATELY',
+    frameStyle: 'postage_stamp',
+    bgColor: '#F5EFE6',
+    secondaryBg: '#EAE0D2',
+    borderColor: '#7F1D1D',
+    textColor: '#292524',
+    accentColor: '#991B1B',
+    stampCode: 'AIR MAIL • 2026',
+  },
+  {
+    id: 'cyber_hud',
+    name: 'Optical Viewfinder',
+    tag: 'CAMERA HUD',
+    frameStyle: 'cyber_hud',
+    bgColor: '#090D16',
+    secondaryBg: '#111827',
     borderColor: '#10B981',
     textColor: '#ECFDF5',
     accentColor: '#34D399',
-    footerText: 'CONTACT SHEET • ISO 800',
+    stampCode: 'F/1.4 • 1/250S',
   },
   {
-    id: 'cherry_gloss',
-    name: 'Cherry Velvet Gloss',
-    category: 'Signature',
-    frameStyle: 'cherry_gloss',
-    bgColor: '#69091E',
-    secondaryBg: '#940F2C',
-    borderColor: '#FECDD3',
-    textColor: '#FFF1F2',
-    accentColor: '#FDA4AF',
-    footerText: 'VELVET BOOTH • CHERRY',
+    id: 'starlight_celestial',
+    name: 'Celestial Midnight',
+    tag: 'ASTRO',
+    frameStyle: 'starlight_celestial',
+    bgColor: '#0B091E',
+    secondaryBg: '#17133B',
+    borderColor: '#E5C185',
+    textColor: '#FEF9C3',
+    accentColor: '#FDE047',
+    stampCode: 'NOCTURNE • 00:00',
   },
   {
-    id: 'nordic_slate',
-    name: 'Nordic Stone Minimal',
-    category: 'Minimalist',
-    frameStyle: 'nordic_slate',
-    bgColor: '#E2E8F0',
-    secondaryBg: '#CBD5E1',
-    borderColor: '#334155',
-    textColor: '#0F172A',
-    accentColor: '#475569',
-    footerText: 'NORDIC ATELIER',
+    id: 'newspaper_gazette',
+    name: 'The Daily Gazette',
+    tag: 'PRESS',
+    frameStyle: 'newspaper_gazette',
+    bgColor: '#E7E2D5',
+    secondaryBg: '#DBD4C3',
+    borderColor: '#1C1917',
+    textColor: '#1C1917',
+    accentColor: '#7F1D1D',
+    stampCode: 'VOL. 26 • EDITION',
   },
   {
-    id: 'golden_hour',
-    name: 'Sunset Terracotta',
-    category: 'Aesthetic',
-    frameStyle: 'golden_hour',
-    bgColor: '#7C2D12',
-    secondaryBg: '#9A3412',
-    borderColor: '#FED7AA',
+    id: 'botanical_vine',
+    name: 'Kyoto Botanical',
+    tag: 'FLORAL',
+    frameStyle: 'botanical_vine',
+    bgColor: '#1D2B22',
+    secondaryBg: '#2A3D31',
+    borderColor: '#A7C4B0',
+    textColor: '#F0F7F2',
+    accentColor: '#B8D4C0',
+    stampCode: 'BOTANICA • 2026',
+  },
+  {
+    id: 'vinyl_record',
+    name: 'Analog Vinyl LP',
+    tag: 'MUSIC',
+    frameStyle: 'vinyl_record',
+    bgColor: '#1C1917',
+    secondaryBg: '#292524',
+    borderColor: '#FB923C',
     textColor: '#FFF7ED',
-    accentColor: '#FDBA74',
-    footerText: 'GOLDEN HOUR ARCHIVE',
+    accentColor: '#FB923C',
+    stampCode: '33 RPM • STEREO',
   },
   {
-    id: 'old_money',
-    name: 'Old Money Emerald',
-    category: 'Signature',
-    frameStyle: 'old_money',
-    bgColor: '#052E22',
-    secondaryBg: '#094231',
+    id: 'polaroid_tape',
+    name: 'Washi Scrapbook',
+    tag: 'JOURNAL',
+    frameStyle: 'polaroid_tape',
+    bgColor: '#FAF5EE',
+    secondaryBg: '#F0E7DA',
+    borderColor: '#A8A29E',
+    textColor: '#292524',
+    accentColor: '#881337',
+    stampCode: 'ARCHIVE • 04',
+  },
+  {
+    id: 'blueprint_grid',
+    name: 'Studio Blueprint',
+    tag: 'DRAFT',
+    frameStyle: 'blueprint_grid',
+    bgColor: '#0C2442',
+    secondaryBg: '#13345E',
+    borderColor: '#93C5FD',
+    textColor: '#EFF6FF',
+    accentColor: '#60A5FA',
+    stampCode: 'SCALE 1:1 • FIG',
+  },
+  {
+    id: 'crimson_lace',
+    name: 'Crimson Filigree',
+    tag: 'GOTHIC',
+    frameStyle: 'crimson_lace',
+    bgColor: '#29030A',
+    secondaryBg: '#3D0510',
+    borderColor: '#FDA4AF',
+    textColor: '#FFF1F2',
+    accentColor: '#FB7185',
+    stampCode: 'VELVET • NOIR',
+  },
+  {
+    id: 'chrome_rivets',
+    name: 'Industrial Chrome',
+    tag: 'METAL',
+    frameStyle: 'chrome_rivets',
+    bgColor: '#27272A',
+    secondaryBg: '#3F3F46',
+    borderColor: '#E4E4E7',
+    textColor: '#FAFAFA',
+    accentColor: '#D4D4D8',
+    stampCode: 'SERIES • X99',
+  },
+  {
+    id: 'sakura_petals',
+    name: 'Blossom Kimono',
+    tag: 'SOFT',
+    frameStyle: 'sakura_petals',
+    bgColor: '#FDF2F8',
+    secondaryBg: '#FCE7F3',
+    borderColor: '#DB2777',
+    textColor: '#831843',
+    accentColor: '#BE185D',
+    stampCode: 'SPRING • 2026',
+  },
+  {
+    id: 'emerald_crest',
+    name: 'Emerald Heritage',
+    tag: 'ROYAL',
+    frameStyle: 'emerald_crest',
+    bgColor: '#04261C',
+    secondaryBg: '#083B2C',
     borderColor: '#D4AF37',
     textColor: '#F5F0E1',
     accentColor: '#D4AF37',
-    footerText: 'VELVET HERITAGE CLUB',
+    stampCode: 'CLUB • 1926',
   },
 ];
 
 /**
- * Efek Fisheye 180° cepat & anti-crash menggunakan radial barrel distortion teroptimasi
+ * Fisheye Full 1 Layar: Melengkungkan seluruh bidang foto 3:4 secara penuh
  */
-function applySafeFisheye(ctx: CanvasRenderingContext2D, width: number, height: number) {
+function applyFullScreenFisheye(ctx: CanvasRenderingContext2D, width: number, height: number) {
   const srcData = ctx.getImageData(0, 0, width, height);
   const src = srcData.data;
   const dstData = ctx.createImageData(width, height);
@@ -318,47 +318,38 @@ function applySafeFisheye(ctx: CanvasRenderingContext2D, width: number, height: 
 
   const cx = width * 0.5;
   const cy = height * 0.5;
-  const maxR = Math.sqrt(cx * cx + cy * cy);
 
   for (let y = 0; y < height; y++) {
-    const ny = (y - cy) / maxR;
+    const ny = (y - cy) / cy;
     const ny2 = ny * ny;
     for (let x = 0; x < width; x++) {
-      const nx = (x - cx) / maxR;
+      const nx = (x - cx) / cx;
       const r2 = nx * nx + ny2;
       const dstIdx = (y * width + x) * 4;
 
-      // Distorsi cembung fisheye lembut
-      const factor = 0.72 + 0.48 * r2;
-      const sx = Math.round(cx + nx * factor * maxR);
-      const sy = Math.round(cy + ny * factor * maxR);
+      // Barrel distortion penuh mengisi seluruh layar tanpa lingkaran hitam terpotong
+      const k = 0.62 + 0.38 * Math.min(1.4, r2);
+      const sx = Math.min(width - 1, Math.max(0, Math.round(cx + nx * k * cx)));
+      const sy = Math.min(height - 1, Math.max(0, Math.round(cy + ny * k * cy)));
+      const srcIdx = (sy * width + sx) * 4;
 
-      if (sx >= 0 && sx < width && sy >= 0 && sy < height) {
-        const srcIdx = (sy * width + sx) * 4;
-        // Vinyet tepi lensa lebar halus
-        const vignette = Math.max(0.55, 1 - r2 * 0.55);
-        dst[dstIdx] = src[srcIdx] * vignette;
-        dst[dstIdx + 1] = src[srcIdx + 1] * vignette;
-        dst[dstIdx + 2] = src[srcIdx + 2] * vignette;
-        dst[dstIdx + 3] = 255;
-      } else {
-        dst[dstIdx] = 15;
-        dst[dstIdx + 1] = 4;
-        dst[dstIdx + 2] = 8;
-        dst[dstIdx + 3] = 255;
-      }
+      const edgeShade = Math.max(0.68, 1 - r2 * 0.22);
+      dst[dstIdx] = src[srcIdx] * edgeShade;
+      dst[dstIdx + 1] = src[srcIdx + 1] * edgeShade;
+      dst[dstIdx + 2] = src[srcIdx + 2] * edgeShade;
+      dst[dstIdx + 3] = 255;
     }
   }
   ctx.putImageData(dstData, 0, 0);
 }
 
 /**
- * Proses foto jepretan: Rasio 3:4, Mirror sinkron 100%, & Filter bebas crash
+ * Proses foto jepretan: Rasio 3:4, Mirror kebalikan dari layar kamera, & Filter
  */
 export async function processCapturedPhoto(
   rawUri: string,
   filter: FilterPreset,
-  shouldMirror: boolean
+  applyMirrorToOutput: boolean
 ): Promise<string> {
   if (Platform.OS !== 'web') {
     return rawUri;
@@ -393,7 +384,7 @@ export async function processCapturedPhoto(
         }
 
         ctx.save();
-        if (shouldMirror) {
+        if (applyMirrorToOutput) {
           ctx.translate(targetW, 0);
           ctx.scale(-1, 1);
         }
@@ -403,7 +394,7 @@ export async function processCapturedPhoto(
         ctx.restore();
 
         if (filter.isFisheye) {
-          applySafeFisheye(ctx, targetW, targetH);
+          applyFullScreenFisheye(ctx, targetW, targetH);
         }
 
         if (filter.isGlow) {
@@ -430,7 +421,227 @@ export async function processCapturedPhoto(
 }
 
 /**
- * Render Strip Final dengan berbagai gaya frame (Cinema Ticket, Retro 35mm, BTS Viewfinder, Receipt, Minimalist)
+ * Gambar ornamen pinggiran & detail khusus untuk masing-masing dari 20 template
+ */
+function drawTemplateDecorations(
+  ctx: CanvasRenderingContext2D,
+  w: number,
+  h: number,
+  tpl: StripTemplate
+) {
+  ctx.save();
+
+  switch (tpl.frameStyle) {
+    case 'film_35mm_kodak':
+    case 'film_bw_ilford': {
+      // Lubang sprocket 35mm di tepi kiri, tengah, kanan + garis rel negatif film
+      ctx.fillStyle = '#050505';
+      for (let y = 20; y < h - 20; y += 32) {
+        ctx.beginPath();
+        ctx.roundRect(11, y, 16, 20, 4);
+        ctx.roundRect(w / 2 - 7, y, 14, 20, 4);
+        ctx.roundRect(w - 27, y, 16, 20, 4);
+        ctx.fill();
+      }
+      ctx.strokeStyle = tpl.borderColor;
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(33, 14, w - 66, h - 28);
+      break;
+    }
+
+    case 'cinema_imax': {
+      // Perforasi gerigi tiket bioskop & bingkai ganda emas
+      ctx.strokeStyle = tpl.borderColor;
+      ctx.lineWidth = 3;
+      ctx.strokeRect(16, 16, w - 32, h - 32);
+      ctx.setLineDash([8, 6]);
+      ctx.strokeRect(24, 24, w - 48, h - 48);
+      ctx.setLineDash([]);
+
+      ctx.fillStyle = '#0B0204';
+      for (let x = 32; x < w - 24; x += 40) {
+        ctx.beginPath();
+        ctx.arc(x, 0, 9, 0, Math.PI * 2);
+        ctx.arc(x, h, 9, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      break;
+    }
+
+    case 'vhs_camcorder':
+    case 'cyber_hud': {
+      // Siku viewfinder kamera di 4 sudut + garis skala tepi
+      const len = 36;
+      ctx.strokeStyle = tpl.borderColor;
+      ctx.lineWidth = 4;
+      // Kiri atas
+      ctx.beginPath();
+      ctx.moveTo(18, 18 + len);
+      ctx.lineTo(18, 18);
+      ctx.lineTo(18 + len, 18);
+      // Kanan atas
+      ctx.moveTo(w - 18 - len, 18);
+      ctx.lineTo(w - 18, 18);
+      ctx.lineTo(w - 18, 18 + len);
+      // Kiri bawah
+      ctx.moveTo(18, h - 18 - len);
+      ctx.lineTo(18, h - 18);
+      ctx.lineTo(18 + len, h - 18);
+      // Kanan bawah
+      ctx.moveTo(w - 18 - len, h - 18);
+      ctx.lineTo(w - 18, h - 18);
+      ctx.lineTo(w - 18, h - 18 - len);
+      ctx.stroke();
+
+      // Garis penggaris samping
+      ctx.lineWidth = 1.5;
+      for (let y = 90; y < h - 90; y += 24) {
+        ctx.beginPath();
+        ctx.moveTo(12, y);
+        ctx.lineTo(y % 48 === 0 ? 24 : 18, y);
+        ctx.moveTo(w - 12, y);
+        ctx.lineTo(y % 48 === 0 ? w - 24 : w - 18, y);
+        ctx.stroke();
+      }
+      break;
+    }
+
+    case 'checkerboard_y2k': {
+      // Bingkai papan catur Y2K di sekeliling pinggiran strip
+      const sq = 16;
+      ctx.fillStyle = tpl.borderColor;
+      for (let x = 0; x < w; x += sq) {
+        if ((x / sq) % 2 === 0) {
+          ctx.fillRect(x, 0, sq, sq);
+          ctx.fillRect(x, h - sq, sq, sq);
+        }
+      }
+      for (let y = 0; y < h; y += sq) {
+        if ((y / sq) % 2 === 0) {
+          ctx.fillRect(0, y, sq, sq);
+          ctx.fillRect(w - sq, y, sq, sq);
+        }
+      }
+      break;
+    }
+
+    case 'postage_stamp': {
+      // Pinggiran bergerigi perangko klasik
+      ctx.fillStyle = '#1E0308';
+      for (let x = 12; x < w; x += 24) {
+        ctx.beginPath();
+        ctx.arc(x, 0, 7, 0, Math.PI * 2);
+        ctx.arc(x, h, 7, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      for (let y = 12; y < h; y += 24) {
+        ctx.beginPath();
+        ctx.arc(0, y, 7, 0, Math.PI * 2);
+        ctx.arc(w, y, 7, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.strokeStyle = tpl.borderColor;
+      ctx.lineWidth = 2;
+      ctx.strokeRect(18, 18, w - 36, h - 36);
+      break;
+    }
+
+    case 'baroque_gold':
+    case 'emerald_crest':
+    case 'velvet_curtain':
+    case 'crimson_lace': {
+      // Bingkai ganda mewah dengan ornamen berlian di sudut & tengah tepi
+      ctx.strokeStyle = tpl.borderColor;
+      ctx.lineWidth = 3;
+      ctx.strokeRect(14, 14, w - 28, h - 28);
+      ctx.lineWidth = 1.2;
+      ctx.strokeRect(22, 22, w - 44, h - 44);
+
+      const corners = [
+        [22, 22],
+        [w - 22, 22],
+        [22, h - 22],
+        [w - 22, h - 22],
+      ];
+      ctx.fillStyle = tpl.borderColor;
+      corners.forEach(([cx, cy]) => {
+        ctx.beginPath();
+        ctx.moveTo(cx, cy - 9);
+        ctx.lineTo(cx + 9, cy);
+        ctx.lineTo(cx, cy + 9);
+        ctx.lineTo(cx - 9, cy);
+        ctx.closePath();
+        ctx.fill();
+      });
+      break;
+    }
+
+    case 'starlight_celestial':
+    case 'sakura_petals':
+    case 'botanical_vine': {
+      // Taburan bintang / kelopak di tepi luar frame
+      ctx.strokeStyle = tpl.borderColor;
+      ctx.lineWidth = 2;
+      ctx.strokeRect(18, 18, w - 36, h - 36);
+      ctx.fillStyle = tpl.accentColor;
+      for (let y = 40; y < h - 40; y += 54) {
+        [10, w - 10].forEach((x) => {
+          ctx.beginPath();
+          ctx.arc(x, y, 3.5, 0, Math.PI * 2);
+          ctx.fill();
+        });
+      }
+      break;
+    }
+
+    case 'blueprint_grid':
+    case 'bts_contact_sheet': {
+      // Grid teknis & penanda nomor kolom di pinggir
+      ctx.strokeStyle = 'rgba(255,255,255,0.14)';
+      ctx.lineWidth = 1;
+      for (let x = 24; x < w; x += 32) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, h);
+        ctx.stroke();
+      }
+      for (let y = 24; y < h; y += 32) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(w, y);
+        ctx.stroke();
+      }
+      ctx.strokeStyle = tpl.borderColor;
+      ctx.lineWidth = 2.5;
+      ctx.strokeRect(14, 14, w - 28, h - 28);
+      break;
+    }
+
+    default: {
+      // Vinyl, Chrome, Gazette, Polaroid Tape: bingkai tebal berlapis + baut/paku sudut
+      ctx.strokeStyle = tpl.borderColor;
+      ctx.lineWidth = 3.5;
+      ctx.strokeRect(15, 15, w - 30, h - 30);
+      ctx.fillStyle = tpl.accentColor;
+      [
+        [24, 24],
+        [w - 24, 24],
+        [24, h - 24],
+        [w - 24, h - 24],
+      ].forEach(([cx, cy]) => {
+        ctx.beginPath();
+        ctx.arc(cx, cy, 4, 0, Math.PI * 2);
+        ctx.fill();
+      });
+      break;
+    }
+  }
+
+  ctx.restore();
+}
+
+/**
+ * Render Strip Final: Tanpa kalimat basa-basi & tanpa bahasa Indonesia
  */
 export async function renderFinalStripCanvas(
   slots: PhotoSlot[],
@@ -445,9 +656,9 @@ export async function renderFinalStripCanvas(
   const cols = 2;
   const photoW = 360;
   const photoH = 480;
-  const padX = 42;
-  const padTop = 94;
-  const padBottom = 108;
+  const padX = 44;
+  const padTop = 92;
+  const padBottom = 94;
   const gapX = 28;
   const gapY = 24;
 
@@ -460,85 +671,24 @@ export async function renderFinalStripCanvas(
   const ctx = canvas.getContext('2d');
   if (!ctx) return '';
 
-  // Latar gradien dasar
   const grad = ctx.createLinearGradient(0, 0, canvasW, canvasH);
   grad.addColorStop(0, template.bgColor);
   grad.addColorStop(1, template.secondaryBg);
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, canvasW, canvasH);
 
-  // Ornamen unik berdasarkan kategori template
-  if (template.frameStyle === 'retro_35mm' || template.frameStyle === 'vintage_sepia') {
-    // Lubang sprocket rol film 35mm di tepi kiri, tengah, dan kanan
-    ctx.fillStyle = '#050505';
-    for (let y = 24; y < canvasH - 24; y += 34) {
-      ctx.fillRect(12, y, 14, 20);
-      ctx.fillRect(canvasW / 2 - 6, y, 12, 20);
-      ctx.fillRect(canvasW - 26, y, 14, 20);
-    }
-    ctx.fillStyle = template.accentColor;
-    ctx.font = 'bold 11px monospace';
-    ctx.textAlign = 'left';
-    ctx.fillText('▶ 35MM FILM  ISO 400', 42, 26);
-  } else if (template.frameStyle === 'cinema_ticket' || template.frameStyle === 'midnight_neon') {
-    // Perforasi tiket bioskop & garis putus-putus
-    ctx.strokeStyle = template.accentColor;
-    ctx.lineWidth = 3;
-    ctx.setLineDash([10, 8]);
-    ctx.strokeRect(16, 16, canvasW - 32, canvasH - 32);
-    ctx.setLineDash([]);
+  // Gambar ornamen tepi khas masing-masing template
+  drawTemplateDecorations(ctx, canvasW, canvasH, template);
 
-    ctx.fillStyle = '#0B0305';
-    for (let x = 40; x < canvasW - 30; x += 48) {
-      ctx.beginPath();
-      ctx.arc(x, 0, 10, 0, Math.PI * 2);
-      ctx.arc(x, canvasH, 10, 0, Math.PI * 2);
-      ctx.fill();
-    }
-  } else if (template.frameStyle === 'bts_backstage' || template.frameStyle === 'cyber_grid') {
-    // Grid viewfinder kamera & tanda REC
-    ctx.strokeStyle = 'rgba(255,255,255,0.12)';
-    ctx.lineWidth = 1;
-    for (let gx = 0; gx < canvasW; gx += 40) {
-      ctx.beginPath();
-      ctx.moveTo(gx, 0);
-      ctx.lineTo(gx, canvasH);
-      ctx.stroke();
-    }
-    ctx.fillStyle = '#EF4444';
-    ctx.beginPath();
-    ctx.arc(54, 30, 6, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#FAFAFA';
-    ctx.font = 'bold 12px monospace';
-    ctx.textAlign = 'left';
-    ctx.fillText('REC  [00:04:26:18]', 68, 34);
-  } else if (template.frameStyle === 'receipt_minimal' || template.frameStyle === 'editorial_press') {
-    // Garis pemisah struk / koran klasik
-    ctx.strokeStyle = template.borderColor;
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(36, 76);
-    ctx.lineTo(canvasW - 36, 76);
-    ctx.moveTo(36, canvasH - 84);
-    ctx.lineTo(canvasW - 36, canvasH - 84);
-    ctx.stroke();
-  } else {
-    // Bingkai elegan standar
-    ctx.strokeStyle = template.borderColor;
-    ctx.lineWidth = 4;
-    ctx.strokeRect(14, 14, canvasW - 28, canvasH - 28);
-  }
-
-  // Header Minimalis & Simpel (Tanpa nama Admin/Pembuat)
+  // Header Tipografi Minimalis Editorial
   ctx.fillStyle = template.textColor;
-  ctx.font = 'bold 23px Georgia, serif';
+  ctx.font = 'bold 24px Georgia, serif';
   ctx.textAlign = 'center';
-  ctx.fillText('VELVET BOOTH', canvasW / 2, 46);
+  ctx.fillText('VELVET BOOTH', canvasW / 2, 54);
 
   ctx.fillStyle = template.accentColor;
-  ctx.font = 'bold 12px sans-serif';
-  ctx.fillText(template.name.toUpperCase(), canvasW / 2, 68);
+  ctx.font = 'bold 11.5px monospace';
+  ctx.fillText(template.stampCode, canvasW / 2, 75);
 
   const loadedImages: (HTMLImageElement | null)[] = await Promise.all(
     slots.slice(0, rows * cols).map(
@@ -568,7 +718,7 @@ export async function renderFinalStripCanvas(
       ctx.rect(x, y, photoW, photoH);
       ctx.clip();
 
-      ctx.fillStyle = '#140307';
+      ctx.fillStyle = '#120205';
       ctx.fillRect(x, y, photoW, photoH);
 
       if (img && slot) {
@@ -580,42 +730,27 @@ export async function renderFinalStripCanvas(
         ctx.drawImage(img, x + offsetX, y + offsetY, drawW, drawH);
       }
 
-      // Nomor frame kecil di sudut foto untuk tema Film & BTS
-      if (
-        template.frameStyle === 'retro_35mm' ||
-        template.frameStyle === 'bts_backstage' ||
-        template.frameStyle === 'cyber_grid'
-      ) {
-        ctx.fillStyle = 'rgba(0,0,0,0.6)';
-        ctx.fillRect(x + 10, y + photoH - 28, 72, 20);
-        ctx.fillStyle = template.accentColor;
-        ctx.font = 'bold 11px monospace';
-        ctx.textAlign = 'left';
-        ctx.fillText(`FRAME 0${idx + 1}`, x + 16, y + photoH - 14);
-      }
+      // Penanda nomor frame kecil di sudut bawah foto
+      ctx.fillStyle = 'rgba(0,0,0,0.58)';
+      ctx.fillRect(x + 10, y + photoH - 26, 54, 18);
+      ctx.fillStyle = template.accentColor;
+      ctx.font = 'bold 10.5px monospace';
+      ctx.textAlign = 'left';
+      ctx.fillText(`0${idx + 1}A`, x + 16, y + photoH - 13);
 
       ctx.restore();
 
       ctx.strokeStyle = template.borderColor;
-      ctx.lineWidth = 2;
+      ctx.lineWidth = 2.2;
       ctx.strokeRect(x, y, photoW, photoH);
     }
   }
 
-  // Footer Minimalis (Hanya tagline template & tanggal)
-  const dateStr = new Date().toLocaleDateString('id-ID', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-  });
+  // Footer Tipografi Bersih (Hanya kode seri & tahun, tanpa ucapan basa-basi / bahasa Indonesia)
   ctx.fillStyle = template.accentColor;
-  ctx.font = 'bold 15px sans-serif';
+  ctx.font = 'bold 13px monospace';
   ctx.textAlign = 'center';
-  ctx.fillText(template.footerText, canvasW / 2, canvasH - 52);
-
-  ctx.fillStyle = template.textColor;
-  ctx.font = '12.5px sans-serif';
-  ctx.fillText(dateStr, canvasW / 2, canvasH - 28);
+  ctx.fillText(`★  ${template.name.toUpperCase()}  •  2026  ★`, canvasW / 2, canvasH - 42);
 
   return canvas.toDataURL('image/png', 0.95);
 }
