@@ -120,9 +120,6 @@ const liquidIndicatorStyle: any = Platform.select({
   },
 });
 
-/**
- * Tombol Beranimasi Spring Bounce untuk semua aksi & jepret
- */
 function AnimatedScaleBtn({
   children,
   onPress,
@@ -138,9 +135,9 @@ function AnimatedScaleBtn({
 
   const handlePressIn = () => {
     Animated.spring(scaleAnim, {
-      toValue: 0.92,
+      toValue: 0.91,
       friction: 6,
-      tension: 160,
+      tension: 170,
       useNativeDriver: false,
     }).start();
   };
@@ -220,10 +217,13 @@ export default function App() {
   const [authLoading, setAuthLoading] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
 
-  // Animasi Masuk Halaman Login & Shutter Pulse
+  // Animasi Masuk Halaman Login & Animasi Tombol Shutter Kamera Lengkap
   const authFadeAnim = useRef(new Animated.Value(0)).current;
   const authSlideAnim = useRef(new Animated.Value(28)).current;
-  const shutterPulseAnim = useRef(new Animated.Value(1)).current;
+  const shutterRingScale = useRef(new Animated.Value(1)).current;
+  const shutterRingOpacity = useRef(new Animated.Value(0.65)).current;
+  const shutterBtnPressScale = useRef(new Animated.Value(1)).current;
+  const shutterIconRotate = useRef(new Animated.Value(0)).current;
   const shutterFlashAnim = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
@@ -246,26 +246,41 @@ export default function App() {
     }
   }, [screen, authMode]);
 
+  // Animasi gelombang berdenyut (Sonar Pulse Ring) di sekitar tombol shutter kamera
   useEffect(() => {
-    const loop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(shutterPulseAnim, {
-          toValue: 1.06,
-          duration: 950,
-          useNativeDriver: false,
-        }),
-        Animated.timing(shutterPulseAnim, {
-          toValue: 1,
-          duration: 950,
-          useNativeDriver: false,
-        }),
+    const sonarLoop = Animated.loop(
+      Animated.parallel([
+        Animated.sequence([
+          Animated.timing(shutterRingScale, {
+            toValue: 1.24,
+            duration: 1200,
+            useNativeDriver: false,
+          }),
+          Animated.timing(shutterRingScale, {
+            toValue: 1,
+            duration: 0,
+            useNativeDriver: false,
+          }),
+        ]),
+        Animated.sequence([
+          Animated.timing(shutterRingOpacity, {
+            toValue: 0,
+            duration: 1200,
+            useNativeDriver: false,
+          }),
+          Animated.timing(shutterRingOpacity, {
+            toValue: 0.7,
+            duration: 0,
+            useNativeDriver: false,
+          }),
+        ]),
       ])
     );
-    loop.start();
-    return () => loop.stop();
+    sonarLoop.start();
+    return () => sonarLoop.stop();
   }, []);
 
-  // Navigasi Bottom Bar Liquid Glass yang mengikuti gerakan tangan/jari secara langsung
+  // Bottom Bar Liquid Glass mengikuti gerakan jari
   const [studioTab, setStudioTab] = useState<'home' | 'gallery' | 'menu' | 'profile'>('home');
   const [barWidth, setBarWidth] = useState<number>(320);
   const barWidthRef = useRef<number>(320);
@@ -306,7 +321,6 @@ export default function App() {
     ]).start();
   };
 
-  // PanResponder agar Liquid Glass Pill mengikuti sentuhan & geseran jari secara real-time
   const bottomBarPanResponder = useRef(
     PanResponder.create({
       onStartShouldSetPanResponder: () => false,
@@ -368,6 +382,9 @@ export default function App() {
   const [activeSlotIdx, setActiveSlotIdx] = useState<number>(0);
   const activeSlotRef = useRef<number>(0);
 
+  // Pratinjau Real-Time yang sama persis dengan hasil cetak
+  const [livePreviewDataUrl, setLivePreviewDataUrl] = useState<string | null>(null);
+
   const [cropModalIndex, setCropModalIndex] = useState<number | null>(null);
   const cropModalIndexRef = useRef<number | null>(null);
   const dragStartRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
@@ -410,6 +427,19 @@ export default function App() {
     cropModalIndexRef.current = cropModalIndex;
   }, [cropModalIndex]);
 
+  // Render pratinjau real-time setiap kali frame, layout, atau foto berubah agar 100% sama dengan hasil akhir
+  useEffect(() => {
+    let active = true;
+    renderFinalStripCanvas(slots, layoutMode, selectedTemplate, 0.55).then((url) => {
+      if (active && url) {
+        setLivePreviewDataUrl(url);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [slots, layoutMode, selectedTemplate]);
+
   const cropPanResponder = useRef(
     PanResponder.create({
       onStartShouldSetPanResponder: () => true,
@@ -433,8 +463,8 @@ export default function App() {
         setSlots((prev) =>
           prev.map((s, idx) => {
             if (idx !== targetIdx) return s;
-            const nextX = Math.max(-0.4, Math.min(0.4, dragStartRef.current.x + gestureState.dx / 210));
-            const nextY = Math.max(-0.4, Math.min(0.4, dragStartRef.current.y + gestureState.dy / 280));
+            const nextX = Math.max(-0.4, Math.min(0.4, dragStartRef.current.x + gestureState.dx / 220));
+            const nextY = Math.max(-0.4, Math.min(0.4, dragStartRef.current.y + gestureState.dy / 220));
             return { ...s, cropX: nextX, cropY: nextY };
           })
         );
@@ -550,11 +580,35 @@ export default function App() {
     setFacing((prev) => (prev === 'front' ? 'back' : 'front'));
   };
 
-  const triggerShutterFlash = () => {
-    shutterFlashAnim.setValue(0.88);
+  const playShutterAnimations = () => {
+    // 1. Kilatan Flash Kamera
+    shutterFlashAnim.setValue(0.92);
     Animated.timing(shutterFlashAnim, {
       toValue: 0,
-      duration: 320,
+      duration: 340,
+      useNativeDriver: false,
+    }).start();
+
+    // 2. Rotasi & Pantulan Tombol Shutter
+    shutterIconRotate.setValue(0);
+    Animated.sequence([
+      Animated.spring(shutterBtnPressScale, {
+        toValue: 0.82,
+        friction: 5,
+        tension: 200,
+        useNativeDriver: false,
+      }),
+      Animated.spring(shutterBtnPressScale, {
+        toValue: 1,
+        friction: 4,
+        tension: 140,
+        useNativeDriver: false,
+      }),
+    ]).start();
+
+    Animated.timing(shutterIconRotate, {
+      toValue: 1,
+      duration: 420,
       useNativeDriver: false,
     }).start();
   };
@@ -578,10 +632,10 @@ export default function App() {
   const captureNow = async () => {
     if (!cameraRef.current) return;
     setCapturing(true);
-    triggerShutterFlash();
+    playShutterAnimations();
     try {
       const photo = await cameraRef.current.takePictureAsync({
-        quality: 0.88,
+        quality: 0.9,
         skipProcessing: true,
       });
 
@@ -628,8 +682,8 @@ export default function App() {
     const res = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ['images'],
       allowsEditing: true,
-      aspect: [3, 4],
-      quality: 0.88,
+      aspect: [1, 1],
+      quality: 0.9,
     });
     if (!res.canceled && res.assets.length > 0) {
       const processedUri = await processCapturedPhoto(
@@ -666,7 +720,8 @@ export default function App() {
       const dataUrl = await renderFinalStripCanvas(
         slots,
         layoutMode,
-        selectedTemplate
+        selectedTemplate,
+        1
       );
       setFinalStripUrl(dataUrl);
 
@@ -773,6 +828,11 @@ export default function App() {
     await supabase.from('booth_prints').delete().eq('id', printId);
     setAdminPrints((prev) => prev.filter((p) => p.id !== printId));
   };
+
+  const spinInterpolate = shutterIconRotate.interpolate({
+    inputRange: [0, 1],
+    outputRange: ['0deg', '360deg'],
+  });
 
   // ================= TAMPILAN LOGIN & REGISTER BERANIMASI =================
   if (screen === 'auth') {
@@ -1017,7 +1077,7 @@ export default function App() {
         <View>
           <VelvetBrandLogo size="sm" />
           <Text style={styles.navSub}>
-            {currentUser ? currentUser.name : 'Studio Guest'} • Slot {filledCount}/{totalSlotsNeeded}
+            {currentUser ? currentUser.name : 'Studio Guest'} • Rasio 1:1 • Slot {filledCount}/{totalSlotsNeeded}
           </Text>
         </View>
         <View style={{ flexDirection: 'row', gap: 8 }}>
@@ -1043,7 +1103,7 @@ export default function App() {
       {studioTab === 'home' && (
         <ScrollView contentContainerStyle={{ padding: 14, paddingBottom: 115 }}>
           <View style={[styles.glassPanel, liquidGlassPanel]}>
-            {/* Kontrol Atas Kamera: Mirror OFF saat awal masuk */}
+            {/* Kontrol Atas Kamera: Mirror OFF di Awal Masuk */}
             <View style={styles.cameraControlsTop}>
               <View style={[styles.switchPillBox, liquidGlassBtn]}>
                 <Text style={styles.controlChipText}>
@@ -1076,12 +1136,12 @@ export default function App() {
               </AnimatedScaleBtn>
             </View>
 
-            {/* Viewfinder Kamera 3:4 */}
-            <View style={styles.cameraFrame34}>
+            {/* VIEWFINDER KAMERA RASIO 1:1 FULL */}
+            <View style={styles.cameraFrame11}>
               {!permission?.granted ? (
                 <View style={styles.permissionCenter}>
                   <Ionicons name="camera-outline" size={38} color="#E5C185" />
-                  <Text style={styles.heroSub}>Izinkan akses kamera untuk memulai sesi foto</Text>
+                  <Text style={styles.heroSub}>Izinkan akses kamera untuk memulai sesi foto 1:1</Text>
                   <AnimatedScaleBtn
                     style={[styles.glassPillBtn, liquidGlassBtn]}
                     onPress={requestPermission}
@@ -1099,7 +1159,7 @@ export default function App() {
                           transform: [
                             { scaleX: isMirrored ? -1 : 1 },
                             ...(selectedFilter.isFisheye
-                              ? [{ perspective: 280 }, { scale: 1.42 }]
+                              ? [{ perspective: 210 }, { scale: 1.48 }]
                               : []),
                           ],
                         } as any)
@@ -1126,7 +1186,7 @@ export default function App() {
                 </View>
               )}
 
-              {/* Efek lengkung Cermin Cembung visual di Viewfinder */}
+              {/* Efek Optik Kaca Cembung Full Layar di Viewfinder */}
               {selectedFilter.isFisheye && (
                 <View
                   pointerEvents="none"
@@ -1134,17 +1194,17 @@ export default function App() {
                     StyleSheet.absoluteFill,
                     Platform.OS === 'web'
                       ? ({
-                          borderRadius: '44%',
                           background:
-                            'radial-gradient(circle at 50% 50%, rgba(255,255,255,0.12) 32%, rgba(0,0,0,0.58) 100%)',
-                          boxShadow: 'inset 0 0 46px 14px rgba(0,0,0,0.72)',
+                            'radial-gradient(circle at 50% 50%, rgba(255,255,255,0.14) 24%, rgba(255,255,255,0.03) 56%, rgba(0,0,0,0.42) 100%)',
+                          boxShadow:
+                            'inset 0 0 36px 8px rgba(0,0,0,0.65), inset 0 2px 18px rgba(255,255,255,0.22)',
                         } as any)
                       : {},
                   ]}
                 />
               )}
 
-              {/* Kilatan Shutter Beranimasi saat Jepret */}
+              {/* Kilatan Shutter Flash saat Jepret */}
               <Animated.View
                 pointerEvents="none"
                 style={[
@@ -1158,7 +1218,7 @@ export default function App() {
 
               <View style={[styles.filterTagOverlay, liquidGlassBtn]}>
                 <Text style={styles.filterTagText}>
-                  ✨ {selectedFilter.name} • Mirror {isMirrored ? 'ON' : 'OFF'}
+                  ✨ 1:1 • {selectedFilter.name} • Mirror {isMirrored ? 'ON' : 'OFF'}
                 </Text>
               </View>
 
@@ -1169,7 +1229,7 @@ export default function App() {
               )}
             </View>
 
-            <Text style={styles.sectionMiniLabel}>FILTER (GLOWING MULUS, NOIR & FISHEYE CEMBUNG)</Text>
+            <Text style={styles.sectionMiniLabel}>PILIH FILTER STUDIO</Text>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 14 }}>
               {CAMERA_FILTERS.map((flt) => {
                 const active = selectedFilter.id === flt.id;
@@ -1187,6 +1247,7 @@ export default function App() {
               })}
             </ScrollView>
 
+            {/* TOMBOL SHUTTER KAMERA DENGAN SONAR PULSE RING & ANIMASI JEPRET */}
             <View style={styles.shutterRow}>
               <AnimatedScaleBtn
                 style={[styles.timerBtn, liquidGlassBtn]}
@@ -1197,19 +1258,53 @@ export default function App() {
                 <Text style={styles.timerBtnText}>7s</Text>
               </AnimatedScaleBtn>
 
-              <AnimatedScaleBtn
-                style={[
-                  styles.shutterOuter,
-                  liquidGlassBtn,
-                  { transform: [{ scale: shutterPulseAnim }] },
-                ]}
-                disabled={capturing || countdown !== null}
-                onPress={captureNow}
-              >
-                <View style={styles.shutterInner}>
-                  <Ionicons name="camera" size={26} color="#FFF5F7" />
-                </View>
-              </AnimatedScaleBtn>
+              <View style={styles.shutterWrapper}>
+                <Animated.View
+                  pointerEvents="none"
+                  style={[
+                    styles.shutterSonarRing,
+                    {
+                      opacity: shutterRingOpacity,
+                      transform: [{ scale: shutterRingScale }],
+                    },
+                  ]}
+                />
+                <TouchableOpacity
+                  activeOpacity={0.9}
+                  disabled={capturing || countdown !== null}
+                  onPressIn={() => {
+                    Animated.spring(shutterBtnPressScale, {
+                      toValue: 0.86,
+                      friction: 5,
+                      tension: 180,
+                      useNativeDriver: false,
+                    }).start();
+                  }}
+                  onPressOut={() => {
+                    Animated.spring(shutterBtnPressScale, {
+                      toValue: 1,
+                      friction: 4,
+                      tension: 130,
+                      useNativeDriver: false,
+                    }).start();
+                  }}
+                  onPress={captureNow}
+                >
+                  <Animated.View
+                    style={[
+                      styles.shutterOuter,
+                      liquidGlassBtn,
+                      { transform: [{ scale: shutterBtnPressScale }] },
+                    ]}
+                  >
+                    <View style={styles.shutterInner}>
+                      <Animated.View style={{ transform: [{ rotate: spinInterpolate }] }}>
+                        <Ionicons name="camera" size={28} color="#FFF5F7" />
+                      </Animated.View>
+                    </View>
+                  </Animated.View>
+                </TouchableOpacity>
+              </View>
 
               <View style={[styles.timerBtn, liquidGlassBtn]}>
                 <Text style={{ color: '#E5C185', fontWeight: '800', fontSize: 13 }}>
@@ -1220,7 +1315,7 @@ export default function App() {
             </View>
           </View>
 
-          {/* Pilihan Jumlah Foto (2, 3, 4, 6, 8) & 10 Frame Sama Persis Referensi */}
+          {/* Pilihan Jumlah Foto (2, 3, 4, 6, 8) & 12 Frame Persis Referensi */}
           <View style={[styles.glassPanel, liquidGlassPanel, { marginTop: 14 }]}>
             <Text style={styles.sectionMiniLabel}>JUMLAH FOTO DI STRIP (2, 3, 4, 6, 8)</Text>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 4 }}>
@@ -1289,202 +1384,67 @@ export default function App() {
             </ScrollView>
 
             <Text style={styles.sectionMiniLabel}>
-              PRATINJAU STRIP REAL-TIME (KETUK FOTO UNTUK GESER / CROP)
+              PRATINJAU REAL-TIME (100% SAMA DENGAN HASIL CETAK)
             </Text>
 
-            {/* Pratinjau Strip Persis Sesuai Frame Referensi */}
-            <View
-              style={[
-                styles.liveStripContainer,
-                {
-                  maxWidth: isSingleCol ? 230 : 340,
-                  backgroundColor: selectedTemplate.bgColor,
-                  borderColor: selectedTemplate.borderColor,
-                  borderStyle:
-                    selectedTemplate.frameStyle === 'movie_theatre_stamp' ||
-                    selectedTemplate.frameStyle === 'airmail_postcard'
-                      ? 'dashed'
-                      : 'solid',
-                },
-              ]}
-            >
-              {selectedTemplate.frameStyle === 'ourbox_film' && (
-                <Text style={{ color: '#FFFFFF', fontSize: 15, fontWeight: '900', marginBottom: 6 }}>
-                  ourbox
-                </Text>
-              )}
-              {selectedTemplate.frameStyle === 'movie_theatre_stamp' && (
-                <Text
+            {/* Pratinjau Real-Time Render Langsung dari Canvas Mesin Cetak */}
+            <View style={styles.realtimeCanvasBox}>
+              {livePreviewDataUrl ? (
+                <Image
+                  source={{ uri: livePreviewDataUrl }}
                   style={{
-                    color: '#292020',
-                    fontSize: 13,
-                    fontWeight: '900',
-                    textAlign: 'center',
-                    marginBottom: 6,
-                    fontFamily: Platform.OS === 'web' ? 'Georgia, serif' : undefined,
+                    width: '100%',
+                    height: isSingleCol ? 380 : 410,
+                    borderRadius: 12,
                   }}
-                >
-                  Movie Theatre • 15¢ ADMIT ONE
-                </Text>
-              )}
-              {selectedTemplate.frameStyle === 'capturing_moments_oval' && (
-                <Text
-                  style={{
-                    color: '#FFFFFF',
-                    fontSize: 14,
-                    fontStyle: 'italic',
-                    fontWeight: '800',
-                    textAlign: 'center',
-                    marginBottom: 6,
-                    fontFamily: Platform.OS === 'web' ? 'Georgia, serif' : undefined,
-                  }}
-                >
-                  Capturing Moments
-                </Text>
-              )}
-
-              <View style={styles.stripTwoCols}>
-                <View style={styles.stripCol}>
-                  {Array.from({ length: rowsCount }).map((_, r) => {
-                    const slotIndex = r;
-                    const slot = slots[slotIndex];
-                    const isTarget = activeSlotIdx === slotIndex;
-                    return (
-                      <TouchableOpacity
-                        key={slotIndex}
-                        style={[
-                          styles.stripPhotoSlot,
-                          {
-                            borderRadius:
-                              selectedTemplate.frameStyle === 'capturing_moments_oval'
-                                ? 999
-                                : selectedTemplate.frameStyle === 'denim_1989'
-                                ? 18
-                                : 2,
-                            borderColor: isTarget ? '#E5C185' : selectedTemplate.borderColor,
-                          },
-                          isTarget && { borderWidth: 2.5 },
-                        ]}
-                        onPress={() => {
-                          setActiveSlotIdx(slotIndex);
-                          if (slot.uri) setCropModalIndex(slotIndex);
-                        }}
-                      >
-                        {slot.uri ? (
-                          <>
-                            <Image
-                              source={{ uri: slot.uri }}
-                              style={[
-                                StyleSheet.absoluteFill,
-                                {
-                                  transform: [
-                                    { scale: slot.zoom },
-                                    { translateX: slot.cropX * 100 },
-                                    { translateY: slot.cropY * 100 },
-                                  ],
-                                },
-                              ]}
-                              resizeMode="cover"
-                            />
-                            <View style={styles.cropBadge}>
-                              <Ionicons name="hand-left-outline" size={11} color="#FFF" />
-                            </View>
-                          </>
-                        ) : (
-                          <Text style={{ color: selectedTemplate.accentColor, fontSize: 10.5, fontWeight: '700' }}>
-                            0{slotIndex + 1}
-                          </Text>
-                        )}
-                      </TouchableOpacity>
-                    );
-                  })}
-                </View>
-
-                {!isSingleCol && (
-                  <View style={styles.stripCol}>
-                    {Array.from({ length: rowsCount }).map((_, r) => {
-                      const slotIndex = rowsCount + r;
-                      const slot = slots[slotIndex];
-                      const isTarget = activeSlotIdx === slotIndex;
-                      return (
-                        <TouchableOpacity
-                          key={slotIndex}
-                          style={[
-                            styles.stripPhotoSlot,
-                            {
-                              borderRadius:
-                                selectedTemplate.frameStyle === 'capturing_moments_oval'
-                                  ? 999
-                                  : selectedTemplate.frameStyle === 'denim_1989'
-                                  ? 18
-                                  : 2,
-                              borderColor: isTarget ? '#E5C185' : selectedTemplate.borderColor,
-                            },
-                            isTarget && { borderWidth: 2.5 },
-                          ]}
-                          onPress={() => {
-                            setActiveSlotIdx(slotIndex);
-                            if (slot.uri) setCropModalIndex(slotIndex);
-                          }}
-                        >
-                          {slot.uri ? (
-                            <>
-                              <Image
-                                source={{ uri: slot.uri }}
-                                style={[
-                                  StyleSheet.absoluteFill,
-                                  {
-                                    transform: [
-                                      { scale: slot.zoom },
-                                      { translateX: slot.cropX * 100 },
-                                      { translateY: slot.cropY * 100 },
-                                    ],
-                                  },
-                                ]}
-                                resizeMode="cover"
-                              />
-                              <View style={styles.cropBadge}>
-                                <Ionicons name="hand-left-outline" size={11} color="#FFF" />
-                              </View>
-                            </>
-                          ) : (
-                            <Text style={{ color: selectedTemplate.accentColor, fontSize: 10.5, fontWeight: '700' }}>
-                              0{slotIndex + 1}
-                            </Text>
-                          )}
-                        </TouchableOpacity>
-                      );
-                    })}
-                  </View>
-                )}
-              </View>
-
-              {selectedTemplate.frameStyle === 'denim_1989' && (
-                <Text style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '900', textAlign: 'center', marginTop: 8 }}>
-                  1989 TAYLOR&apos;S VERSION
-                </Text>
-              )}
-              {selectedTemplate.frameStyle === 'photolookup_retro' && (
-                <Text style={{ color: '#991B1B', fontSize: 11, fontWeight: '900', textAlign: 'center', marginTop: 8 }}>
-                  PHOTOLOOKUP • 2026
-                </Text>
-              )}
-              {selectedTemplate.frameStyle === 'underground_ug' && (
-                <Text style={{ color: '#FFFFFF', fontSize: 10.5, fontWeight: '900', marginTop: 8 }}>
-                  UNDERGROUND LEVEL (UG) ▲
-                </Text>
-              )}
-              {selectedTemplate.frameStyle === 'theater_ticket_maroon' && (
-                <Text style={{ color: '#F7E7B4', fontSize: 11, fontWeight: '900', textAlign: 'center', marginTop: 8 }}>
-                  THEATER TICKET • Seat no. 12 Row 3
-                </Text>
-              )}
-              {selectedTemplate.frameStyle === 'airmail_postcard' && (
-                <Text style={{ color: '#1E3A8A', fontSize: 11, fontWeight: '900', textAlign: 'center', marginTop: 8 }}>
-                  KATE &amp; JACKSON • 1.10.14
-                </Text>
+                  resizeMode="contain"
+                />
+              ) : (
+                <ActivityIndicator size="small" color="#E5C185" />
               )}
             </View>
+
+            {/* Tombol Cepat Pilih / Geser Crop Tiap Slot Foto */}
+            <Text style={[styles.sectionMiniLabel, { marginTop: 12 }]}>
+              PILIH SLOT AKTIF / KETUK FOTO UNTUK GESER CROP 1:1
+            </Text>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 4 }}>
+              {Array.from({ length: totalSlotsNeeded }).map((_, idx) => {
+                const slot = slots[idx];
+                const isTarget = activeSlotIdx === idx;
+                return (
+                  <AnimatedScaleBtn
+                    key={idx}
+                    style={[
+                      styles.slotMiniThumb,
+                      liquidGlassBtn,
+                      isTarget && { borderColor: '#E5C185', borderWidth: 2 },
+                    ]}
+                    onPress={() => {
+                      setActiveSlotIdx(idx);
+                      if (slot?.uri) setCropModalIndex(idx);
+                    }}
+                  >
+                    {slot?.uri ? (
+                      <>
+                        <Image
+                          source={{ uri: slot.uri }}
+                          style={StyleSheet.absoluteFill}
+                          resizeMode="cover"
+                        />
+                        <View style={styles.cropBadge}>
+                          <Ionicons name="hand-left-outline" size={10} color="#FFF" />
+                        </View>
+                      </>
+                    ) : (
+                      <Text style={{ color: '#E5C185', fontSize: 12, fontWeight: '800' }}>
+                        0{idx + 1}
+                      </Text>
+                    )}
+                  </AnimatedScaleBtn>
+                );
+              })}
+            </ScrollView>
 
             <AnimatedScaleBtn
               style={[styles.liquidActionBtn, liquidGlassBtn, { marginTop: 16 }]}
@@ -1791,13 +1751,13 @@ export default function App() {
         </TouchableOpacity>
       </View>
 
-      {/* ================= MODAL CROP SENTUH / DRAG LANGSUNG PAKAI JARI ================= */}
+      {/* ================= MODAL CROP SENTUH / DRAG LANGSUNG PAKAI JARI (RASIO 1:1) ================= */}
       <Modal visible={cropModalIndex !== null} transparent animationType="fade">
         <View style={styles.modalBackdrop}>
           <View style={[styles.glassModalCard, liquidGlassPanel]}>
-            <Text style={styles.navGoldTitle}>Geser Foto Langsung Pakai Jari</Text>
+            <Text style={styles.navGoldTitle}>Geser Foto 1:1 Langsung Pakai Jari</Text>
             <Text style={styles.navSub}>
-              Sentuh & seret gambar di dalam bingkai untuk mengatur posisi crop.
+              Sentuh & seret gambar di dalam bingkai persegi untuk mengatur posisi crop.
             </Text>
 
             {cropModalIndex !== null && slots[cropModalIndex]?.uri && (
@@ -1826,8 +1786,8 @@ export default function App() {
                           setSlots((prev) =>
                             prev.map((s, i) => {
                               if (i !== idx) return s;
-                              const nextX = Math.max(-0.4, Math.min(0.4, dragStartRef.current.x + dx / 210));
-                              const nextY = Math.max(-0.4, Math.min(0.4, dragStartRef.current.y + dy / 280));
+                              const nextX = Math.max(-0.4, Math.min(0.4, dragStartRef.current.x + dx / 220));
+                              const nextY = Math.max(-0.4, Math.min(0.4, dragStartRef.current.y + dy / 220));
                               return { ...s, cropX: nextX, cropY: nextY };
                             })
                           );
@@ -1835,9 +1795,9 @@ export default function App() {
                         onPointerUp: () => {
                           isPointerDownRef.current = false;
                         },
-                        style: [styles.cropPreviewFrame, { cursor: 'grab', touchAction: 'none' }],
+                        style: [styles.cropPreviewFrame11, { cursor: 'grab', touchAction: 'none' }],
                       } as any)
-                    : { style: styles.cropPreviewFrame })}
+                    : { style: styles.cropPreviewFrame11 })}
                 >
                   <Image
                     source={{ uri: slots[cropModalIndex].uri! }}
@@ -1846,8 +1806,8 @@ export default function App() {
                       {
                         transform: [
                           { scale: slots[cropModalIndex].zoom },
-                          { translateX: slots[cropModalIndex].cropX * 220 },
-                          { translateY: slots[cropModalIndex].cropY * 290 },
+                          { translateX: slots[cropModalIndex].cropX * 230 },
+                          { translateY: slots[cropModalIndex].cropY * 230 },
                         ],
                       },
                     ]}
@@ -2174,16 +2134,16 @@ const styles: any = StyleSheet.create({
     fontSize: 11.5,
     fontWeight: '700',
   },
-  cameraFrame34: {
+  cameraFrame11: {
     width: '100%',
     maxWidth: 340,
     alignSelf: 'center',
-    aspectRatio: 3 / 4,
+    aspectRatio: 1,
     borderRadius: 24,
     overflow: 'hidden',
     backgroundColor: '#120104',
     borderWidth: 1.5,
-    borderColor: 'rgba(229, 193, 133, 0.5)',
+    borderColor: 'rgba(229, 193, 133, 0.55)',
     marginBottom: 12,
   },
   permissionCenter: {
@@ -2246,7 +2206,7 @@ const styles: any = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-around',
     alignItems: 'center',
-    marginTop: 4,
+    marginTop: 6,
   },
   timerBtn: {
     width: 54,
@@ -2260,10 +2220,24 @@ const styles: any = StyleSheet.create({
     fontSize: 11,
     fontWeight: '800',
   },
+  shutterWrapper: {
+    width: 88,
+    height: 88,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  shutterSonarRing: {
+    position: 'absolute',
+    width: 80,
+    height: 80,
+    borderRadius: 40,
+    borderWidth: 2,
+    borderColor: '#E5C185',
+  },
   shutterOuter: {
-    width: 76,
-    height: 76,
-    borderRadius: 38,
+    width: 78,
+    height: 78,
+    borderRadius: 39,
     justifyContent: 'center',
     alignItems: 'center',
     padding: 5,
@@ -2271,10 +2245,10 @@ const styles: any = StyleSheet.create({
   shutterInner: {
     width: '100%',
     height: '100%',
-    borderRadius: 33,
-    backgroundColor: 'rgba(115, 10, 34, 0.85)',
-    borderWidth: 1.5,
-    borderColor: 'rgba(229, 193, 133, 0.85)',
+    borderRadius: 34,
+    backgroundColor: 'rgba(115, 10, 34, 0.88)',
+    borderWidth: 1.8,
+    borderColor: 'rgba(229, 193, 133, 0.9)',
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -2312,37 +2286,32 @@ const styles: any = StyleSheet.create({
     fontSize: 12,
     fontWeight: '800',
   },
-  liveStripContainer: {
-    borderRadius: 14,
-    borderWidth: 2,
+  realtimeCanvasBox: {
+    backgroundColor: 'rgba(16, 2, 5, 0.55)',
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: 'rgba(229, 193, 133, 0.35)',
     padding: 12,
-    alignSelf: 'center',
-    width: '100%',
+    alignItems: 'center',
+    justifyContent: 'center',
+    minHeight: 280,
   },
-  stripTwoCols: {
-    flexDirection: 'row',
-    gap: 10,
-  },
-  stripCol: {
-    flex: 1,
-    gap: 8,
-  },
-  stripPhotoSlot: {
-    width: '100%',
-    aspectRatio: 3 / 4,
-    backgroundColor: 'rgba(0,0,0,0.35)',
-    borderWidth: 1.5,
+  slotMiniThumb: {
+    width: 58,
+    height: 58,
+    borderRadius: 14,
+    marginRight: 8,
     overflow: 'hidden',
     justifyContent: 'center',
     alignItems: 'center',
   },
   cropBadge: {
     position: 'absolute',
-    bottom: 5,
-    right: 5,
+    bottom: 4,
+    right: 4,
     backgroundColor: 'rgba(0,0,0,0.68)',
-    padding: 4,
-    borderRadius: 8,
+    padding: 3,
+    borderRadius: 6,
   },
   menuRowBtn: {
     flexDirection: 'row',
@@ -2421,9 +2390,9 @@ const styles: any = StyleSheet.create({
     borderRadius: 28,
     padding: 18,
   },
-  cropPreviewFrame: {
-    width: 220,
-    aspectRatio: 3 / 4,
+  cropPreviewFrame11: {
+    width: 240,
+    aspectRatio: 1,
     alignSelf: 'center',
     borderRadius: 16,
     overflow: 'hidden',
@@ -2434,7 +2403,7 @@ const styles: any = StyleSheet.create({
   },
   finalResultImg: {
     width: '100%',
-    height: 310,
+    height: 320,
     borderRadius: 14,
     marginVertical: 12,
     backgroundColor: '#120104',
