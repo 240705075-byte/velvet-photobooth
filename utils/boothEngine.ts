@@ -1,3 +1,4 @@
+import * as ImageManipulator from 'expo-image-manipulator';
 import { Platform } from 'react-native';
 
 export interface FilterPreset {
@@ -23,7 +24,9 @@ export type StripFrameStyle =
   | 'ourbox_film'
   | 'airmail_postcard'
   | 'ticket_anywhere_tape'
-  | 'about_you_mono';
+  | 'about_you_mono'
+  | 'song_lany_xxl_navy'
+  | 'song_about_you_bw';
 
 export interface StripTemplate {
   id: string;
@@ -34,6 +37,10 @@ export interface StripTemplate {
   borderColor: string;
   textColor: string;
   accentColor: string;
+  songTitle?: string;
+  songArtist?: string;
+  songCurrentTime?: string;
+  songTotalTime?: string;
 }
 
 export interface PhotoSlot {
@@ -41,66 +48,68 @@ export interface PhotoSlot {
   cropX: number;
   cropY: number;
   zoom: number;
-  filterId?: string;
 }
 
+// Tepat 5 filter utama: Normal, Glowing, Retro, Noir/Hitam, Kaca Cembung
 export const CAMERA_FILTERS: FilterPreset[] = [
   { id: 'normal', name: 'Normal', cssFilter: 'none' },
   {
-    id: 'fisheye',
-    name: 'Fisheye Cembung',
-    cssFilter: 'contrast(1.16) saturate(1.22) brightness(1.03)',
-    isFisheye: true,
+    id: 'glowing',
+    name: 'Glowing',
+    cssFilter: 'brightness(1.14) contrast(1.03) saturate(1.18)',
+    overlayColor: 'rgba(255, 234, 240, 0.16)',
+    glowStrength: 0.36,
   },
   {
-    id: 'glow_soft',
-    name: 'Glowing Soft',
-    cssFilter: 'brightness(1.12) contrast(1.03) saturate(1.14)',
-    overlayColor: 'rgba(255, 236, 240, 0.14)',
-    glowStrength: 0.34,
-  },
-  {
-    id: 'glow_porcelain',
-    name: 'Glowing Porcelain',
-    cssFilter: 'brightness(1.18) contrast(0.99) saturate(1.07)',
-    overlayColor: 'rgba(255, 248, 252, 0.18)',
-    glowStrength: 0.42,
-  },
-  {
-    id: 'glow_peach',
-    name: 'Glowing Peach',
-    cssFilter: 'brightness(1.13) contrast(1.04) sepia(0.14) saturate(1.24)',
-    overlayColor: 'rgba(255, 218, 198, 0.17)',
-    glowStrength: 0.35,
-  },
-  {
-    id: 'velvet_rose',
-    name: 'Velvet Rose',
-    cssFilter: 'contrast(1.12) saturate(1.28) sepia(0.16) brightness(1.04)',
-    overlayColor: 'rgba(130, 14, 38, 0.16)',
-    glowStrength: 0.22,
-  },
-  {
-    id: 'kodachrome98',
-    name: 'Retro Film 98',
-    cssFilter: 'sepia(0.28) contrast(1.18) brightness(1.04) saturate(1.32)',
-    overlayColor: 'rgba(245, 198, 120, 0.15)',
-  },
-  {
-    id: 'golden_hour',
-    name: 'Golden Hour',
-    cssFilter: 'sepia(0.35) saturate(1.45) contrast(1.1) brightness(1.06)',
-    overlayColor: 'rgba(255, 185, 95, 0.16)',
+    id: 'retro',
+    name: 'Retro',
+    cssFilter: 'sepia(0.32) contrast(1.16) brightness(1.04) saturate(1.28)',
+    overlayColor: 'rgba(245, 194, 112, 0.14)',
   },
   {
     id: 'noir',
-    name: 'Classic Noir',
+    name: 'Noir / Hitam',
     cssFilter: 'grayscale(1) contrast(1.42) brightness(0.96)',
-    overlayColor: 'rgba(20, 20, 20, 0.22)',
+    overlayColor: 'rgba(15, 15, 18, 0.18)',
+  },
+  {
+    id: 'fisheye',
+    name: 'Kaca Cembung',
+    cssFilter: 'contrast(1.16) saturate(1.22) brightness(1.03)',
+    overlayColor: 'rgba(255, 255, 255, 0.04)',
+    isFisheye: true,
   },
 ];
 
 export const STRIP_TEMPLATES: StripTemplate[] = [
+  {
+    id: 'song_lany_xxl_navy',
+    name: 'XXL • LANY (Ticket)',
+    frameStyle: 'song_lany_xxl_navy',
+    bgColor: '#0B1D3A',
+    secondaryBg: '#122B54',
+    borderColor: '#93C5FD',
+    textColor: '#FFFFFF',
+    accentColor: '#22C55E',
+    songTitle: 'XXL',
+    songArtist: 'LANY',
+    songCurrentTime: '1:13',
+    songTotalTime: '3:26',
+  },
+  {
+    id: 'song_about_you_bw',
+    name: 'About You • The 1975',
+    frameStyle: 'song_about_you_bw',
+    bgColor: '#121214',
+    secondaryBg: '#1E1E22',
+    borderColor: '#FFFFFF',
+    textColor: '#FFFFFF',
+    accentColor: '#FFFFFF',
+    songTitle: 'About You',
+    songArtist: 'The 1975',
+    songCurrentTime: '2:14',
+    songTotalTime: '5:26',
+  },
   {
     id: 'film_90s_iso400',
     name: '90s ISO 400 Film',
@@ -265,7 +274,21 @@ export async function processCapturedPhoto(
   applyMirrorToOutput: boolean
 ): Promise<string> {
   if (Platform.OS !== 'web') {
-    return rawUri;
+    try {
+      const actions: ImageManipulator.Action[] = [];
+      if (applyMirrorToOutput) {
+        actions.push({ flip: ImageManipulator.FlipType.Horizontal });
+      }
+      actions.push({ resize: { width: 720 } });
+
+      const result = await ImageManipulator.manipulateAsync(rawUri, actions, {
+        compress: 0.92,
+        format: ImageManipulator.SaveFormat.PNG,
+      });
+      return result.uri;
+    } catch {
+      return rawUri;
+    }
   }
 
   return new Promise((resolve) => {
@@ -472,6 +495,122 @@ function traceNotchedTicketPath(
   ctx.closePath();
 }
 
+// Menggambar panel pemutar lagu mirip tampilan screenshot lagu
+function drawSongPlayerSectionCanvas(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  options: {
+    panelBg: string;
+    panelBorder: string;
+    title: string;
+    artist: string;
+    currentTime: string;
+    totalTime: string;
+    badgeColor: string;
+    checkColor: string;
+    progressRatio: number;
+    textColor: string;
+    subTextColor: string;
+    trackBg: string;
+    trackFill: string;
+  },
+  s: (v: number) => number
+) {
+  ctx.save();
+  ctx.fillStyle = options.panelBg;
+  ctx.strokeStyle = options.panelBorder;
+  ctx.lineWidth = s(2);
+  ctx.beginPath();
+  ctx.roundRect(x, y, w, h, s(16));
+  ctx.fill();
+  ctx.stroke();
+
+  const innerX = x + s(16);
+  const innerW = w - s(32);
+
+  // Judul lagu & penyanyi + badge centang di kanan
+  ctx.textAlign = 'left';
+  ctx.fillStyle = options.textColor;
+  ctx.font = `900 ${s(20)}px sans-serif`;
+  ctx.fillText(options.title, innerX, y + s(32));
+
+  ctx.fillStyle = options.subTextColor;
+  ctx.font = `600 ${s(14)}px sans-serif`;
+  ctx.fillText(options.artist, innerX, y + s(52));
+
+  const badgeR = s(13);
+  const badgeCx = x + w - s(28);
+  const badgeCy = y + s(36);
+  ctx.beginPath();
+  ctx.arc(badgeCx, badgeCy, badgeR, 0, Math.PI * 2);
+  ctx.fillStyle = options.badgeColor;
+  ctx.fill();
+
+  ctx.strokeStyle = options.checkColor;
+  ctx.lineWidth = s(2.4);
+  ctx.beginPath();
+  ctx.moveTo(badgeCx - s(5), badgeCy);
+  ctx.lineTo(badgeCx - s(1.2), badgeCy + s(4.5));
+  ctx.lineTo(badgeCx + s(6), badgeCy - s(4.5));
+  ctx.stroke();
+
+  // Progress bar + thumb bulat
+  const barY = y + s(74);
+  const barH = s(5);
+  ctx.fillStyle = options.trackBg;
+  ctx.beginPath();
+  ctx.roundRect(innerX, barY, innerW, barH, s(3));
+  ctx.fill();
+
+  const activeW = Math.max(s(8), innerW * options.progressRatio);
+  ctx.fillStyle = options.trackFill;
+  ctx.beginPath();
+  ctx.roundRect(innerX, barY, activeW, barH, s(3));
+  ctx.fill();
+
+  const thumbX = innerX + activeW;
+  ctx.beginPath();
+  ctx.arc(thumbX, barY + barH / 2, s(7), 0, Math.PI * 2);
+  ctx.fillStyle = options.trackFill;
+  ctx.fill();
+
+  // Waktu kiri & kanan
+  const timeY = y + s(96);
+  ctx.fillStyle = options.subTextColor;
+  ctx.font = `600 ${s(12)}px monospace`;
+  ctx.textAlign = 'left';
+  ctx.fillText(options.currentTime, innerX, timeY);
+
+  ctx.textAlign = 'right';
+  ctx.fillText(options.totalTime, innerX + innerW, timeY);
+
+  // Tombol kontrol: Shuffle | Prev | Play/Pause Circle | Next | Repeat
+  const ctrlY = y + s(134);
+  const centerX = x + w / 2;
+
+  ctx.fillStyle = options.textColor;
+  ctx.font = `bold ${s(16)}px sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.fillText('⇄', innerX + s(12), ctrlY + s(5));
+  ctx.fillText('⏮', centerX - s(64), ctrlY + s(5));
+  ctx.fillText('⏭', centerX + s(64), ctrlY + s(5));
+  ctx.fillText('🔁', innerX + innerW - s(12), ctrlY + s(5));
+
+  ctx.beginPath();
+  ctx.arc(centerX, ctrlY, s(22), 0, Math.PI * 2);
+  ctx.fillStyle = options.textColor;
+  ctx.fill();
+
+  ctx.fillStyle = options.panelBg;
+  ctx.fillRect(centerX - s(7), ctrlY - s(9), s(4.5), s(18));
+  ctx.fillRect(centerX + s(2.5), ctrlY - s(9), s(4.5), s(18));
+
+  ctx.restore();
+}
+
 export async function renderFinalStripCanvas(
   slots: PhotoSlot[],
   layoutMode: LayoutMode,
@@ -479,7 +618,7 @@ export async function renderFinalStripCanvas(
   previewScale = 1
 ): Promise<string> {
   if (Platform.OS !== 'web') {
-    return slots.find((s) => s.uri)?.uri || '';
+    return '';
   }
 
   const isSingleCol = layoutMode === '2_foto' || layoutMode === '3_foto' || layoutMode === '4_foto';
@@ -497,6 +636,10 @@ export async function renderFinalStripCanvas(
 
   const s = (val: number) => Math.round(val * previewScale);
 
+  const isTicketSong =
+    template.frameStyle === 'song_lany_xxl_navy' ||
+    template.frameStyle === 'song_about_you_bw';
+
   const padX =
     template.frameStyle === 'film_90s_iso400'
       ? s(78)
@@ -507,7 +650,9 @@ export async function renderFinalStripCanvas(
       : s(54);
 
   const padTop =
-    template.frameStyle === 'movie_theatre_stamp'
+    isTicketSong
+      ? s(64)
+      : template.frameStyle === 'movie_theatre_stamp'
       ? s(148)
       : template.frameStyle === 'capturing_moments_oval'
       ? s(156)
@@ -524,9 +669,11 @@ export async function renderFinalStripCanvas(
       : s(66);
 
   const padBottom =
-    template.frameStyle === 'ticket_anywhere_tape' ||
-    template.frameStyle === 'about_you_mono' ||
-    template.frameStyle === 'ourbox_film'
+    isTicketSong
+      ? s(226)
+      : template.frameStyle === 'ticket_anywhere_tape' ||
+        template.frameStyle === 'about_you_mono' ||
+        template.frameStyle === 'ourbox_film'
       ? s(48)
       : template.frameStyle === 'vintage_cassette_cam'
       ? s(145)
@@ -554,7 +701,136 @@ export async function renderFinalStripCanvas(
   ctx.fillStyle = template.bgColor;
   ctx.fillRect(0, 0, canvasW, canvasH);
 
-  if (template.frameStyle === 'film_90s_iso400') {
+  // ================= FRAME THEATER TICKET + PANEL LAGU DI BAWAH =================
+  if (template.frameStyle === 'song_lany_xxl_navy') {
+    const tearY = canvasH - s(198);
+    ctx.save();
+    ctx.fillStyle = '#122B54';
+    traceNotchedTicketPath(
+      ctx,
+      s(22),
+      s(22),
+      canvasW - s(44),
+      canvasH - s(44),
+      s(18),
+      tearY,
+      s(16)
+    );
+    ctx.fill();
+
+    ctx.strokeStyle = '#93C5FD';
+    ctx.lineWidth = s(2.5);
+    traceNotchedTicketPath(
+      ctx,
+      s(32),
+      s(32),
+      canvasW - s(64),
+      canvasH - s(64),
+      s(14),
+      tearY,
+      s(16)
+    );
+    ctx.stroke();
+
+    ctx.save();
+    ctx.setLineDash([s(7), s(6)]);
+    ctx.strokeStyle = '#93C5FD';
+    ctx.lineWidth = s(2);
+    ctx.beginPath();
+    ctx.moveTo(s(44), tearY);
+    ctx.lineTo(canvasW - s(44), tearY);
+    ctx.stroke();
+    ctx.restore();
+    ctx.restore();
+
+    drawSongPlayerSectionCanvas(
+      ctx,
+      s(42),
+      tearY + s(12),
+      canvasW - s(84),
+      s(162),
+      {
+        panelBg: '#0B1D3A',
+        panelBorder: '#93C5FD',
+        title: template.songTitle || 'XXL',
+        artist: template.songArtist || 'LANY',
+        currentTime: template.songCurrentTime || '1:13',
+        totalTime: template.songTotalTime || '3:26',
+        badgeColor: '#22C55E',
+        checkColor: '#0B1D3A',
+        progressRatio: 0.42,
+        textColor: '#FFFFFF',
+        subTextColor: '#CBD5E1',
+        trackBg: 'rgba(148, 163, 184, 0.35)',
+        trackFill: '#FFFFFF',
+      },
+      s
+    );
+  } else if (template.frameStyle === 'song_about_you_bw') {
+    const tearY = canvasH - s(198);
+    ctx.save();
+    ctx.fillStyle = '#F5F5F5';
+    traceNotchedTicketPath(
+      ctx,
+      s(22),
+      s(22),
+      canvasW - s(44),
+      canvasH - s(44),
+      s(18),
+      tearY,
+      s(16)
+    );
+    ctx.fill();
+
+    ctx.strokeStyle = '#18181B';
+    ctx.lineWidth = s(2.5);
+    traceNotchedTicketPath(
+      ctx,
+      s(32),
+      s(32),
+      canvasW - s(64),
+      canvasH - s(64),
+      s(14),
+      tearY,
+      s(16)
+    );
+    ctx.stroke();
+
+    ctx.save();
+    ctx.setLineDash([s(7), s(6)]);
+    ctx.strokeStyle = '#18181B';
+    ctx.lineWidth = s(2);
+    ctx.beginPath();
+    ctx.moveTo(s(44), tearY);
+    ctx.lineTo(canvasW - s(44), tearY);
+    ctx.stroke();
+    ctx.restore();
+    ctx.restore();
+
+    drawSongPlayerSectionCanvas(
+      ctx,
+      s(42),
+      tearY + s(12),
+      canvasW - s(84),
+      s(162),
+      {
+        panelBg: '#121214',
+        panelBorder: '#18181B',
+        title: template.songTitle || 'About You',
+        artist: template.songArtist || 'The 1975',
+        currentTime: template.songCurrentTime || '2:14',
+        totalTime: template.songTotalTime || '5:26',
+        badgeColor: '#FFFFFF',
+        checkColor: '#121214',
+        progressRatio: 0.56,
+        textColor: '#FFFFFF',
+        subTextColor: '#D4D4D8',
+        trackBg: 'rgba(255, 255, 255, 0.25)',
+        trackFill: '#FFFFFF',
+      },
+      s
+    );
+  } else if (template.frameStyle === 'film_90s_iso400') {
     ctx.strokeStyle = 'rgba(0,0,0,0.045)';
     ctx.lineWidth = 1;
     for (let i = 0; i < canvasH; i += s(18)) {

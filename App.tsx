@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import * as ImagePicker from 'expo-image-picker';
 import * as MediaLibrary from 'expo-media-library';
@@ -35,6 +36,8 @@ import {
   StripTemplate,
 } from './utils/boothEngine';
 
+const USER_SESSION_KEY = '@velvet_photobooth_user_v1';
+
 interface BoothUser {
   id: string;
   name: string;
@@ -70,7 +73,7 @@ const liquidGlassPanel: any = Platform.select({
       '0 14px 36px rgba(10, 1, 3, 0.65), inset 0 1px 1.5px rgba(255, 225, 230, 0.28)',
   },
   default: {
-    backgroundColor: 'rgba(56, 5, 16, 0.82)',
+    backgroundColor: 'rgba(56, 5, 16, 0.88)',
     borderWidth: 1,
     borderTopColor: 'rgba(229, 193, 133, 0.45)',
     borderBottomColor: 'rgba(229, 193, 133, 0.16)',
@@ -93,7 +96,7 @@ const liquidGlassBtn: any = Platform.select({
       '0 6px 18px rgba(10, 1, 3, 0.52), inset 0 1px 1.5px rgba(255, 235, 240, 0.35)',
   },
   default: {
-    backgroundColor: 'rgba(72, 6, 20, 0.85)',
+    backgroundColor: 'rgba(72, 6, 20, 0.9)',
     borderWidth: 1,
     borderTopColor: 'rgba(255, 228, 234, 0.48)',
     borderBottomColor: 'rgba(229, 193, 133, 0.2)',
@@ -115,42 +118,69 @@ const liquidIndicatorStyle: any = Platform.select({
       '0 8px 22px rgba(0, 0, 0, 0.5), inset 0 1.5px 3.5px rgba(255, 248, 250, 0.65)',
   },
   default: {
-    backgroundColor: 'rgba(165, 18, 48, 0.88)',
+    backgroundColor: 'rgba(165, 18, 48, 0.92)',
     borderWidth: 1,
     borderColor: 'rgba(255, 235, 240, 0.65)',
   },
 });
+
+type MotionVariant = 'bounce' | 'pulse' | 'tilt';
 
 function AnimatedScaleBtn({
   children,
   onPress,
   disabled,
   style,
+  motion = 'bounce',
 }: {
   children: React.ReactNode;
   onPress?: () => void;
   disabled?: boolean;
   style?: any;
+  motion?: MotionVariant;
 }) {
   const scaleAnim = useRef(new Animated.Value(1)).current;
+  const tiltAnim = useRef(new Animated.Value(0)).current;
 
   const handlePressIn = () => {
+    const targetScale = motion === 'pulse' ? 0.86 : motion === 'tilt' ? 0.94 : 0.91;
     Animated.spring(scaleAnim, {
-      toValue: 0.91,
-      friction: 6,
-      tension: 170,
+      toValue: targetScale,
+      friction: motion === 'pulse' ? 4 : 6,
+      tension: 180,
       useNativeDriver: false,
     }).start();
+
+    if (motion === 'tilt') {
+      Animated.timing(tiltAnim, {
+        toValue: 1,
+        duration: 120,
+        useNativeDriver: false,
+      }).start();
+    }
   };
 
   const handlePressOut = () => {
     Animated.spring(scaleAnim, {
       toValue: 1,
-      friction: 4,
-      tension: 130,
+      friction: motion === 'pulse' ? 3.5 : 4.5,
+      tension: 140,
       useNativeDriver: false,
     }).start();
+
+    if (motion === 'tilt') {
+      Animated.timing(tiltAnim, {
+        toValue: 0,
+        duration: 140,
+        useNativeDriver: false,
+      }).start();
+    }
   };
+
+  const rotateDeg = tiltAnim.interpolate({
+    inputRange: [0, 1],
+    outputRange: ['0deg', '-2.5deg'],
+  });
 
   return (
     <TouchableOpacity
@@ -160,7 +190,14 @@ function AnimatedScaleBtn({
       onPressOut={handlePressOut}
       onPress={onPress}
     >
-      <Animated.View style={[style, { transform: [{ scale: scaleAnim }] }]}>
+      <Animated.View
+        style={[
+          style,
+          {
+            transform: [{ scale: scaleAnim }, { rotate: rotateDeg }],
+          },
+        ]}
+      >
         {children}
       </Animated.View>
     </TouchableOpacity>
@@ -175,27 +212,24 @@ function VelvetBrandLogo({ size = 'md' }: { size?: 'sm' | 'md' }) {
         style={[
           styles.logoEmblemBox,
           liquidGlassBtn,
-          isSmall && { width: 34, height: 34, borderRadius: 11 },
+          isSmall && { width: 42, height: 42, borderRadius: 13 },
         ]}
       >
-        <Text style={[styles.logoMonogramText, isSmall && { fontSize: 13 }]}>VP</Text>
+        <Text style={[styles.logoMonogramText, isSmall && { fontSize: 15 }]}>VP</Text>
       </View>
       <View>
-        <Text style={[styles.logoBrandTitle, isSmall && { fontSize: 13 }]}>
+        <Text style={[styles.logoBrandTitle, isSmall && { fontSize: 15 }]}>
           VELVET PHOTOBOOTH
         </Text>
-        {!isSmall && (
-          <Text style={styles.logoBrandTagline}>DARK MAROON STUDIO</Text>
-        )}
+        <Text style={[styles.logoBrandTagline, isSmall && { fontSize: 10 }]}>
+          DARK MAROON STUDIO
+        </Text>
       </View>
     </View>
   );
 }
 
-/**
- * Komponen Komposisi Strip Native untuk APK Android (Sama Persis dengan Web Canvas)
- */
-function NativeStripComposer({
+function NativeStripRenderer({
   slots,
   layoutMode,
   template,
@@ -213,79 +247,68 @@ function NativeStripComposer({
       ? 3
       : 4;
 
-  const slotSize = isSingleCol ? 156 : 112;
-  const isDarkText =
-    template.frameStyle === 'film_90s_iso400' ||
-    template.frameStyle === 'vintage_cassette_cam' ||
-    template.frameStyle === 'photolookup_retro' ||
-    template.frameStyle === 'movie_theatre_stamp' ||
-    template.frameStyle === 'airmail_postcard' ||
-    template.frameStyle === 'ticket_anywhere_tape' ||
-    template.frameStyle === 'about_you_mono';
+  const photoSize = isSingleCol ? 196 : 128;
+  const styleId = template.frameStyle;
 
-  const renderSlotItem = (idx: number) => {
+  const renderSlotBox = (idx: number) => {
     const slot = slots[idx];
-    const appliedFlt = CAMERA_FILTERS.find((f) => f.id === slot?.filterId);
+    const isOval = styleId === 'capturing_moments_oval';
+    const isDenim = styleId === 'denim_1989';
+    const isFilm90s = styleId === 'film_90s_iso400';
 
     return (
       <View
         key={idx}
-        style={{
-          alignItems: 'center',
-          backgroundColor: template.frameStyle === 'film_90s_iso400' ? '#EAE8E1' : 'transparent',
-          padding: template.frameStyle === 'film_90s_iso400' ? 4 : 0,
-        }}
+        style={[
+          isFilm90s && {
+            backgroundColor: '#EAE8E1',
+            padding: 4,
+            paddingBottom: 18,
+            alignItems: 'center',
+          },
+        ]}
       >
         <View
           style={{
-            width: slotSize,
-            height: slotSize,
+            width: photoSize,
+            height: isOval ? photoSize * 0.94 : photoSize,
             backgroundColor: '#140307',
             overflow: 'hidden',
             justifyContent: 'center',
             alignItems: 'center',
-            borderRadius:
-              template.frameStyle === 'capturing_moments_oval'
-                ? slotSize / 2
-                : template.frameStyle === 'denim_1989'
-                ? 18
-                : 0,
+            borderRadius: isOval ? photoSize / 2 : isDenim ? 18 : 0,
           }}
         >
           {slot?.uri ? (
-            <>
-              <Image
-                source={{ uri: slot.uri }}
-                style={[
-                  StyleSheet.absoluteFill,
-                  {
-                    transform: [
-                      { scale: (slot.zoom || 1) * (appliedFlt?.isFisheye ? 1.24 : 1) },
-                      { translateX: (slot.cropX || 0) * slotSize },
-                      { translateY: (slot.cropY || 0) * slotSize },
-                    ],
-                  },
-                ]}
-                resizeMode="cover"
-              />
-              {appliedFlt?.overlayColor && (
-                <View
-                  pointerEvents="none"
-                  style={[
-                    StyleSheet.absoluteFill,
-                    { backgroundColor: appliedFlt.overlayColor },
-                  ]}
-                />
-              )}
-            </>
+            <Image
+              source={{ uri: slot.uri }}
+              style={{
+                width: photoSize,
+                height: photoSize,
+                transform: [
+                  { scale: slot.zoom || 1 },
+                  { translateX: (slot.cropX || 0) * photoSize },
+                  { translateY: (slot.cropY || 0) * photoSize },
+                ],
+              }}
+              resizeMode="cover"
+            />
           ) : (
-            <Text style={{ color: 'rgba(255,255,255,0.45)', fontWeight: '800', fontSize: 13 }}>
+            <Text style={{ color: 'rgba(255,255,255,0.45)', fontWeight: '800', fontSize: 16 }}>
               0{idx + 1}
             </Text>
           )}
         </View>
-        {template.frameStyle === 'film_90s_iso400' && (
-          <Text style={{ color: '#141414', fontSize: 7.5, fontWeight: '800', marginTop: 2 }}>
+        {isFilm90s && (
+          <Text
+            style={{
+              color: '#141414',
+              fontSize: 8.5,
+              fontWeight: '800',
+              fontFamily: Platform.OS === 'ios' ? 'Courier' : 'monospace',
+              marginTop: 4,
+            }}
+          >
             FRAME 0{idx + 1} • 1997
           </Text>
         )}
@@ -293,146 +316,660 @@ function NativeStripComposer({
     );
   };
 
-  return (
+  const renderPhotoGrid = () => (
+    <View style={{ flexDirection: 'row', gap: cols > 1 ? 14 : 0, justifyContent: 'center' }}>
+      {Array.from({ length: cols }).map((_, cIdx) => (
+        <View key={cIdx} style={{ gap: styleId === 'film_90s_iso400' ? 14 : 11 }}>
+          {Array.from({ length: rows }).map((__, rIdx) => {
+            const slotIdx = cIdx === 0 ? rIdx : rows + rIdx;
+            return renderSlotBox(slotIdx);
+          })}
+        </View>
+      ))}
+    </View>
+  );
+
+  const renderSongPlayerWidget = (opts: {
+    bg: string;
+    border: string;
+    badgeBg: string;
+    checkColor: string;
+    progressPct: `${number}%`;
+  }) => (
     <View
       style={{
-        backgroundColor: template.bgColor,
-        paddingHorizontal: template.frameStyle === 'film_90s_iso400' ? 24 : 18,
-        paddingTop: 16,
-        paddingBottom: 18,
-        borderRadius: template.frameStyle === 'capturing_moments_oval' || template.frameStyle === 'theater_ticket_maroon' ? 16 : 6,
-        borderWidth: 2,
-        borderColor: template.borderColor,
-        borderStyle:
-          template.frameStyle === 'movie_theatre_stamp' || template.frameStyle === 'airmail_postcard'
-            ? 'dashed'
-            : 'solid',
-        alignItems: 'center',
-        minWidth: isSingleCol ? 210 : 280,
+        width: '100%',
+        marginTop: 12,
+        backgroundColor: opts.bg,
+        borderWidth: 1.5,
+        borderColor: opts.border,
+        borderRadius: 14,
+        padding: 12,
       }}
     >
-      {/* Header per Frame */}
-      {template.frameStyle === 'film_90s_iso400' && (
-        <Text style={{ color: '#141414', fontSize: 8.5, fontWeight: '900', marginBottom: 8 }}>
-          PHOTO TEMPLATE • 90s • ISO 400
-        </Text>
-      )}
-      {template.frameStyle === 'vintage_cassette_cam' && (
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', width: '100%', marginBottom: 6 }}>
-          <Text style={{ backgroundColor: '#1E1E1E', color: '#EDE6D6', fontSize: 7.5, fontWeight: '900', paddingHorizontal: 5, paddingVertical: 2 }}>
-            2 PLAYLIST • BLACKWOOD
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+        <View>
+          <Text style={{ color: '#FFFFFF', fontWeight: '900', fontSize: 15 }}>
+            {template.songTitle || 'Song'}
           </Text>
-          <Text style={{ color: '#1F1812', fontSize: 8, fontWeight: '900' }}>11A ► 12</Text>
+          <Text style={{ color: '#CBD5E1', fontSize: 11, fontWeight: '700', marginTop: 1 }}>
+            {template.songArtist || 'Artist'}
+          </Text>
         </View>
-      )}
-      {template.frameStyle === 'capturing_moments_oval' && (
-        <Text style={{ color: '#FFFFFF', fontSize: 15, fontWeight: '900', fontStyle: 'italic', marginBottom: 8 }}>
-          Capturing Moments
-        </Text>
-      )}
-      {template.frameStyle === 'movie_theatre_stamp' && (
-        <View style={{ borderWidth: 1, borderColor: '#3B2F2F', paddingHorizontal: 12, paddingVertical: 4, marginBottom: 8 }}>
-          <Text style={{ color: '#292020', fontSize: 11, fontWeight: '900', textAlign: 'center' }}>Movie Theatre</Text>
-          <Text style={{ color: '#292020', fontSize: 7.5, fontWeight: '800', textAlign: 'center' }}>15¢ | ADMIT ONE</Text>
+        <View
+          style={{
+            width: 22,
+            height: 22,
+            borderRadius: 11,
+            backgroundColor: opts.badgeBg,
+            justifyContent: 'center',
+            alignItems: 'center',
+          }}
+        >
+          <Text style={{ color: opts.checkColor, fontSize: 12, fontWeight: '900' }}>✓</Text>
         </View>
-      )}
-      {template.frameStyle === 'ourbox_film' && (
-        <Text style={{ color: '#FFFFFF', fontSize: 13, fontWeight: '900', alignSelf: 'flex-start', marginBottom: 6 }}>
-          ourbox
-        </Text>
-      )}
-      {template.frameStyle === 'ticket_anywhere_tape' && (
-        <View style={{ width: 64, height: 12, backgroundColor: 'rgba(226, 217, 198, 0.92)', marginBottom: 6 }} />
-      )}
-
-      {/* Grid Foto 1:1 */}
-      <View
-        style={{
-          backgroundColor:
-            template.frameStyle === 'film_90s_iso400'
-              ? '#141414'
-              : template.frameStyle === 'capturing_moments_oval'
-              ? '#FAF5EE'
-              : template.frameStyle === 'theater_ticket_maroon'
-              ? '#F7E7B4'
-              : 'transparent',
-          padding:
-            template.frameStyle === 'film_90s_iso400' ||
-            template.frameStyle === 'capturing_moments_oval' ||
-            template.frameStyle === 'theater_ticket_maroon'
-              ? 10
-              : 0,
-          borderRadius: template.frameStyle === 'capturing_moments_oval' ? 14 : 4,
-          flexDirection: 'row',
-          gap: 10,
-        }}
-      >
-        <View style={{ gap: 10 }}>
-          {Array.from({ length: rows }).map((_, r) => renderSlotItem(r))}
-        </View>
-        {cols === 2 && (
-          <View style={{ gap: 10 }}>
-            {Array.from({ length: rows }).map((_, r) => renderSlotItem(rows + r))}
-          </View>
-        )}
       </View>
 
-      {/* Footer per Frame */}
-      {template.frameStyle === 'film_90s_iso400' && (
-        <Text style={{ color: '#141414', fontSize: 6.5, fontWeight: '800', marginTop: 8 }}>
-          DEVELOP • CONTACT SHEET • LOAD YOUR PHOTOS HERE
+      <View
+        style={{
+          height: 4,
+          backgroundColor: 'rgba(255,255,255,0.24)',
+          borderRadius: 2,
+          marginTop: 11,
+          justifyContent: 'center',
+        }}
+      >
+        <View style={{ width: opts.progressPct, height: '100%', backgroundColor: '#FFFFFF' }} />
+      </View>
+
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 6 }}>
+        <Text style={{ color: '#CBD5E1', fontSize: 9.5, fontWeight: '700' }}>
+          {template.songCurrentTime || '1:13'}
         </Text>
-      )}
-      {template.frameStyle === 'vintage_cassette_cam' && (
-        <Text style={{ color: '#1F1812', fontSize: 8.5, fontWeight: '900', marginTop: 8 }}>
-          📷 ANALOG ARCHIVE • 12
+        <Text style={{ color: '#CBD5E1', fontSize: 9.5, fontWeight: '700' }}>
+          {template.songTotalTime || '3:26'}
         </Text>
-      )}
-      {template.frameStyle === 'capturing_moments_oval' && (
-        <Text style={{ color: '#FAF5EE', fontSize: 10, fontWeight: '900', letterSpacing: 2, marginTop: 8 }}>
-          |||| ||| || |||| |||
+      </View>
+
+      <View
+        style={{
+          flexDirection: 'row',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          marginTop: 10,
+        }}
+      >
+        <Text style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '800' }}>⇄</Text>
+        <Text style={{ color: '#FFFFFF', fontSize: 13, fontWeight: '800' }}>⏮</Text>
+        <View
+          style={{
+            width: 32,
+            height: 32,
+            borderRadius: 16,
+            backgroundColor: '#FFFFFF',
+            justifyContent: 'center',
+            alignItems: 'center',
+          }}
+        >
+          <Text style={{ color: opts.bg, fontSize: 11, fontWeight: '900' }}>❚❚</Text>
+        </View>
+        <Text style={{ color: '#FFFFFF', fontSize: 13, fontWeight: '800' }}>⏭</Text>
+        <Text style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '800' }}>🔁</Text>
+      </View>
+    </View>
+  );
+
+  // Frame Theater Ticket XXL - LANY (Biru Tua + Panel Lagu)
+  if (styleId === 'song_lany_xxl_navy') {
+    return (
+      <View style={{ backgroundColor: '#0B1D3A', padding: 12 }}>
+        <View style={{ backgroundColor: '#122B54', borderRadius: 14, padding: 6 }}>
+          <View
+            style={{
+              borderWidth: 1.8,
+              borderColor: '#93C5FD',
+              borderRadius: 10,
+              paddingHorizontal: 14,
+              paddingTop: 14,
+              paddingBottom: 12,
+              alignItems: 'center',
+            }}
+          >
+            {renderPhotoGrid()}
+            <View
+              style={{
+                width: '100%',
+                borderTopWidth: 1.5,
+                borderStyle: 'dashed',
+                borderColor: '#93C5FD',
+                marginTop: 12,
+              }}
+            />
+            {renderSongPlayerWidget({
+              bg: '#0B1D3A',
+              border: '#93C5FD',
+              badgeBg: '#22C55E',
+              checkColor: '#0B1D3A',
+              progressPct: '42%',
+            })}
+          </View>
+        </View>
+      </View>
+    );
+  }
+
+  // Frame Theater Ticket About You - The 1975 (Hitam & Putih + Panel Lagu)
+  if (styleId === 'song_about_you_bw') {
+    return (
+      <View style={{ backgroundColor: '#121214', padding: 12 }}>
+        <View style={{ backgroundColor: '#F5F5F5', borderRadius: 14, padding: 6 }}>
+          <View
+            style={{
+              borderWidth: 1.8,
+              borderColor: '#18181B',
+              borderRadius: 10,
+              paddingHorizontal: 14,
+              paddingTop: 14,
+              paddingBottom: 12,
+              alignItems: 'center',
+            }}
+          >
+            {renderPhotoGrid()}
+            <View
+              style={{
+                width: '100%',
+                borderTopWidth: 1.5,
+                borderStyle: 'dashed',
+                borderColor: '#18181B',
+                marginTop: 12,
+              }}
+            />
+            {renderSongPlayerWidget({
+              bg: '#121214',
+              border: '#18181B',
+              badgeBg: '#FFFFFF',
+              checkColor: '#121214',
+              progressPct: '56%',
+            })}
+          </View>
+        </View>
+      </View>
+    );
+  }
+
+  if (styleId === 'film_90s_iso400') {
+    const holeCount = rows * 5 + 2;
+    return (
+      <View style={{ backgroundColor: '#E5E3DC', paddingHorizontal: 18, paddingVertical: 16, alignItems: 'center' }}>
+        <Text
+          style={{
+            color: '#141414',
+            fontSize: 10.5,
+            fontWeight: '900',
+            fontStyle: 'italic',
+            fontFamily: Platform.OS === 'ios' ? 'Courier' : 'monospace',
+            marginBottom: 8,
+          }}
+        >
+          PHOTO TEMPLATE • 90s • ISO 400
         </Text>
-      )}
-      {template.frameStyle === 'theater_ticket_maroon' && (
-        <View style={{ marginTop: 8, alignItems: 'center' }}>
-          <Text style={{ color: '#F7E7B4', fontSize: 12, fontWeight: '900' }}>THEATER TICKET</Text>
-          <Text style={{ color: '#F7E7B4', fontSize: 8 }}>Seat no. 12 Row 3</Text>
+
+        <View
+          style={{
+            backgroundColor: '#141414',
+            flexDirection: 'row',
+            paddingVertical: 12,
+            paddingHorizontal: 7,
+            alignItems: 'center',
+            gap: 8,
+          }}
+        >
+          <View style={{ justifyContent: 'space-between', alignSelf: 'stretch', paddingVertical: 2 }}>
+            {Array.from({ length: holeCount }).map((_, i) => (
+              <View key={i} style={{ width: 9, height: 6, borderRadius: 2, backgroundColor: '#E5E3DC' }} />
+            ))}
+          </View>
+
+          {renderPhotoGrid()}
+
+          <View style={{ justifyContent: 'space-between', alignSelf: 'stretch', paddingVertical: 2 }}>
+            {Array.from({ length: holeCount }).map((_, i) => (
+              <View key={i} style={{ width: 9, height: 6, borderRadius: 2, backgroundColor: '#E5E3DC' }} />
+            ))}
+          </View>
         </View>
-      )}
-      {template.frameStyle === 'photolookup_retro' && (
-        <View style={{ marginTop: 8, alignItems: 'center' }}>
-          <Text style={{ color: '#991B1B', fontSize: 12, fontWeight: '900' }}>PHOTOLOOKUP 2026</Text>
-          <Text style={{ color: '#13313D', fontSize: 8 }}>★ ★ ★ ★ ★ ★ ★</Text>
+
+        <View
+          style={{
+            marginTop: 10,
+            borderTopWidth: 1,
+            borderBottomWidth: 1,
+            borderStyle: 'dashed',
+            borderColor: '#141414',
+            paddingVertical: 4,
+            paddingHorizontal: 10,
+          }}
+        >
+          <Text
+            style={{
+              color: '#141414',
+              fontSize: 7.5,
+              fontWeight: '800',
+              fontFamily: Platform.OS === 'ios' ? 'Courier' : 'monospace',
+            }}
+          >
+            DEVELOP • CONTACT SHEET • LOAD YOUR PHOTOS HERE
+          </Text>
         </View>
-      )}
-      {template.frameStyle === 'movie_theatre_stamp' && (
-        <Text style={{ color: '#881337', fontSize: 8, fontWeight: '900', marginTop: 8 }}>
-          TICKET MOVIE • LESUNPIPI.STUDIO
+      </View>
+    );
+  }
+
+  if (styleId === 'vintage_cassette_cam') {
+    return (
+      <View
+        style={{
+          backgroundColor: '#CBB494',
+          paddingTop: 28,
+          paddingBottom: 42,
+          paddingLeft: 32,
+          paddingRight: 14,
+          position: 'relative',
+        }}
+      >
+        <View
+          style={{
+            position: 'absolute',
+            top: 10,
+            left: 10,
+            zIndex: 10,
+            backgroundColor: '#1E1E1E',
+            borderWidth: 1.5,
+            borderColor: '#F5EFE6',
+            borderRadius: 5,
+            paddingHorizontal: 8,
+            paddingVertical: 4,
+            transform: [{ rotate: '-14deg' }],
+          }}
+        >
+          <View style={{ backgroundColor: '#EDE6D6', paddingHorizontal: 6, paddingVertical: 2 }}>
+            <Text style={{ color: '#181818', fontSize: 8, fontWeight: '900' }}>2 PLAYLIST</Text>
+          </View>
+          <Text style={{ color: '#EDE6D6', fontSize: 6.5, fontWeight: '700', marginTop: 2 }}>
+            BLACKWOOD ORIGINAL
+          </Text>
+        </View>
+
+        <View style={{ backgroundColor: '#231710', paddingHorizontal: 10, paddingTop: 8, paddingBottom: 14 }}>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 4 }}>
+            <Text style={{ color: '#D9B382', fontSize: 9, fontWeight: '800' }}>11A ►</Text>
+            <Text style={{ color: '#D9B382', fontSize: 9, fontWeight: '800' }}>12</Text>
+          </View>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 8 }}>
+            {Array.from({ length: 8 }).map((_, i) => (
+              <View key={i} style={{ width: 7, height: 6, backgroundColor: '#F5EFE6' }} />
+            ))}
+          </View>
+
+          {renderPhotoGrid()}
+
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 8 }}>
+            {Array.from({ length: 8 }).map((_, i) => (
+              <View key={i} style={{ width: 7, height: 6, backgroundColor: '#F5EFE6' }} />
+            ))}
+          </View>
+        </View>
+
+        <View
+          style={{
+            position: 'absolute',
+            bottom: 10,
+            left: 14,
+            backgroundColor: '#FFFFFF',
+            padding: 3,
+            borderRadius: 8,
+          }}
+        >
+          <View
+            style={{
+              width: 78,
+              height: 36,
+              backgroundColor: '#18181B',
+              borderRadius: 6,
+              justifyContent: 'center',
+              alignItems: 'center',
+            }}
+          >
+            <View
+              style={{
+                width: 24,
+                height: 24,
+                borderRadius: 12,
+                backgroundColor: '#E4E4E7',
+                justifyContent: 'center',
+                alignItems: 'center',
+              }}
+            >
+              <View style={{ width: 16, height: 16, borderRadius: 8, backgroundColor: '#09090B' }} />
+            </View>
+          </View>
+        </View>
+      </View>
+    );
+  }
+
+  if (styleId === 'capturing_moments_oval') {
+    const barPattern = [3, 1, 4, 1, 2, 3, 1, 4, 2, 1, 4, 1, 3, 2, 1, 4, 2, 1, 2, 4, 1, 3, 2, 1, 4];
+    return (
+      <View style={{ backgroundColor: '#6E0A16', paddingHorizontal: 18, paddingVertical: 18, alignItems: 'center' }}>
+        <Text
+          style={{
+            color: '#FFFFFF',
+            fontSize: 18,
+            fontWeight: '800',
+            fontStyle: 'italic',
+            fontFamily: Platform.OS === 'ios' ? 'Georgia' : 'serif',
+            lineHeight: 21,
+          }}
+        >
+          Capturing
         </Text>
-      )}
-      {template.frameStyle === 'denim_1989' && (
-        <View style={{ marginTop: 8, alignItems: 'center' }}>
-          <Text style={{ color: '#FFFFFF', fontSize: 18, fontWeight: '900' }}>1989</Text>
-          <Text style={{ color: '#DBEAFE', fontSize: 8.5, fontWeight: '800' }}>TAYLOR'S VERSION</Text>
-        </View>
-      )}
-      {template.frameStyle === 'underground_ug' && (
-        <View style={{ marginTop: 8, alignItems: 'center' }}>
-          <Text style={{ color: '#FFFFFF', fontSize: 10, fontWeight: '900' }}>UNDERGROUND LEVEL (UG)</Text>
-          <Text style={{ color: '#FFFFFF', fontSize: 7.5 }}>HDTV • 8.5 • PHOTOSTRIP</Text>
-        </View>
-      )}
-      {template.frameStyle === 'airmail_postcard' && (
-        <View style={{ marginTop: 8, alignItems: 'center' }}>
-          <Text style={{ color: '#1E3A8A', fontSize: 11, fontWeight: '900' }}>KATE & JACKSON</Text>
-          <Text style={{ color: '#991B1B', fontSize: 8, fontStyle: 'italic' }}>got hitched! 1.10.14</Text>
-        </View>
-      )}
-      {(template.frameStyle === 'ticket_anywhere_tape' || template.frameStyle === 'about_you_mono') && (
-        <Text style={{ color: isDarkText ? '#1C1917' : '#FFFFFF', fontSize: 8, fontWeight: '700', marginTop: 8 }}>
-          VELVET PHOTOBOOTH
+        <Text
+          style={{
+            color: '#FFFFFF',
+            fontSize: 21,
+            fontWeight: '900',
+            fontStyle: 'italic',
+            fontFamily: Platform.OS === 'ios' ? 'Georgia' : 'serif',
+            marginBottom: 12,
+          }}
+        >
+          Moments
         </Text>
-      )}
+
+        <View
+          style={{
+            backgroundColor: '#FAF5EE',
+            borderRadius: 14,
+            paddingHorizontal: 14,
+            paddingTop: 16,
+            paddingBottom: 14,
+            alignItems: 'center',
+          }}
+        >
+          {renderPhotoGrid()}
+
+          <View
+            style={{
+              width: '100%',
+              borderTopWidth: 1.5,
+              borderStyle: 'dashed',
+              borderColor: '#6E0A16',
+              marginTop: 14,
+              marginBottom: 10,
+            }}
+          />
+
+          <View style={{ flexDirection: 'row', alignItems: 'center', height: 28, gap: 1.5 }}>
+            {barPattern.map((w, idx) => (
+              <View
+                key={idx}
+                style={{
+                  width: w,
+                  height: 28,
+                  backgroundColor: idx % 2 === 0 ? '#111111' : 'transparent',
+                }}
+              />
+            ))}
+          </View>
+        </View>
+      </View>
+    );
+  }
+
+  if (styleId === 'theater_ticket_maroon') {
+    return (
+      <View style={{ backgroundColor: '#690B1A', padding: 12 }}>
+        <View style={{ backgroundColor: '#F7E7B4', borderRadius: 14, padding: 6 }}>
+          <View
+            style={{
+              borderWidth: 1.8,
+              borderColor: '#690B1A',
+              borderRadius: 10,
+              paddingHorizontal: 14,
+              paddingTop: 14,
+              paddingBottom: 12,
+              alignItems: 'center',
+            }}
+          >
+            {renderPhotoGrid()}
+
+            <View
+              style={{
+                width: '100%',
+                borderTopWidth: 1.5,
+                borderStyle: 'dashed',
+                borderColor: '#690B1A',
+                marginTop: 12,
+                paddingTop: 8,
+                alignItems: 'center',
+              }}
+            >
+              <Text
+                style={{
+                  color: '#690B1A',
+                  fontSize: 18,
+                  fontWeight: '900',
+                  fontFamily: Platform.OS === 'ios' ? 'Georgia' : 'serif',
+                }}
+              >
+                THEATER
+              </Text>
+              <Text
+                style={{
+                  color: '#690B1A',
+                  fontSize: 12,
+                  fontWeight: '800',
+                  fontFamily: Platform.OS === 'ios' ? 'Georgia' : 'serif',
+                }}
+              >
+                TICKET
+              </Text>
+              <Text style={{ color: '#690B1A', fontSize: 9.5, fontStyle: 'italic', marginTop: 2 }}>
+                Seat no. 12 Row 3
+              </Text>
+            </View>
+          </View>
+        </View>
+      </View>
+    );
+  }
+
+  if (styleId === 'photolookup_retro') {
+    return (
+      <View style={{ backgroundColor: '#F3D299', borderWidth: 8, borderColor: '#13313D', padding: 4 }}>
+        <View
+          style={{
+            borderWidth: 1.5,
+            borderColor: '#991B1B',
+            paddingHorizontal: 14,
+            paddingTop: 14,
+            paddingBottom: 12,
+            alignItems: 'center',
+          }}
+        >
+          {renderPhotoGrid()}
+
+          <View
+            style={{
+              width: '100%',
+              borderTopWidth: 2,
+              borderStyle: 'dashed',
+              borderColor: '#13313D',
+              marginTop: 12,
+              paddingTop: 8,
+              alignItems: 'center',
+            }}
+          >
+            <Text style={{ color: '#991B1B', fontSize: 16, fontWeight: '900', letterSpacing: 1 }}>
+              PHOTOLOOKUP 2026
+            </Text>
+            <Text style={{ color: '#13313D', fontSize: 10, fontWeight: '800', marginTop: 2 }}>
+              ★ ★ ★ ★ ★ ★ ★ ★ ★
+            </Text>
+          </View>
+        </View>
+      </View>
+    );
+  }
+
+  if (styleId === 'movie_theatre_stamp') {
+    return (
+      <View
+        style={{
+          backgroundColor: '#F4EFE6',
+          borderLeftWidth: 4,
+          borderRightWidth: 4,
+          borderStyle: 'dashed',
+          borderColor: '#292020',
+          paddingHorizontal: 16,
+          paddingVertical: 14,
+          alignItems: 'center',
+        }}
+      >
+        <View
+          style={{
+            width: '100%',
+            borderWidth: 1.5,
+            borderColor: '#3B2F2F',
+            paddingVertical: 8,
+            paddingHorizontal: 10,
+            alignItems: 'center',
+            marginBottom: 12,
+          }}
+        >
+          <Text
+            style={{
+              color: '#292020',
+              fontSize: 16,
+              fontWeight: '900',
+              fontStyle: 'italic',
+              fontFamily: Platform.OS === 'ios' ? 'Georgia' : 'serif',
+            }}
+          >
+            Movie Theatre
+          </Text>
+          <View style={{ width: '100%', height: 1, backgroundColor: '#3B2F2F', marginVertical: 4 }} />
+          <Text style={{ color: '#292020', fontSize: 9.5, fontWeight: '900' }}>
+            15¢  |  ADMIT ONE  |  ONE DAY
+          </Text>
+        </View>
+
+        {renderPhotoGrid()}
+
+        <View
+          style={{
+            width: '100%',
+            flexDirection: 'row',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            marginTop: 12,
+          }}
+        >
+          <View style={{ backgroundColor: '#881337', paddingHorizontal: 8, paddingVertical: 5 }}>
+            <Text style={{ color: '#FFFFFF', fontSize: 8, fontWeight: '900' }}>TICKET MOVIE</Text>
+          </View>
+          <View style={{ alignItems: 'flex-end' }}>
+            <Text style={{ color: '#292020', fontSize: 7.5, fontWeight: '800' }}>VW.COFFEE</Text>
+            <Text style={{ color: '#292020', fontSize: 7.5, fontWeight: '800' }}>LESUNPIPI.STUDIO</Text>
+          </View>
+        </View>
+      </View>
+    );
+  }
+
+  if (styleId === 'denim_1989') {
+    return (
+      <View style={{ backgroundColor: '#2B4870', paddingHorizontal: 18, paddingTop: 18, paddingBottom: 16, alignItems: 'center' }}>
+        <View style={{ width: '100%', flexDirection: 'row', justifyContent: 'space-between', marginBottom: 6 }}>
+          <Text style={{ color: '#93C5FD', fontSize: 16 }}>★</Text>
+          <Text style={{ color: '#93C5FD', fontSize: 16 }}>★</Text>
+        </View>
+
+        {renderPhotoGrid()}
+
+        <Text style={{ color: '#FFFFFF', fontSize: 32, fontWeight: '900', letterSpacing: 2, marginTop: 10 }}>
+          1989
+        </Text>
+        <Text style={{ color: '#DBEAFE', fontSize: 12, fontWeight: '900', letterSpacing: 1.5 }}>
+          TAYLOR'S VERSION
+        </Text>
+      </View>
+    );
+  }
+
+  if (styleId === 'underground_ug') {
+    return (
+      <View style={{ backgroundColor: '#0A0A0A', paddingHorizontal: 18, paddingTop: 18, paddingBottom: 16 }}>
+        {renderPhotoGrid()}
+
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 12 }}>
+          <Text style={{ color: '#FFFFFF', fontSize: 11, fontWeight: '800' }}>HDTV</Text>
+          <Text style={{ color: '#FFFFFF', fontSize: 11, fontWeight: '800' }}>8.5</Text>
+        </View>
+        <Text style={{ color: '#FFFFFF', fontSize: 15, fontWeight: '900', marginTop: 4 }}>UNDERGROUND</Text>
+        <Text style={{ color: '#FFFFFF', fontSize: 15, fontWeight: '900' }}>LEVEL (UG) ▲</Text>
+        <View style={{ backgroundColor: '#FFFFFF', alignSelf: 'center', paddingHorizontal: 12, paddingVertical: 3, marginTop: 8 }}>
+          <Text style={{ color: '#0A0A0A', fontSize: 8.5, fontWeight: '900' }}>PHOTOSTRIP</Text>
+        </View>
+      </View>
+    );
+  }
+
+  if (styleId === 'ourbox_film') {
+    return (
+      <View style={{ backgroundColor: '#09090B', paddingHorizontal: 18, paddingTop: 14, paddingBottom: 18 }}>
+        <Text style={{ color: '#FFFFFF', fontSize: 18, fontWeight: '900', marginBottom: 8 }}>ourbox</Text>
+        {renderPhotoGrid()}
+      </View>
+    );
+  }
+
+  if (styleId === 'airmail_postcard') {
+    return (
+      <View
+        style={{
+          backgroundColor: '#DFC7A7',
+          borderLeftWidth: 7,
+          borderRightWidth: 7,
+          borderColor: '#1E3A8A',
+          paddingHorizontal: 16,
+          paddingTop: 16,
+          paddingBottom: 16,
+          alignItems: 'center',
+        }}
+      >
+        {renderPhotoGrid()}
+
+        <Text style={{ color: '#1E3A8A', fontSize: 17, fontWeight: '900', marginTop: 12 }}>KATE & JACKSON</Text>
+        <Text style={{ color: '#991B1B', fontSize: 12, fontWeight: '800', fontStyle: 'italic' }}>got hitched!</Text>
+        <Text style={{ color: '#1E3A8A', fontSize: 12, fontWeight: '900', marginTop: 2 }}>1.10.14</Text>
+      </View>
+    );
+  }
+
+  if (styleId === 'ticket_anywhere_tape') {
+    return (
+      <View style={{ backgroundColor: '#F7F6F2', paddingHorizontal: 18, paddingTop: 22, paddingBottom: 18, alignItems: 'center' }}>
+        <View style={{ position: 'absolute', top: 4, width: 72, height: 15, backgroundColor: 'rgba(226, 217, 198, 0.92)' }} />
+        {renderPhotoGrid()}
+      </View>
+    );
+  }
+
+  return (
+    <View style={{ backgroundColor: '#FAFAFA', paddingHorizontal: 18, paddingVertical: 18, alignItems: 'center' }}>
+      {renderPhotoGrid()}
     </View>
   );
 }
@@ -453,10 +990,10 @@ const LAYOUT_OPTIONS: { id: LayoutMode; title: string; sub: string; count: numbe
 ];
 
 export default function App() {
-  // WAJIB LOGIN / REGISTER TERLEBIH DAHULU SEBELUM MASUK KE BERANDA
   const [screen, setScreen] = useState<'auth' | 'studio' | 'admin'>('auth');
   const [authMode, setAuthMode] = useState<'login' | 'register'>('login');
   const [currentUser, setCurrentUser] = useState<BoothUser | null>(null);
+  const [sessionReady, setSessionReady] = useState<boolean>(false);
 
   const [nameInput, setNameInput] = useState('');
   const [emailInput, setEmailInput] = useState('');
@@ -464,15 +1001,118 @@ export default function App() {
   const [authLoading, setAuthLoading] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
 
+  const appSplashScale = useRef(new Animated.Value(0.92)).current;
+  const appSplashOpacity = useRef(new Animated.Value(0)).current;
   const authFadeAnim = useRef(new Animated.Value(0)).current;
   const authSlideAnim = useRef(new Animated.Value(28)).current;
+
   const shutterRingScale = useRef(new Animated.Value(1)).current;
   const shutterRingOpacity = useRef(new Animated.Value(0.65)).current;
   const shutterBtnPressScale = useRef(new Animated.Value(1)).current;
   const shutterIconRotate = useRef(new Animated.Value(0)).current;
   const shutterFlashAnim = useRef(new Animated.Value(0)).current;
 
-  const nativeStripRef = useRef<View | null>(null);
+  const [studioTab, setStudioTab] = useState<'home' | 'gallery' | 'menu' | 'profile'>('home');
+  const [barWidth, setBarWidth] = useState<number>(320);
+  const barWidthRef = useRef<number>(320);
+  const tabAnimX = useRef(new Animated.Value(0)).current;
+  const tabScale = useRef(new Animated.Value(1)).current;
+  const currentTabIdxRef = useRef<number>(0);
+
+  const itemWidth = Math.max(60, (barWidth - 16) / 4);
+
+  const [myPrints, setMyPrints] = useState<BoothPrint[]>([]);
+  const [loadingMyPrints, setLoadingMyPrints] = useState(false);
+
+  const [permission, requestPermission] = useCameraPermissions();
+  const cameraRef = useRef<CameraView | null>(null);
+  const nativeStripViewRef = useRef<View | null>(null);
+
+  const [facing, setFacing] = useState<'front' | 'back'>('front');
+  const [isMirrored, setIsMirrored] = useState<boolean>(true);
+  const mirrorRef = useRef<boolean>(true);
+
+  const [selectedFilter, setSelectedFilter] = useState<FilterPreset>(CAMERA_FILTERS[0]);
+  const filterRef = useRef<FilterPreset>(CAMERA_FILTERS[0]);
+
+  const [countdown, setCountdown] = useState<number | null>(null);
+  const [capturing, setCapturing] = useState<boolean>(false);
+
+  const [layoutMode, setLayoutMode] = useState<LayoutMode>('3_foto');
+  const [selectedTemplate, setSelectedTemplate] = useState<StripTemplate>(STRIP_TEMPLATES[0]);
+  const [slots, setSlots] = useState<PhotoSlot[]>(
+    Array.from({ length: 8 }, () => ({ uri: null, cropX: 0, cropY: 0, zoom: 1 }))
+  );
+  const [activeSlotIdx, setActiveSlotIdx] = useState<number>(0);
+  const activeSlotRef = useRef<number>(0);
+
+  const [livePreviewDataUrl, setLivePreviewDataUrl] = useState<string | null>(null);
+
+  const [cropModalIndex, setCropModalIndex] = useState<number | null>(null);
+  const cropModalIndexRef = useRef<number | null>(null);
+  const dragStartRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
+  const isPointerDownRef = useRef<boolean>(false);
+  const pointerOriginRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
+
+  const [finalStripUrl, setFinalStripUrl] = useState<string | null>(null);
+  const [qrCodeDataUrl, setQrCodeDataUrl] = useState<string | null>(null);
+  const [printing, setPrinting] = useState<boolean>(false);
+  const [resultModalVisible, setResultModalVisible] = useState<boolean>(false);
+
+  const [adminTab, setAdminTab] = useState<'gallery' | 'users'>('gallery');
+  const [adminPrints, setAdminPrints] = useState<BoothPrint[]>([]);
+  const [adminUsers, setAdminUsers] = useState<BoothUser[]>([]);
+  const [adminLoading, setAdminLoading] = useState<boolean>(false);
+
+  const isSingleCol = layoutMode === '2_foto' || layoutMode === '3_foto' || layoutMode === '4_foto';
+  const rowsCount =
+    layoutMode === '2_foto'
+      ? 2
+      : layoutMode === '3_foto' || layoutMode === '6_foto'
+      ? 3
+      : 4;
+  const totalSlotsNeeded = isSingleCol ? rowsCount : rowsCount * 2;
+  const filledCount = slots.slice(0, totalSlotsNeeded).filter((s) => s.uri !== null).length;
+
+  useEffect(() => {
+    Animated.parallel([
+      Animated.timing(appSplashOpacity, {
+        toValue: 1,
+        duration: 520,
+        useNativeDriver: false,
+      }),
+      Animated.spring(appSplashScale, {
+        toValue: 1,
+        friction: 6.5,
+        tension: 95,
+        useNativeDriver: false,
+      }),
+    ]).start();
+  }, []);
+
+  useEffect(() => {
+    (async () => {
+      try {
+        const savedJson = await AsyncStorage.getItem(USER_SESSION_KEY);
+        if (savedJson) {
+          const parsedUser = JSON.parse(savedJson) as BoothUser;
+          if (parsedUser?.id) {
+            setCurrentUser(parsedUser);
+            if (parsedUser.role === 'admin') {
+              setScreen('admin');
+            } else {
+              setScreen('studio');
+              loadUserPrints(parsedUser.id);
+            }
+          }
+        }
+      } catch {
+        setScreen('auth');
+      } finally {
+        setSessionReady(true);
+      }
+    })();
+  }, []);
 
   useEffect(() => {
     if (screen === 'auth') {
@@ -526,15 +1166,6 @@ export default function App() {
     sonarLoop.start();
     return () => sonarLoop.stop();
   }, []);
-
-  const [studioTab, setStudioTab] = useState<'home' | 'gallery' | 'menu' | 'profile'>('home');
-  const [barWidth, setBarWidth] = useState<number>(320);
-  const barWidthRef = useRef<number>(320);
-  const tabAnimX = useRef(new Animated.Value(0)).current;
-  const tabScale = useRef(new Animated.Value(1)).current;
-  const currentTabIdxRef = useRef<number>(0);
-
-  const itemWidth = Math.max(60, (barWidth - 16) / 4);
 
   useEffect(() => {
     barWidthRef.current = barWidth;
@@ -603,57 +1234,6 @@ export default function App() {
       },
     })
   ).current;
-
-  const [myPrints, setMyPrints] = useState<BoothPrint[]>([]);
-  const [loadingMyPrints, setLoadingMyPrints] = useState(false);
-
-  const [permission, requestPermission] = useCameraPermissions();
-  const cameraRef = useRef<CameraView | null>(null);
-  const [facing, setFacing] = useState<'front' | 'back'>('front');
-  const [isMirrored, setIsMirrored] = useState<boolean>(false);
-  const mirrorRef = useRef<boolean>(false);
-
-  const [selectedFilter, setSelectedFilter] = useState<FilterPreset>(CAMERA_FILTERS[0]);
-  const filterRef = useRef<FilterPreset>(CAMERA_FILTERS[0]);
-
-  const [countdown, setCountdown] = useState<number | null>(null);
-  const [capturing, setCapturing] = useState<boolean>(false);
-
-  const [layoutMode, setLayoutMode] = useState<LayoutMode>('3_foto');
-  const [selectedTemplate, setSelectedTemplate] = useState<StripTemplate>(STRIP_TEMPLATES[0]);
-  const [slots, setSlots] = useState<PhotoSlot[]>(
-    Array.from({ length: 8 }, () => ({ uri: null, cropX: 0, cropY: 0, zoom: 1, filterId: 'normal' }))
-  );
-  const [activeSlotIdx, setActiveSlotIdx] = useState<number>(0);
-  const activeSlotRef = useRef<number>(0);
-
-  const [livePreviewDataUrl, setLivePreviewDataUrl] = useState<string | null>(null);
-
-  const [cropModalIndex, setCropModalIndex] = useState<number | null>(null);
-  const cropModalIndexRef = useRef<number | null>(null);
-  const dragStartRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
-  const isPointerDownRef = useRef<boolean>(false);
-  const pointerOriginRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
-
-  const [finalStripUrl, setFinalStripUrl] = useState<string | null>(null);
-  const [qrCodeDataUrl, setQrCodeDataUrl] = useState<string | null>(null);
-  const [printing, setPrinting] = useState<boolean>(false);
-  const [resultModalVisible, setResultModalVisible] = useState<boolean>(false);
-
-  const [adminTab, setAdminTab] = useState<'gallery' | 'users'>('gallery');
-  const [adminPrints, setAdminPrints] = useState<BoothPrint[]>([]);
-  const [adminUsers, setAdminUsers] = useState<BoothUser[]>([]);
-  const [adminLoading, setAdminLoading] = useState<boolean>(false);
-
-  const isSingleCol = layoutMode === '2_foto' || layoutMode === '3_foto' || layoutMode === '4_foto';
-  const rowsCount =
-    layoutMode === '2_foto'
-      ? 2
-      : layoutMode === '3_foto' || layoutMode === '6_foto'
-      ? 3
-      : 4;
-  const totalSlotsNeeded = isSingleCol ? rowsCount : rowsCount * 2;
-  const filledCount = slots.slice(0, totalSlotsNeeded).filter((s) => s.uri !== null).length;
 
   useEffect(() => {
     mirrorRef.current = isMirrored;
@@ -758,6 +1338,7 @@ export default function App() {
         if (error) throw error;
 
         const newUser = created as BoothUser;
+        await AsyncStorage.setItem(USER_SESSION_KEY, JSON.stringify(newUser));
         setCurrentUser(newUser);
         setMyPrints([]);
         switchStudioTabSmooth('home');
@@ -783,6 +1364,7 @@ export default function App() {
         }
 
         const typedUser = foundUser as BoothUser;
+        await AsyncStorage.setItem(USER_SESSION_KEY, JSON.stringify(typedUser));
         setCurrentUser(typedUser);
         if (typedUser.role === 'admin') {
           setScreen('admin');
@@ -798,6 +1380,14 @@ export default function App() {
     } finally {
       setAuthLoading(false);
     }
+  };
+
+  const handleLogout = async () => {
+    await AsyncStorage.removeItem(USER_SESSION_KEY);
+    setCurrentUser(null);
+    setMyPrints([]);
+    switchStudioTabSmooth('home');
+    setScreen('auth');
   };
 
   const loadUserPrints = async (userId: string) => {
@@ -899,7 +1489,6 @@ export default function App() {
             cropX: 0,
             cropY: 0,
             zoom: 1,
-            filterId: currentFilter.id,
           };
 
           const nextEmpty = updated.findIndex(
@@ -936,20 +1525,14 @@ export default function App() {
       );
       setSlots((prev) => {
         const updated = [...prev];
-        updated[activeSlotIdx] = {
-          uri: processedUri,
-          cropX: 0,
-          cropY: 0,
-          zoom: 1,
-          filterId: selectedFilter.id,
-        };
+        updated[activeSlotIdx] = { uri: processedUri, cropX: 0, cropY: 0, zoom: 1 };
         return updated;
       });
     }
   };
 
   const resetAllPhotos = () => {
-    setSlots(Array.from({ length: 8 }, () => ({ uri: null, cropX: 0, cropY: 0, zoom: 1, filterId: 'normal' })));
+    setSlots(Array.from({ length: 8 }, () => ({ uri: null, cropX: 0, cropY: 0, zoom: 1 })));
     setActiveSlotIdx(0);
     setFinalStripUrl(null);
     setQrCodeDataUrl(null);
@@ -966,31 +1549,41 @@ export default function App() {
 
     setPrinting(true);
     try {
-      let dataUrl = '';
+      let stripOutputUri = '';
+
       if (Platform.OS === 'web') {
-        dataUrl = await renderFinalStripCanvas(slots, layoutMode, selectedTemplate, 1);
-      } else if (nativeStripRef.current) {
-        dataUrl = await captureRef(nativeStripRef, {
+        stripOutputUri = await renderFinalStripCanvas(
+          slots,
+          layoutMode,
+          selectedTemplate,
+          1
+        );
+        if (!stripOutputUri) {
+          throw new Error('Canvas pratinjau tidak tersedia.');
+        }
+      } else {
+        await new Promise((resolve) => setTimeout(resolve, 120));
+        if (!nativeStripViewRef.current) {
+          throw new Error('Komponen strip belum siap.');
+        }
+        stripOutputUri = await captureRef(nativeStripViewRef.current, {
           format: 'png',
-          quality: 1,
+          quality: 0.96,
           result: 'tmpfile',
         });
       }
 
-      setFinalStripUrl(dataUrl);
+      setFinalStripUrl(stripOutputUri);
 
-      const fileName = `strip_${currentUser?.id || 'user'}_${Date.now()}.png`;
-      const response = await fetch(dataUrl);
+      const fileName = `strip_${currentUser?.id || 'guest'}_${Date.now()}.png`;
+      const response = await fetch(stripOutputUri);
       const blob = await response.blob();
 
       const { error: uploadError } = await supabase.storage
         .from('strips')
         .upload(fileName, blob, { contentType: 'image/png', upsert: true });
 
-      let targetQrLink =
-        typeof window !== 'undefined'
-          ? window.location.href
-          : 'https://velvet-photobooth-ecru.vercel.app';
+      let targetQrLink = 'https://velvet-photobooth-ecru.vercel.app';
       if (!uploadError) {
         const { data: urlData } = supabase.storage.from('strips').getPublicUrl(fileName);
         if (urlData?.publicUrl) {
@@ -1024,7 +1617,7 @@ export default function App() {
 
       setResultModalVisible(true);
     } catch (err: any) {
-      Alert.alert('Gagal Mencetak', err.message || 'Terjadi kendala saat memproses strip.');
+      Alert.alert('Gagal Mencetak', err?.message || 'Terjadi kendala saat memproses strip.');
     } finally {
       setPrinting(false);
     }
@@ -1046,7 +1639,7 @@ export default function App() {
         await MediaLibrary.saveToLibraryAsync(target);
         Alert.alert('Tersimpan', 'Photostrip masuk ke Galeri HP!');
       } else {
-        Alert.alert('Izin Ditolak', 'Izinkan akses galeri pada pengaturan HP untuk menyimpan foto.');
+        Alert.alert('Izin Ditolak', 'Berikan izin penyimpanan untuk menyimpan foto ke galeri.');
       }
     }
   };
@@ -1090,107 +1683,125 @@ export default function App() {
     outputRange: ['0deg', '360deg'],
   });
 
-  // ================= TAMPILAN WAJIB LOGIN / REGISTER (TANPA TOMBOL BERANDA) =================
+  if (!sessionReady) {
+    return (
+      <SafeAreaView style={styles.maroonBg}>
+        <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
+          <VelvetBrandLogo size="md" />
+          <ActivityIndicator size="large" color="#E5C185" style={{ marginTop: 18 }} />
+        </View>
+      </SafeAreaView>
+    );
+  }
+
   if (screen === 'auth' || !currentUser) {
     return (
       <SafeAreaView style={styles.maroonBg}>
         <ScrollView contentContainerStyle={styles.authCenter}>
           <Animated.View
-            style={[
-              styles.glassCard,
-              liquidGlassPanel,
-              {
-                opacity: authFadeAnim,
-                transform: [{ translateY: authSlideAnim }],
-              },
-            ]}
+            style={{
+              opacity: appSplashOpacity,
+              transform: [{ scale: appSplashScale }],
+            }}
           >
-            <View style={{ marginBottom: 18 }}>
-              <VelvetBrandLogo size="md" />
-            </View>
-
-            <Text style={styles.heroHeading}>
-              {authMode === 'login' ? 'Masuk ke Akun' : 'Buat Akun Baru'}
-            </Text>
-            <Text style={styles.heroSub}>
-              Silakan masuk atau daftar terlebih dahulu untuk membuka studio photobooth.
-            </Text>
-
-            {authMode === 'register' && (
-              <>
-                <Text style={styles.inputLabel}>Nama Lengkap</Text>
-                <TextInput
-                  style={styles.glassInput}
-                  placeholder="Nama lengkap..."
-                  placeholderTextColor="#B87A86"
-                  value={nameInput}
-                  onChangeText={(val) => {
-                    setNameInput(val);
-                    if (authError) setAuthError(null);
-                  }}
-                />
-              </>
-            )}
-
-            <Text style={styles.inputLabel}>Email</Text>
-            <TextInput
-              style={styles.glassInput}
-              placeholder="nama@email.com"
-              placeholderTextColor="#B87A86"
-              autoCapitalize="none"
-              value={emailInput}
-              onChangeText={(val) => {
-                setEmailInput(val);
-                if (authError) setAuthError(null);
-              }}
-            />
-
-            <Text style={styles.inputLabel}>Kata Sandi</Text>
-            <TextInput
-              style={styles.glassInput}
-              placeholder="Masukkan kata sandi..."
-              placeholderTextColor="#B87A86"
-              secureTextEntry
-              value={passwordInput}
-              onChangeText={(val) => {
-                setPasswordInput(val);
-                if (authError) setAuthError(null);
-              }}
-            />
-
-            {authError && (
-              <View style={styles.errorAlertBox}>
-                <Text style={styles.errorAlertText}>{authError}</Text>
+            <Animated.View
+              style={[
+                styles.glassCard,
+                liquidGlassPanel,
+                {
+                  opacity: authFadeAnim,
+                  transform: [{ translateY: authSlideAnim }],
+                },
+              ]}
+            >
+              <View style={{ marginBottom: 18 }}>
+                <VelvetBrandLogo size="md" />
               </View>
-            )}
 
-            <AnimatedScaleBtn
-              style={[styles.liquidActionBtn, liquidGlassBtn]}
-              disabled={authLoading}
-              onPress={handleAuthSubmit}
-            >
-              <Text style={styles.liquidActionBtnText}>
-                {authLoading
-                  ? 'Memproses...'
-                  : authMode === 'login'
-                  ? 'Masuk ke Beranda'
-                  : 'Daftar & Masuk Studio'}
+              <Text style={styles.heroHeading}>
+                {authMode === 'login' ? 'Masuk ke Studio' : 'Buat Akun Baru'}
               </Text>
-            </AnimatedScaleBtn>
+              <Text style={styles.heroSub}>
+                Silakan masuk terlebih dahulu untuk mengakses kamera, frame, dan galeri cetakmu.
+              </Text>
 
-            <TouchableOpacity
-              style={{ marginTop: 16 }}
-              onPress={() => {
-                setAuthError(null);
-                setAuthMode(authMode === 'login' ? 'register' : 'login');
-              }}
-            >
-              <Text style={styles.switchAuthText}>
-                {authMode === 'login'
-                  ? 'Belum punya akun? Daftar di sini'
-                  : 'Sudah punya akun? Masuk di sini'}
-              </Text>
-            </TouchableOpacity>
+              {authMode === 'register' && (
+                <>
+                  <Text style={styles.inputLabel}>Nama Lengkap</Text>
+                  <TextInput
+                    style={styles.glassInput}
+                    placeholder="Nama lengkap..."
+                    placeholderTextColor="#B87A86"
+                    value={nameInput}
+                    onChangeText={(val) => {
+                      setNameInput(val);
+                      if (authError) setAuthError(null);
+                    }}
+                  />
+                </>
+              )}
+
+              <Text style={styles.inputLabel}>Email</Text>
+              <TextInput
+                style={styles.glassInput}
+                placeholder="nama@email.com"
+                placeholderTextColor="#B87A86"
+                autoCapitalize="none"
+                value={emailInput}
+                onChangeText={(val) => {
+                  setEmailInput(val);
+                  if (authError) setAuthError(null);
+                }}
+              />
+
+              <Text style={styles.inputLabel}>Kata Sandi</Text>
+              <TextInput
+                style={styles.glassInput}
+                placeholder="Masukkan kata sandi..."
+                placeholderTextColor="#B87A86"
+                secureTextEntry
+                value={passwordInput}
+                onChangeText={(val) => {
+                  setPasswordInput(val);
+                  if (authError) setAuthError(null);
+                }}
+              />
+
+              {authError && (
+                <View style={styles.errorAlertBox}>
+                  <Text style={styles.errorAlertText}>{authError}</Text>
+                </View>
+              )}
+
+              <AnimatedScaleBtn
+                motion="pulse"
+                style={[styles.liquidActionBtn, liquidGlassBtn]}
+                disabled={authLoading}
+                onPress={handleAuthSubmit}
+              >
+                <Text style={styles.liquidActionBtnText}>
+                  {authLoading
+                    ? 'Memproses...'
+                    : authMode === 'login'
+                    ? 'Masuk Sekarang'
+                    : 'Daftar & Masuk'}
+                </Text>
+              </AnimatedScaleBtn>
+
+              <TouchableOpacity
+                style={{ marginTop: 16 }}
+                onPress={() => {
+                  setAuthError(null);
+                  setAuthMode(authMode === 'login' ? 'register' : 'login');
+                }}
+              >
+                <Text style={styles.switchAuthText}>
+                  {authMode === 'login'
+                    ? 'Belum punya akun? Daftar di sini'
+                    : 'Sudah punya akun? Masuk di sini'}
+                </Text>
+              </TouchableOpacity>
+            </Animated.View>
           </Animated.View>
 
           <Text style={styles.creditFooterText}>By : Muhammad Naufal</Text>
@@ -1199,32 +1810,29 @@ export default function App() {
     );
   }
 
-  // ================= TAMPILAN DASHBOARD SPESIAL ADMIN =================
-  if (screen === 'admin' && currentUser?.role === 'admin') {
+  if (screen === 'admin' && currentUser.role === 'admin') {
     return (
       <SafeAreaView style={styles.maroonBg}>
         <View style={[styles.topNavGlass, liquidGlassPanel]}>
-          <View>
+          <View style={{ flex: 1 }}>
             <VelvetBrandLogo size="sm" />
             <Text style={styles.navSub}>Control Center • {currentUser.name}</Text>
           </View>
           <View style={{ flexDirection: 'row', gap: 8 }}>
             <AnimatedScaleBtn
+              motion="tilt"
               style={[styles.glassPillBtn, liquidGlassBtn]}
               onPress={() => setScreen('studio')}
             >
-              <Ionicons name="camera" size={16} color="#E5C185" />
-              <Text style={styles.glassPillText}>Beranda</Text>
+              <Ionicons name="camera" size={17} color="#E5C185" />
+              <Text style={styles.glassPillText}>Studio</Text>
             </AnimatedScaleBtn>
             <AnimatedScaleBtn
+              motion="pulse"
               style={[styles.glassPillBtn, liquidGlassBtn, { borderColor: '#F87171' }]}
-              onPress={() => {
-                setCurrentUser(null);
-                setMyPrints([]);
-                setScreen('auth');
-              }}
+              onPress={handleLogout}
             >
-              <Ionicons name="log-out-outline" size={16} color="#FCA5A5" />
+              <Ionicons name="log-out-outline" size={17} color="#FCA5A5" />
             </AnimatedScaleBtn>
           </View>
         </View>
@@ -1242,12 +1850,14 @@ export default function App() {
 
         <View style={styles.adminTabRow}>
           <AnimatedScaleBtn
+            motion="bounce"
             style={[styles.adminTab, liquidGlassBtn, adminTab === 'gallery' && styles.adminTabActive]}
             onPress={() => setAdminTab('gallery')}
           >
             <Text style={styles.adminTabText}>Galeri Cetak User ({adminPrints.length})</Text>
           </AnimatedScaleBtn>
           <AnimatedScaleBtn
+            motion="bounce"
             style={[styles.adminTab, liquidGlassBtn, adminTab === 'users' && styles.adminTabActive]}
             onPress={() => setAdminTab('users')}
           >
@@ -1273,12 +1883,14 @@ export default function App() {
                   <Text style={styles.adminMeta}>Filter: {item.filter_name}</Text>
                   <View style={{ flexDirection: 'row', gap: 8, marginTop: 10 }}>
                     <AnimatedScaleBtn
+                      motion="bounce"
                       style={[styles.glassPillBtn, liquidGlassBtn]}
                       onPress={() => Linking.openURL(item.image_url)}
                     >
                       <Text style={styles.glassPillText}>Unduh HD</Text>
                     </AnimatedScaleBtn>
                     <AnimatedScaleBtn
+                      motion="pulse"
                       style={styles.dangerSmallBtn}
                       onPress={() => deleteAdminPrint(item.id)}
                     >
@@ -1302,6 +1914,7 @@ export default function App() {
                 </View>
                 {u.role !== 'admin' && (
                   <AnimatedScaleBtn
+                    motion="bounce"
                     style={[styles.glassPillBtn, liquidGlassBtn]}
                     onPress={() => toggleUserStatus(u)}
                   >
@@ -1319,676 +1932,693 @@ export default function App() {
     );
   }
 
-  // ================= TAMPILAN BERANDA UTAMA (SETELAH LOGIN) =================
   return (
     <SafeAreaView style={styles.maroonBg}>
-      <View style={[styles.topNavGlass, liquidGlassPanel]}>
-        <View>
-          <VelvetBrandLogo size="sm" />
-          <Text style={styles.navSub}>
-            {currentUser.name} • Rasio 1:1 • Slot {filledCount}/{totalSlotsNeeded}
-          </Text>
-        </View>
-        <View style={{ flexDirection: 'row', gap: 8 }}>
-          {currentUser.role === 'admin' && (
+      <Animated.View
+        style={{
+          flex: 1,
+          opacity: appSplashOpacity,
+          transform: [{ scale: appSplashScale }],
+        }}
+      >
+        <View style={[styles.topNavGlass, liquidGlassPanel]}>
+          <View style={{ flex: 1, paddingRight: 8 }}>
+            <VelvetBrandLogo size="sm" />
+            <Text style={styles.navSub}>
+              {currentUser.name} • Rasio 1:1 • Slot {filledCount}/{totalSlotsNeeded}
+            </Text>
+          </View>
+          <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
+            {currentUser.role === 'admin' && (
+              <AnimatedScaleBtn
+                motion="tilt"
+                style={[styles.headerActionBtn, liquidGlassBtn]}
+                onPress={() => setScreen('admin')}
+              >
+                <Ionicons name="shield-checkmark" size={17} color="#E5C185" />
+                <Text style={styles.headerActionBtnText}>Admin</Text>
+              </AnimatedScaleBtn>
+            )}
             <AnimatedScaleBtn
-              style={[styles.glassPillBtn, liquidGlassBtn]}
-              onPress={() => setScreen('admin')}
+              motion="pulse"
+              style={[styles.headerActionBtn, liquidGlassBtn]}
+              onPress={resetAllPhotos}
             >
-              <Ionicons name="shield-checkmark" size={15} color="#E5C185" />
-              <Text style={styles.glassPillText}>Admin</Text>
+              <Ionicons name="refresh" size={17} color="#FCE8C5" />
+              <Text style={styles.headerActionBtnText}>Reset</Text>
             </AnimatedScaleBtn>
-          )}
-          <AnimatedScaleBtn
-            style={[styles.glassPillBtn, liquidGlassBtn]}
-            onPress={resetAllPhotos}
-          >
-            <Ionicons name="refresh" size={15} color="#FCE8C5" />
-            <Text style={styles.glassPillText}>Reset</Text>
-          </AnimatedScaleBtn>
+          </View>
         </View>
-      </View>
 
-      {studioTab === 'home' && (
-        <ScrollView contentContainerStyle={{ padding: 14, paddingBottom: 115 }}>
-          <View style={[styles.glassPanel, liquidGlassPanel]}>
-            <View style={styles.cameraControlsTop}>
-              <View style={[styles.switchPillBox, liquidGlassBtn]}>
-                <Text style={styles.controlChipText}>
-                  Mirror {isMirrored ? 'ON' : 'OFF'}
-                </Text>
-                <Switch
-                  value={isMirrored}
-                  onValueChange={handleSwitchMirror}
-                  trackColor={{ false: 'rgba(255,255,255,0.18)', true: '#7A0B22' }}
-                  thumbColor={isMirrored ? '#E5C185' : '#E4E4E7'}
-                />
-              </View>
+        <View style={{ flex: 1 }}>
+          {studioTab === 'home' && (
+            <ScrollView contentContainerStyle={{ padding: 14, paddingBottom: 30 }}>
+              <View style={[styles.glassPanel, liquidGlassPanel]}>
+                <View style={styles.cameraControlsTop}>
+                  <View style={[styles.switchPillBox, liquidGlassBtn]}>
+                    <Text style={styles.controlChipText}>
+                      Mirror {isMirrored ? 'ON' : 'OFF'}
+                    </Text>
+                    <Switch
+                      value={isMirrored}
+                      onValueChange={handleSwitchMirror}
+                      trackColor={{ false: 'rgba(255,255,255,0.18)', true: '#7A0B22' }}
+                      thumbColor={isMirrored ? '#E5C185' : '#E4E4E7'}
+                    />
+                  </View>
 
-              <AnimatedScaleBtn
-                style={[styles.controlChip, liquidGlassBtn]}
-                onPress={handleSwitchCamera}
-              >
-                <Ionicons name="camera-reverse-outline" size={15} color="#FCE8C5" />
-                <Text style={styles.controlChipText}>
-                  {facing === 'front' ? 'Depan' : 'Belakang'}
-                </Text>
-              </AnimatedScaleBtn>
-
-              <AnimatedScaleBtn
-                style={[styles.controlChip, liquidGlassBtn]}
-                onPress={pickFromGalleryToSlot}
-              >
-                <Ionicons name="images-outline" size={15} color="#FCE8C5" />
-                <Text style={styles.controlChipText}>Unggah</Text>
-              </AnimatedScaleBtn>
-            </View>
-
-            {/* VIEWFINDER KAMERA RASIO 1:1 FULL */}
-            <View style={styles.cameraFrame11}>
-              {!permission?.granted ? (
-                <View style={styles.permissionCenter}>
-                  <Ionicons name="camera-outline" size={38} color="#E5C185" />
-                  <Text style={styles.heroSub}>Izinkan akses kamera untuk memulai sesi foto 1:1</Text>
                   <AnimatedScaleBtn
-                    style={[styles.glassPillBtn, liquidGlassBtn]}
-                    onPress={requestPermission}
+                    motion="tilt"
+                    style={[styles.controlChip, liquidGlassBtn]}
+                    onPress={handleSwitchCamera}
                   >
-                    <Text style={styles.glassPillText}>Aktifkan Kamera</Text>
+                    <Ionicons name="camera-reverse-outline" size={16} color="#FCE8C5" />
+                    <Text style={styles.controlChipText}>
+                      {facing === 'front' ? 'Depan' : 'Belakang'}
+                    </Text>
+                  </AnimatedScaleBtn>
+
+                  <AnimatedScaleBtn
+                    motion="bounce"
+                    style={[styles.controlChip, liquidGlassBtn]}
+                    onPress={pickFromGalleryToSlot}
+                  >
+                    <Ionicons name="images-outline" size={16} color="#FCE8C5" />
+                    <Text style={styles.controlChipText}>Unggah</Text>
                   </AnimatedScaleBtn>
                 </View>
-              ) : (
-                <View
-                  style={[
-                    StyleSheet.absoluteFill,
-                    Platform.OS === 'web'
-                      ? ({
-                          filter: selectedFilter.cssFilter,
-                          transform: [
-                            { scaleX: isMirrored ? -1 : 1 },
-                            ...(selectedFilter.isFisheye
-                              ? [{ perspective: 210 }, { scale: 1.48 }]
-                              : []),
-                          ],
-                        } as any)
-                      : {
-                          transform: [
-                            { scaleX: isMirrored ? -1 : 1 },
-                            ...(selectedFilter.isFisheye ? [{ scale: 1.28 }] : []),
-                          ],
-                        },
-                  ]}
-                >
-                  <CameraView
-                    ref={cameraRef}
-                    style={StyleSheet.absoluteFill}
-                    facing={facing}
-                    mirror={false}
-                  />
-                  {selectedFilter.overlayColor && (
+
+                <View style={styles.cameraFrame11}>
+                  {!permission?.granted ? (
+                    <View style={styles.permissionCenter}>
+                      <Ionicons name="camera-outline" size={38} color="#E5C185" />
+                      <Text style={styles.heroSub}>Izinkan akses kamera untuk memulai sesi foto 1:1</Text>
+                      <AnimatedScaleBtn
+                        motion="bounce"
+                        style={[styles.glassPillBtn, liquidGlassBtn]}
+                        onPress={requestPermission}
+                      >
+                        <Text style={styles.glassPillText}>Aktifkan Kamera</Text>
+                      </AnimatedScaleBtn>
+                    </View>
+                  ) : (
+                    <View
+                      style={[
+                        StyleSheet.absoluteFill,
+                        Platform.OS === 'web'
+                          ? ({
+                              filter: selectedFilter.cssFilter,
+                              transform: [
+                                { scaleX: isMirrored ? -1 : 1 },
+                                ...(selectedFilter.isFisheye
+                                  ? [{ perspective: 190 }, { scale: 1.52 }]
+                                  : []),
+                              ],
+                            } as any)
+                          : {
+                              transform: [
+                                { scaleX: isMirrored ? -1 : 1 },
+                                ...(selectedFilter.isFisheye ? [{ scale: 1.45 }] : []),
+                              ],
+                            },
+                      ]}
+                    >
+                      <CameraView
+                        ref={cameraRef}
+                        style={StyleSheet.absoluteFill}
+                        facing={facing}
+                        mirror={false}
+                      />
+                      {selectedFilter.overlayColor && (
+                        <View
+                          pointerEvents="none"
+                          style={[
+                            StyleSheet.absoluteFill,
+                            { backgroundColor: selectedFilter.overlayColor },
+                          ]}
+                        />
+                      )}
+                    </View>
+                  )}
+
+                  {selectedFilter.isFisheye && (
                     <View
                       pointerEvents="none"
                       style={[
                         StyleSheet.absoluteFill,
-                        { backgroundColor: selectedFilter.overlayColor },
+                        Platform.OS === 'web'
+                          ? ({
+                              background:
+                                'radial-gradient(circle at 50% 50%, rgba(255,255,255,0.18) 18%, rgba(255,255,255,0.04) 52%, rgba(0,0,0,0.52) 100%)',
+                              boxShadow:
+                                'inset 0 0 42px 10px rgba(0,0,0,0.72), inset 0 2px 20px rgba(255,255,255,0.28)',
+                            } as any)
+                          : {
+                              borderRadius: 160,
+                              borderWidth: 22,
+                              borderColor: 'rgba(0, 0, 0, 0.36)',
+                            },
                       ]}
                     />
                   )}
-                </View>
-              )}
 
-              {selectedFilter.isFisheye && (
-                <View
-                  pointerEvents="none"
-                  style={[
-                    StyleSheet.absoluteFill,
-                    Platform.OS === 'web'
-                      ? ({
-                          background:
-                            'radial-gradient(circle at 50% 50%, rgba(255,255,255,0.14) 24%, rgba(255,255,255,0.03) 56%, rgba(0,0,0,0.42) 100%)',
-                          boxShadow:
-                            'inset 0 0 36px 8px rgba(0,0,0,0.65), inset 0 2px 18px rgba(255,255,255,0.22)',
-                        } as any)
-                      : {
-                          borderWidth: 16,
-                          borderColor: 'rgba(0,0,0,0.28)',
-                          borderRadius: 24,
-                        },
-                  ]}
-                />
-              )}
-
-              <Animated.View
-                pointerEvents="none"
-                style={[
-                  StyleSheet.absoluteFill,
-                  {
-                    backgroundColor: '#FFFFFF',
-                    opacity: shutterFlashAnim,
-                  },
-                ]}
-              />
-
-              <View style={[styles.filterTagOverlay, liquidGlassBtn]}>
-                <Text style={styles.filterTagText}>
-                  ✨ 1:1 • {selectedFilter.name} • Mirror {isMirrored ? 'ON' : 'OFF'}
-                </Text>
-              </View>
-
-              {countdown !== null && (
-                <View style={styles.countdownOverlay}>
-                  <Text style={styles.countdownText}>{countdown}</Text>
-                </View>
-              )}
-            </View>
-
-            <Text style={styles.sectionMiniLabel}>PILIH FILTER STUDIO</Text>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 14 }}>
-              {CAMERA_FILTERS.map((flt) => {
-                const active = selectedFilter.id === flt.id;
-                return (
-                  <AnimatedScaleBtn
-                    key={flt.id}
-                    style={[styles.filterPill, liquidGlassBtn, active && styles.filterPillActive]}
-                    onPress={() => setSelectedFilter(flt)}
-                  >
-                    <Text style={[styles.filterPillText, active && styles.filterPillTextActive]}>
-                      {flt.name}
-                    </Text>
-                  </AnimatedScaleBtn>
-                );
-              })}
-            </ScrollView>
-
-            <View style={styles.shutterRow}>
-              <AnimatedScaleBtn
-                style={[styles.timerBtn, liquidGlassBtn]}
-                disabled={capturing || countdown !== null}
-                onPress={triggerCaptureWithTimer}
-              >
-                <Ionicons name="timer-outline" size={20} color="#E5C185" />
-                <Text style={styles.timerBtnText}>7s</Text>
-              </AnimatedScaleBtn>
-
-              <View style={styles.shutterWrapper}>
-                <Animated.View
-                  pointerEvents="none"
-                  style={[
-                    styles.shutterSonarRing,
-                    {
-                      opacity: shutterRingOpacity,
-                      transform: [{ scale: shutterRingScale }],
-                    },
-                  ]}
-                />
-                <TouchableOpacity
-                  activeOpacity={0.9}
-                  disabled={capturing || countdown !== null}
-                  onPressIn={() => {
-                    Animated.spring(shutterBtnPressScale, {
-                      toValue: 0.86,
-                      friction: 5,
-                      tension: 180,
-                      useNativeDriver: false,
-                    }).start();
-                  }}
-                  onPressOut={() => {
-                    Animated.spring(shutterBtnPressScale, {
-                      toValue: 1,
-                      friction: 4,
-                      tension: 130,
-                      useNativeDriver: false,
-                    }).start();
-                  }}
-                  onPress={captureNow}
-                >
                   <Animated.View
+                    pointerEvents="none"
                     style={[
-                      styles.shutterOuter,
-                      liquidGlassBtn,
-                      { transform: [{ scale: shutterBtnPressScale }] },
-                    ]}
-                  >
-                    <View style={styles.shutterInner}>
-                      <Animated.View style={{ transform: [{ rotate: spinInterpolate }] }}>
-                        <Ionicons name="camera" size={28} color="#FFF5F7" />
-                      </Animated.View>
-                    </View>
-                  </Animated.View>
-                </TouchableOpacity>
-              </View>
-
-              <View style={[styles.timerBtn, liquidGlassBtn]}>
-                <Text style={{ color: '#E5C185', fontWeight: '800', fontSize: 13 }}>
-                  #{activeSlotIdx + 1}
-                </Text>
-                <Text style={{ color: '#E2B6BF', fontSize: 10 }}>Slot</Text>
-              </View>
-            </View>
-          </View>
-
-          <View style={[styles.glassPanel, liquidGlassPanel, { marginTop: 14 }]}>
-            <Text style={styles.sectionMiniLabel}>JUMLAH FOTO DI STRIP (2, 3, 4, 6, 8)</Text>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 4 }}>
-              {LAYOUT_OPTIONS.map((opt) => {
-                const active = layoutMode === opt.id;
-                return (
-                  <AnimatedScaleBtn
-                    key={opt.id}
-                    style={[
-                      styles.layoutChipBtn,
-                      liquidGlassBtn,
-                      active && styles.layoutOptionActive,
-                    ]}
-                    onPress={() => {
-                      setLayoutMode(opt.id);
-                      if (activeSlotIdx >= opt.count) setActiveSlotIdx(0);
-                    }}
-                  >
-                    <Text style={styles.layoutOptionTitle}>{opt.title}</Text>
-                    <Text style={styles.layoutOptionSub}>{opt.sub}</Text>
-                  </AnimatedScaleBtn>
-                );
-              })}
-            </ScrollView>
-
-            <Text style={[styles.sectionMiniLabel, { marginTop: 14 }]}>
-              PILIH TEMPLATE FRAME ({STRIP_TEMPLATES.length} DESAIN REFERENSI)
-            </Text>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 14 }}>
-              {STRIP_TEMPLATES.map((tpl) => {
-                const active = selectedTemplate.id === tpl.id;
-                return (
-                  <AnimatedScaleBtn
-                    key={tpl.id}
-                    style={[
-                      styles.templateCardBtn,
+                      StyleSheet.absoluteFill,
                       {
-                        backgroundColor: tpl.bgColor,
-                        borderColor: active ? '#E5C185' : tpl.borderColor,
-                        borderStyle:
-                          tpl.frameStyle === 'movie_theatre_stamp' ||
-                          tpl.frameStyle === 'airmail_postcard'
-                            ? 'dashed'
-                            : 'solid',
+                        backgroundColor: '#FFFFFF',
+                        opacity: shutterFlashAnim,
                       },
-                      active && { borderWidth: 2.5 },
                     ]}
-                    onPress={() => setSelectedTemplate(tpl)}
+                  />
+
+                  <View style={[styles.filterTagOverlay, liquidGlassBtn]}>
+                    <Text style={styles.filterTagText}>
+                      ✨ 1:1 • {selectedFilter.name} • Mirror {isMirrored ? 'ON' : 'OFF'}
+                    </Text>
+                  </View>
+
+                  {countdown !== null && (
+                    <View style={styles.countdownOverlay}>
+                      <Text style={styles.countdownText}>{countdown}</Text>
+                    </View>
+                  )}
+                </View>
+
+                <Text style={styles.sectionMiniLabel}>PILIH FILTER (5 FILTER UTAMA)</Text>
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 14 }}>
+                  {CAMERA_FILTERS.map((flt) => {
+                    const active = selectedFilter.id === flt.id;
+                    return (
+                      <AnimatedScaleBtn
+                        key={flt.id}
+                        motion="bounce"
+                        style={[styles.filterPill, liquidGlassBtn, active && styles.filterPillActive]}
+                        onPress={() => setSelectedFilter(flt)}
+                      >
+                        <Text style={[styles.filterPillText, active && styles.filterPillTextActive]}>
+                          {flt.name}
+                        </Text>
+                      </AnimatedScaleBtn>
+                    );
+                  })}
+                </ScrollView>
+
+                <View style={styles.shutterRow}>
+                  <AnimatedScaleBtn
+                    motion="pulse"
+                    style={[styles.timerBtn, liquidGlassBtn]}
+                    disabled={capturing || countdown !== null}
+                    onPress={triggerCaptureWithTimer}
                   >
-                    <Text
+                    <Ionicons name="timer-outline" size={20} color="#E5C185" />
+                    <Text style={styles.timerBtnText}>7s</Text>
+                  </AnimatedScaleBtn>
+
+                  <View style={styles.shutterWrapper}>
+                    <Animated.View
+                      pointerEvents="none"
                       style={[
-                        styles.templateCardName,
+                        styles.shutterSonarRing,
                         {
-                          color:
-                            tpl.frameStyle === 'theater_ticket_maroon'
-                              ? '#F7E7B4'
-                              : tpl.textColor,
+                          opacity: shutterRingOpacity,
+                          transform: [{ scale: shutterRingScale }],
                         },
                       ]}
+                    />
+                    <TouchableOpacity
+                      activeOpacity={0.9}
+                      disabled={capturing || countdown !== null}
+                      onPressIn={() => {
+                        Animated.spring(shutterBtnPressScale, {
+                          toValue: 0.84,
+                          friction: 5,
+                          tension: 190,
+                          useNativeDriver: false,
+                        }).start();
+                      }}
+                      onPressOut={() => {
+                        Animated.spring(shutterBtnPressScale, {
+                          toValue: 1,
+                          friction: 4,
+                          tension: 140,
+                          useNativeDriver: false,
+                        }).start();
+                      }}
+                      onPress={captureNow}
                     >
-                      {tpl.name}
-                    </Text>
-                  </AnimatedScaleBtn>
-                );
-              })}
-            </ScrollView>
-
-            <Text style={styles.sectionMiniLabel}>
-              PRATINJAU REAL-TIME (100% SAMA DENGAN HASIL CETAK)
-            </Text>
-
-            <View style={styles.realtimeCanvasBox}>
-              {Platform.OS === 'web' ? (
-                livePreviewDataUrl ? (
-                  <Image
-                    source={{ uri: livePreviewDataUrl }}
-                    style={{
-                      width: '100%',
-                      height: isSingleCol ? 380 : 410,
-                      borderRadius: 12,
-                    }}
-                    resizeMode="contain"
-                  />
-                ) : (
-                  <ActivityIndicator size="small" color="#E5C185" />
-                )
-              ) : (
-                <View ref={nativeStripRef} collapsable={false}>
-                  <NativeStripComposer
-                    slots={slots}
-                    layoutMode={layoutMode}
-                    template={selectedTemplate}
-                  />
-                </View>
-              )}
-            </View>
-
-            <Text style={[styles.sectionMiniLabel, { marginTop: 12 }]}>
-              PILIH SLOT AKTIF / KETUK FOTO UNTUK GESER CROP 1:1
-            </Text>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 4 }}>
-              {Array.from({ length: totalSlotsNeeded }).map((_, idx) => {
-                const slot = slots[idx];
-                const isTarget = activeSlotIdx === idx;
-                return (
-                  <AnimatedScaleBtn
-                    key={idx}
-                    style={[
-                      styles.slotMiniThumb,
-                      liquidGlassBtn,
-                      isTarget && { borderColor: '#E5C185', borderWidth: 2 },
-                    ]}
-                    onPress={() => {
-                      setActiveSlotIdx(idx);
-                      if (slot?.uri) setCropModalIndex(idx);
-                    }}
-                  >
-                    {slot?.uri ? (
-                      <>
-                        <Image
-                          source={{ uri: slot.uri }}
-                          style={StyleSheet.absoluteFill}
-                          resizeMode="cover"
-                        />
-                        <View style={styles.cropBadge}>
-                          <Ionicons name="hand-left-outline" size={10} color="#FFF" />
+                      <Animated.View
+                        style={[
+                          styles.shutterOuter,
+                          liquidGlassBtn,
+                          { transform: [{ scale: shutterBtnPressScale }] },
+                        ]}
+                      >
+                        <View style={styles.shutterInner}>
+                          <Animated.View style={{ transform: [{ rotate: spinInterpolate }] }}>
+                            <Ionicons name="camera" size={28} color="#FFF5F7" />
+                          </Animated.View>
                         </View>
-                      </>
-                    ) : (
-                      <Text style={{ color: '#E5C185', fontSize: 12, fontWeight: '800' }}>
-                        0{idx + 1}
-                      </Text>
-                    )}
-                  </AnimatedScaleBtn>
-                );
-              })}
-            </ScrollView>
+                      </Animated.View>
+                    </TouchableOpacity>
+                  </View>
 
-            <AnimatedScaleBtn
-              style={[styles.liquidActionBtn, liquidGlassBtn, { marginTop: 16 }]}
-              disabled={printing}
-              onPress={handlePrintAndSync}
-            >
-              <Ionicons name="sparkles" size={18} color="#E5C185" />
-              <Text style={styles.liquidActionBtnText}>
-                {printing
-                  ? 'Memproses Strip & QR Code...'
-                  : `Cetak Strip & Buat QR (${filledCount}/${totalSlotsNeeded})`}
-              </Text>
-            </AnimatedScaleBtn>
-          </View>
-
-          <Text style={styles.creditFooterText}>By : Muhammad Naufal</Text>
-        </ScrollView>
-      )}
-
-      {/* ================= TAB 2: GALERI PRIBADI ================= */}
-      {studioTab === 'gallery' && (
-        <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 115 }}>
-          <Text style={styles.navGoldTitle}>GALERI SAYA</Text>
-          <Text style={[styles.navSub, { marginBottom: 14 }]}>
-            Koleksi eksklusif photostrip milik akun {currentUser.name}.
-          </Text>
-
-          {loadingMyPrints ? (
-            <ActivityIndicator size="large" color="#E5C185" style={{ marginTop: 30 }} />
-          ) : myPrints.length === 0 ? (
-            <View style={[styles.glassCard, liquidGlassPanel]}>
-              <Text style={styles.heroSub}>Galeri pribadimu masih kosong. Mulai sesi fotomu di menu Home!</Text>
-            </View>
-          ) : (
-            myPrints.map((item) => (
-              <View key={item.id} style={[styles.adminPrintCard, liquidGlassPanel]}>
-                <Image
-                  source={{ uri: item.image_url }}
-                  style={styles.adminStripThumb}
-                  resizeMode="contain"
-                />
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.adminStripTitle}>{item.strip_theme}</Text>
-                  <Text style={styles.adminMeta}>
-                    {item.layout_mode} • {item.filter_name}
-                  </Text>
-                  <Text style={styles.adminMeta}>
-                    {new Date(item.created_at).toLocaleString('id-ID')}
-                  </Text>
-
-                  <AnimatedScaleBtn
-                    style={[styles.glassPillBtn, liquidGlassBtn, { marginTop: 12, alignSelf: 'flex-start' }]}
-                    onPress={() => handleDownloadToDevice(item.image_url)}
-                  >
-                    <Ionicons name="download-outline" size={15} color="#E5C185" />
-                    <Text style={styles.glassPillText}>Unduh Strip</Text>
-                  </AnimatedScaleBtn>
+                  <View style={[styles.timerBtn, liquidGlassBtn]}>
+                    <Text style={{ color: '#E5C185', fontWeight: '800', fontSize: 13 }}>
+                      #{activeSlotIdx + 1}
+                    </Text>
+                    <Text style={{ color: '#E2B6BF', fontSize: 10 }}>Slot</Text>
+                  </View>
                 </View>
               </View>
-            ))
+
+              <View style={[styles.glassPanel, liquidGlassPanel, { marginTop: 14 }]}>
+                <Text style={styles.sectionMiniLabel}>JUMLAH FOTO DI STRIP (2, 3, 4, 6, 8)</Text>
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 4 }}>
+                  {LAYOUT_OPTIONS.map((opt) => {
+                    const active = layoutMode === opt.id;
+                    return (
+                      <AnimatedScaleBtn
+                        key={opt.id}
+                        motion="bounce"
+                        style={[
+                          styles.layoutChipBtn,
+                          liquidGlassBtn,
+                          active && styles.layoutOptionActive,
+                        ]}
+                        onPress={() => {
+                          setLayoutMode(opt.id);
+                          if (activeSlotIdx >= opt.count) setActiveSlotIdx(0);
+                        }}
+                      >
+                        <Text style={styles.layoutOptionTitle}>{opt.title}</Text>
+                        <Text style={styles.layoutOptionSub}>{opt.sub}</Text>
+                      </AnimatedScaleBtn>
+                    );
+                  })}
+                </ScrollView>
+
+                <Text style={[styles.sectionMiniLabel, { marginTop: 14 }]}>
+                  PILIH TEMPLATE FRAME ({STRIP_TEMPLATES.length} DESAIN)
+                </Text>
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 14 }}>
+                  {STRIP_TEMPLATES.map((tpl) => {
+                    const active = selectedTemplate.id === tpl.id;
+                    return (
+                      <AnimatedScaleBtn
+                        key={tpl.id}
+                        motion="tilt"
+                        style={[
+                          styles.templateCardBtn,
+                          {
+                            backgroundColor: tpl.bgColor,
+                            borderColor: active ? '#E5C185' : tpl.borderColor,
+                            borderStyle:
+                              tpl.frameStyle === 'movie_theatre_stamp' ||
+                              tpl.frameStyle === 'airmail_postcard'
+                                ? 'dashed'
+                                : 'solid',
+                          },
+                          active && { borderWidth: 2.5 },
+                        ]}
+                        onPress={() => setSelectedTemplate(tpl)}
+                      >
+                        <Text
+                          style={[
+                            styles.templateCardName,
+                            {
+                              color:
+                                tpl.frameStyle === 'theater_ticket_maroon'
+                                  ? '#F7E7B4'
+                                  : tpl.textColor,
+                            },
+                          ]}
+                        >
+                          {tpl.name}
+                        </Text>
+                      </AnimatedScaleBtn>
+                    );
+                  })}
+                </ScrollView>
+
+                <Text style={styles.sectionMiniLabel}>
+                  PRATINJAU REAL-TIME (100% SAMA DENGAN HASIL CETAK)
+                </Text>
+
+                <View style={styles.realtimeCanvasBox}>
+                  {Platform.OS === 'web' ? (
+                    livePreviewDataUrl ? (
+                      <Image
+                        source={{ uri: livePreviewDataUrl }}
+                        style={{
+                          width: '100%',
+                          height: isSingleCol ? 420 : 450,
+                          borderRadius: 12,
+                        }}
+                        resizeMode="contain"
+                      />
+                    ) : (
+                      <ActivityIndicator size="small" color="#E5C185" />
+                    )
+                  ) : (
+                    <View ref={nativeStripViewRef} collapsable={false}>
+                      <NativeStripRenderer
+                        slots={slots}
+                        layoutMode={layoutMode}
+                        template={selectedTemplate}
+                      />
+                    </View>
+                  )}
+                </View>
+
+                <Text style={[styles.sectionMiniLabel, { marginTop: 12 }]}>
+                  PILIH SLOT AKTIF / KETUK FOTO UNTUK EDIT CROP 1:1
+                </Text>
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 4 }}>
+                  {Array.from({ length: totalSlotsNeeded }).map((_, idx) => {
+                    const slot = slots[idx];
+                    const isTarget = activeSlotIdx === idx;
+                    return (
+                      <AnimatedScaleBtn
+                        key={idx}
+                        motion="pulse"
+                        style={[
+                          styles.slotMiniThumb,
+                          liquidGlassBtn,
+                          isTarget && { borderColor: '#E5C185', borderWidth: 2 },
+                        ]}
+                        onPress={() => {
+                          setActiveSlotIdx(idx);
+                          if (slot?.uri) setCropModalIndex(idx);
+                        }}
+                      >
+                        {slot?.uri ? (
+                          <>
+                            <Image
+                              source={{ uri: slot.uri }}
+                              style={StyleSheet.absoluteFill}
+                              resizeMode="cover"
+                            />
+                            <View style={styles.cropBadge}>
+                              <Ionicons name="hand-left-outline" size={10} color="#FFF" />
+                            </View>
+                          </>
+                        ) : (
+                          <Text style={{ color: '#E5C185', fontSize: 12, fontWeight: '800' }}>
+                            0{idx + 1}
+                          </Text>
+                        )}
+                      </AnimatedScaleBtn>
+                    );
+                  })}
+                </ScrollView>
+
+                <AnimatedScaleBtn
+                  motion="pulse"
+                  style={[styles.liquidActionBtn, liquidGlassBtn, { marginTop: 16 }]}
+                  disabled={printing}
+                  onPress={handlePrintAndSync}
+                >
+                  <Ionicons name="sparkles" size={18} color="#E5C185" />
+                  <Text style={styles.liquidActionBtnText}>
+                    {printing
+                      ? 'Memproses Strip & QR Code...'
+                      : `Cetak Strip & Buat QR (${filledCount}/${totalSlotsNeeded})`}
+                  </Text>
+                </AnimatedScaleBtn>
+              </View>
+
+              <Text style={styles.creditFooterText}>By : Muhammad Naufal</Text>
+            </ScrollView>
           )}
 
-          <Text style={styles.creditFooterText}>By : Muhammad Naufal</Text>
-        </ScrollView>
-      )}
-
-      {/* ================= TAB 3: MENU STUDIO ================= */}
-      {studioTab === 'menu' && (
-        <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 115 }}>
-          <Text style={styles.navGoldTitle}>MENU KONTROL STUDIO</Text>
-          <Text style={[styles.navSub, { marginBottom: 14 }]}>
-            Atur kamera, timer, dan pilihan frame favoritmu.
-          </Text>
-
-          <View style={[styles.glassPanel, liquidGlassPanel, { marginBottom: 14 }]}>
-            <Text style={styles.sectionMiniLabel}>PENGATURAN CEPAT SESI</Text>
-
-            <View style={[styles.menuRowBtn, liquidGlassBtn]}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                <Ionicons name="swap-horizontal" size={20} color="#E5C185" />
-                <Text style={styles.glassPillText}>Mode Cermin (Mirror Kamera)</Text>
-              </View>
-              <Switch
-                value={isMirrored}
-                onValueChange={handleSwitchMirror}
-                trackColor={{ false: 'rgba(255,255,255,0.18)', true: '#7A0B22' }}
-                thumbColor={isMirrored ? '#E5C185' : '#E4E4E7'}
-              />
-            </View>
-
-            <AnimatedScaleBtn
-              style={[styles.menuRowBtn, liquidGlassBtn]}
-              onPress={() => {
-                switchStudioTabSmooth('home');
-                triggerCaptureWithTimer();
-              }}
-            >
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                <Ionicons name="timer-outline" size={20} color="#E5C185" />
-                <Text style={styles.glassPillText}>Mulai Jepret Timer Otomatis</Text>
-              </View>
-              <Text style={styles.navGoldTitle}>7 Detik</Text>
-            </AnimatedScaleBtn>
-
-            <AnimatedScaleBtn
-              style={[styles.menuRowBtn, liquidGlassBtn]}
-              onPress={() => {
-                resetAllPhotos();
-                switchStudioTabSmooth('home');
-              }}
-            >
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                <Ionicons name="refresh-circle-outline" size={20} color="#FCA5A5" />
-                <Text style={styles.glassPillText}>Bersihkan Semua Slot Foto</Text>
-              </View>
-              <Ionicons name="chevron-forward" size={18} color="#E2B6BF" />
-            </AnimatedScaleBtn>
-          </View>
-
-          <View style={[styles.glassPanel, liquidGlassPanel]}>
-            <Text style={styles.sectionMiniLabel}>KATALOG {STRIP_TEMPLATES.length} FRAME REFERENSI</Text>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-              {STRIP_TEMPLATES.map((tpl) => {
-                const active = selectedTemplate.id === tpl.id;
-                return (
-                  <AnimatedScaleBtn
-                    key={tpl.id}
-                    style={[
-                      styles.menuTemplateBadge,
-                      { backgroundColor: tpl.bgColor, borderColor: active ? '#E5C185' : tpl.borderColor },
-                    ]}
-                    onPress={() => {
-                      setSelectedTemplate(tpl);
-                      switchStudioTabSmooth('home');
-                    }}
-                  >
-                    <Text
-                      style={{
-                        color: tpl.frameStyle === 'theater_ticket_maroon' ? '#F7E7B4' : tpl.textColor,
-                        fontSize: 11.5,
-                        fontWeight: '800',
-                      }}
-                    >
-                      {tpl.name}
-                    </Text>
-                  </AnimatedScaleBtn>
-                );
-              })}
-            </View>
-          </View>
-
-          <Text style={styles.creditFooterText}>By : Muhammad Naufal</Text>
-        </ScrollView>
-      )}
-
-      {/* ================= TAB 4: PROFIL AKUN ================= */}
-      {studioTab === 'profile' && (
-        <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 115 }}>
-          <View style={[styles.glassCard, liquidGlassPanel]}>
-            <View style={{ alignItems: 'center', marginBottom: 14 }}>
-              <View style={[styles.profileAvatarCircle, liquidGlassBtn]}>
-                <Ionicons name="person" size={34} color="#E5C185" />
-              </View>
-              <Text style={styles.heroHeading}>{currentUser.name}</Text>
-              <Text style={styles.navSub}>{currentUser.email}</Text>
-            </View>
-
-            <View style={styles.profileInfoRow}>
-              <Text style={styles.adminMeta}>Koleksi Galeri Pribadi</Text>
-              <Text style={styles.navGoldTitle}>{myPrints.length} Strip</Text>
-            </View>
-            <View style={styles.profileInfoRow}>
-              <Text style={styles.adminMeta}>Status Akun</Text>
-              <Text style={styles.navGoldTitle}>
-                {currentUser.role === 'admin' ? 'Administrator' : 'Member Aktif'}
+          {studioTab === 'gallery' && (
+            <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 30 }}>
+              <Text style={styles.navGoldTitle}>GALERI SAYA</Text>
+              <Text style={[styles.navSub, { marginBottom: 14 }]}>
+                Koleksi eksklusif photostrip milik akun {currentUser.name}.
               </Text>
-            </View>
 
-            <AnimatedScaleBtn
-              style={[styles.liquidActionBtn, liquidGlassBtn, { marginTop: 18, borderColor: '#F87171' }]}
-              onPress={() => {
-                setCurrentUser(null);
-                setMyPrints([]);
-                setScreen('auth');
-              }}
+              {loadingMyPrints ? (
+                <ActivityIndicator size="large" color="#E5C185" style={{ marginTop: 30 }} />
+              ) : myPrints.length === 0 ? (
+                <View style={[styles.glassCard, liquidGlassPanel]}>
+                  <Text style={styles.heroSub}>Galeri pribadimu masih kosong. Mulai sesi fotomu di menu Home!</Text>
+                </View>
+              ) : (
+                myPrints.map((item) => (
+                  <View key={item.id} style={[styles.adminPrintCard, liquidGlassPanel]}>
+                    <Image
+                      source={{ uri: item.image_url }}
+                      style={styles.adminStripThumb}
+                      resizeMode="contain"
+                    />
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.adminStripTitle}>{item.strip_theme}</Text>
+                      <Text style={styles.adminMeta}>
+                        {item.layout_mode} • {item.filter_name}
+                      </Text>
+                      <Text style={styles.adminMeta}>
+                        {new Date(item.created_at).toLocaleString('id-ID')}
+                      </Text>
+
+                      <AnimatedScaleBtn
+                        motion="bounce"
+                        style={[styles.glassPillBtn, liquidGlassBtn, { marginTop: 12, alignSelf: 'flex-start' }]}
+                        onPress={() => handleDownloadToDevice(item.image_url)}
+                      >
+                        <Ionicons name="download-outline" size={15} color="#E5C185" />
+                        <Text style={styles.glassPillText}>Unduh Strip</Text>
+                      </AnimatedScaleBtn>
+                    </View>
+                  </View>
+                ))
+              )}
+
+              <Text style={styles.creditFooterText}>By : Muhammad Naufal</Text>
+            </ScrollView>
+          )}
+
+          {studioTab === 'menu' && (
+            <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 30 }}>
+              <Text style={styles.navGoldTitle}>MENU KONTROL STUDIO</Text>
+              <Text style={[styles.navSub, { marginBottom: 14 }]}>
+                Atur kamera, timer, dan pilihan frame favoritmu.
+              </Text>
+
+              <View style={[styles.glassPanel, liquidGlassPanel, { marginBottom: 14 }]}>
+                <Text style={styles.sectionMiniLabel}>PENGATURAN CEPAT SESI</Text>
+
+                <View style={[styles.menuRowBtn, liquidGlassBtn]}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                    <Ionicons name="swap-horizontal" size={20} color="#E5C185" />
+                    <Text style={styles.glassPillText}>Mode Cermin (Mirror Kamera)</Text>
+                  </View>
+                  <Switch
+                    value={isMirrored}
+                    onValueChange={handleSwitchMirror}
+                    trackColor={{ false: 'rgba(255,255,255,0.18)', true: '#7A0B22' }}
+                    thumbColor={isMirrored ? '#E5C185' : '#E4E4E7'}
+                  />
+                </View>
+
+                <AnimatedScaleBtn
+                  motion="bounce"
+                  style={[styles.menuRowBtn, liquidGlassBtn]}
+                  onPress={() => {
+                    switchStudioTabSmooth('home');
+                    triggerCaptureWithTimer();
+                  }}
+                >
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                    <Ionicons name="timer-outline" size={20} color="#E5C185" />
+                    <Text style={styles.glassPillText}>Mulai Jepret Timer Otomatis</Text>
+                  </View>
+                  <Text style={styles.navGoldTitle}>7 Detik</Text>
+                </AnimatedScaleBtn>
+
+                <AnimatedScaleBtn
+                  motion="pulse"
+                  style={[styles.menuRowBtn, liquidGlassBtn]}
+                  onPress={() => {
+                    resetAllPhotos();
+                    switchStudioTabSmooth('home');
+                  }}
+                >
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                    <Ionicons name="refresh-circle-outline" size={20} color="#FCA5A5" />
+                    <Text style={styles.glassPillText}>Bersihkan Semua Slot Foto</Text>
+                  </View>
+                  <Ionicons name="chevron-forward" size={18} color="#E2B6BF" />
+                </AnimatedScaleBtn>
+              </View>
+
+              <View style={[styles.glassPanel, liquidGlassPanel]}>
+                <Text style={styles.sectionMiniLabel}>KATALOG {STRIP_TEMPLATES.length} FRAME</Text>
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                  {STRIP_TEMPLATES.map((tpl) => {
+                    const active = selectedTemplate.id === tpl.id;
+                    return (
+                      <AnimatedScaleBtn
+                        key={tpl.id}
+                        motion="tilt"
+                        style={[
+                          styles.menuTemplateBadge,
+                          { backgroundColor: tpl.bgColor, borderColor: active ? '#E5C185' : tpl.borderColor },
+                        ]}
+                        onPress={() => {
+                          setSelectedTemplate(tpl);
+                          switchStudioTabSmooth('home');
+                        }}
+                      >
+                        <Text
+                          style={{
+                            color: tpl.frameStyle === 'theater_ticket_maroon' ? '#F7E7B4' : tpl.textColor,
+                            fontSize: 11.5,
+                            fontWeight: '800',
+                          }}
+                        >
+                          {tpl.name}
+                        </Text>
+                      </AnimatedScaleBtn>
+                    );
+                  })}
+                </View>
+              </View>
+
+              <Text style={styles.creditFooterText}>By : Muhammad Naufal</Text>
+            </ScrollView>
+          )}
+
+          {studioTab === 'profile' && (
+            <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 30 }}>
+              <View style={[styles.glassCard, liquidGlassPanel]}>
+                <View style={{ alignItems: 'center', marginBottom: 14 }}>
+                  <View style={[styles.profileAvatarCircle, liquidGlassBtn]}>
+                    <Ionicons name="person" size={34} color="#E5C185" />
+                  </View>
+                  <Text style={styles.heroHeading}>{currentUser.name}</Text>
+                  <Text style={styles.navSub}>{currentUser.email}</Text>
+                </View>
+
+                <View style={styles.profileInfoRow}>
+                  <Text style={styles.adminMeta}>Koleksi Galeri Pribadi</Text>
+                  <Text style={styles.navGoldTitle}>{myPrints.length} Strip</Text>
+                </View>
+                <View style={styles.profileInfoRow}>
+                  <Text style={styles.adminMeta}>Status Akun</Text>
+                  <Text style={styles.navGoldTitle}>
+                    {currentUser.role === 'admin' ? 'Administrator' : 'Member Aktif'}
+                  </Text>
+                </View>
+
+                <AnimatedScaleBtn
+                  motion="pulse"
+                  style={[styles.liquidActionBtn, liquidGlassBtn, { marginTop: 18, borderColor: '#F87171' }]}
+                  onPress={handleLogout}
+                >
+                  <Ionicons name="log-out-outline" size={18} color="#FCA5A5" />
+                  <Text style={[styles.liquidActionBtnText, { color: '#FECACA' }]}>Keluar Akun</Text>
+                </AnimatedScaleBtn>
+              </View>
+
+              <Text style={styles.creditFooterText}>By : Muhammad Naufal</Text>
+            </ScrollView>
+          )}
+        </View>
+
+        <View style={styles.bottomBarWrapper}>
+          <View
+            {...bottomBarPanResponder.panHandlers}
+            onLayout={(e) => setBarWidth(e.nativeEvent.layout.width)}
+            style={[
+              styles.bottomGlassBar,
+              liquidGlassPanel,
+              Platform.OS === 'web' ? ({ touchAction: 'none', userSelect: 'none' } as any) : {},
+            ]}
+          >
+            <Animated.View
+              pointerEvents="none"
+              style={[
+                styles.slidingLiquidPill,
+                liquidIndicatorStyle,
+                {
+                  width: itemWidth,
+                  transform: [{ translateX: tabAnimX }, { scale: tabScale }],
+                },
+              ]}
+            />
+
+            <TouchableOpacity
+              style={styles.bottomBarItem}
+              activeOpacity={0.85}
+              onPress={() => switchStudioTabSmooth('home')}
             >
-              <Ionicons name="log-out-outline" size={18} color="#FCA5A5" />
-              <Text style={[styles.liquidActionBtnText, { color: '#FECACA' }]}>Keluar Akun</Text>
-            </AnimatedScaleBtn>
+              <Ionicons
+                name={studioTab === 'home' ? 'home' : 'home-outline'}
+                size={20}
+                color={studioTab === 'home' ? '#E5C185' : '#E2B6BF'}
+              />
+              <Text style={[styles.bottomBarText, studioTab === 'home' && styles.bottomBarTextActive]}>
+                Home
+              </Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={styles.bottomBarItem}
+              activeOpacity={0.85}
+              onPress={() => switchStudioTabSmooth('gallery')}
+            >
+              <Ionicons
+                name={studioTab === 'gallery' ? 'images' : 'images-outline'}
+                size={20}
+                color={studioTab === 'gallery' ? '#E5C185' : '#E2B6BF'}
+              />
+              <Text style={[styles.bottomBarText, studioTab === 'gallery' && styles.bottomBarTextActive]}>
+                Galeri
+              </Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={styles.bottomBarItem}
+              activeOpacity={0.85}
+              onPress={() => switchStudioTabSmooth('menu')}
+            >
+              <Ionicons
+                name={studioTab === 'menu' ? 'grid' : 'grid-outline'}
+                size={20}
+                color={studioTab === 'menu' ? '#E5C185' : '#E2B6BF'}
+              />
+              <Text style={[styles.bottomBarText, studioTab === 'menu' && styles.bottomBarTextActive]}>
+                Menu
+              </Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={styles.bottomBarItem}
+              activeOpacity={0.85}
+              onPress={() => switchStudioTabSmooth('profile')}
+            >
+              <Ionicons
+                name={studioTab === 'profile' ? 'person' : 'person-outline'}
+                size={20}
+                color={studioTab === 'profile' ? '#E5C185' : '#E2B6BF'}
+              />
+              <Text style={[styles.bottomBarText, studioTab === 'profile' && styles.bottomBarTextActive]}>
+                Profil
+              </Text>
+            </TouchableOpacity>
           </View>
+        </View>
+      </Animated.View>
 
-          <Text style={styles.creditFooterText}>By : Muhammad Naufal</Text>
-        </ScrollView>
-      )}
-
-      {/* ================= BOTTOM NAVIGATION BAR LIQUID GLASS DRAGGABLE ================= */}
-      <View
-        {...bottomBarPanResponder.panHandlers}
-        onLayout={(e) => setBarWidth(e.nativeEvent.layout.width)}
-        style={[
-          styles.bottomGlassBar,
-          liquidGlassPanel,
-          Platform.OS === 'web' ? ({ touchAction: 'none', userSelect: 'none' } as any) : {},
-        ]}
-      >
-        <Animated.View
-          pointerEvents="none"
-          style={[
-            styles.slidingLiquidPill,
-            liquidIndicatorStyle,
-            {
-              width: itemWidth,
-              transform: [{ translateX: tabAnimX }, { scale: tabScale }],
-            },
-          ]}
-        />
-
-        <TouchableOpacity
-          style={styles.bottomBarItem}
-          activeOpacity={0.85}
-          onPress={() => switchStudioTabSmooth('home')}
-        >
-          <Ionicons
-            name={studioTab === 'home' ? 'home' : 'home-outline'}
-            size={20}
-            color={studioTab === 'home' ? '#E5C185' : '#E2B6BF'}
-          />
-          <Text style={[styles.bottomBarText, studioTab === 'home' && styles.bottomBarTextActive]}>
-            Home
-          </Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          style={styles.bottomBarItem}
-          activeOpacity={0.85}
-          onPress={() => switchStudioTabSmooth('gallery')}
-        >
-          <Ionicons
-            name={studioTab === 'gallery' ? 'images' : 'images-outline'}
-            size={20}
-            color={studioTab === 'gallery' ? '#E5C185' : '#E2B6BF'}
-          />
-          <Text style={[styles.bottomBarText, studioTab === 'gallery' && styles.bottomBarTextActive]}>
-            Galeri
-          </Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          style={styles.bottomBarItem}
-          activeOpacity={0.85}
-          onPress={() => switchStudioTabSmooth('menu')}
-        >
-          <Ionicons
-            name={studioTab === 'menu' ? 'grid' : 'grid-outline'}
-            size={20}
-            color={studioTab === 'menu' ? '#E5C185' : '#E2B6BF'}
-          />
-          <Text style={[styles.bottomBarText, studioTab === 'menu' && styles.bottomBarTextActive]}>
-            Menu
-          </Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          style={styles.bottomBarItem}
-          activeOpacity={0.85}
-          onPress={() => switchStudioTabSmooth('profile')}
-        >
-          <Ionicons
-            name={studioTab === 'profile' ? 'person' : 'person-outline'}
-            size={20}
-            color={studioTab === 'profile' ? '#E5C185' : '#E2B6BF'}
-          />
-          <Text style={[styles.bottomBarText, studioTab === 'profile' && styles.bottomBarTextActive]}>
-            Profil
-          </Text>
-        </TouchableOpacity>
-      </View>
-
-      {/* ================= MODAL CROP SENTUH / DRAG LANGSUNG PAKAI JARI (RASIO 1:1) ================= */}
       <Modal visible={cropModalIndex !== null} transparent animationType="fade">
         <View style={styles.modalBackdrop}>
           <View style={[styles.glassModalCard, liquidGlassPanel]}>
-            <Text style={styles.navGoldTitle}>Geser Foto 1:1 Langsung Pakai Jari</Text>
+            <Text style={styles.navGoldTitle}>Edit & Geser Foto 1:1</Text>
             <Text style={styles.navSub}>
-              Sentuh & seret gambar di dalam bingkai persegi untuk mengatur posisi crop.
+              Seret foto di dalam bingkai persegi atau gunakan tombol di bawah.
             </Text>
 
             {cropModalIndex !== null && slots[cropModalIndex]?.uri && (
@@ -2046,9 +2676,10 @@ export default function App() {
                   />
                 </View>
 
-                <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 10 }}>
+                <View style={styles.cropToolbarGrid}>
                   <AnimatedScaleBtn
-                    style={[styles.glassPillBtn, liquidGlassBtn]}
+                    motion="bounce"
+                    style={[styles.cropControlBtn, liquidGlassBtn]}
                     onPress={() =>
                       setSlots((prev) =>
                         prev.map((s, i) =>
@@ -2057,12 +2688,13 @@ export default function App() {
                       )
                     }
                   >
-                    <Ionicons name="remove-circle-outline" size={16} color="#E5C185" />
-                    <Text style={styles.glassPillText}>Perkecil</Text>
+                    <Ionicons name="remove-circle-outline" size={18} color="#E5C185" />
+                    <Text style={styles.cropControlBtnText}>Perkecil</Text>
                   </AnimatedScaleBtn>
 
                   <AnimatedScaleBtn
-                    style={[styles.glassPillBtn, liquidGlassBtn]}
+                    motion="bounce"
+                    style={[styles.cropControlBtn, liquidGlassBtn]}
                     onPress={() =>
                       setSlots((prev) =>
                         prev.map((s, i) =>
@@ -2071,11 +2703,13 @@ export default function App() {
                       )
                     }
                   >
-                    <Text style={styles.glassPillText}>Reset Posisi</Text>
+                    <Ionicons name="refresh-outline" size={18} color="#E5C185" />
+                    <Text style={styles.cropControlBtnText}>Reset Posisi</Text>
                   </AnimatedScaleBtn>
 
                   <AnimatedScaleBtn
-                    style={[styles.glassPillBtn, liquidGlassBtn]}
+                    motion="bounce"
+                    style={[styles.cropControlBtn, liquidGlassBtn]}
                     onPress={() =>
                       setSlots((prev) =>
                         prev.map((s, i) =>
@@ -2084,18 +2718,19 @@ export default function App() {
                       )
                     }
                   >
-                    <Ionicons name="add-circle-outline" size={16} color="#E5C185" />
-                    <Text style={styles.glassPillText}>Perbesar</Text>
+                    <Ionicons name="add-circle-outline" size={18} color="#E5C185" />
+                    <Text style={styles.cropControlBtnText}>Perbesar</Text>
                   </AnimatedScaleBtn>
                 </View>
 
                 <View style={{ flexDirection: 'row', gap: 10, marginTop: 14 }}>
                   <AnimatedScaleBtn
-                    style={[styles.dangerSmallBtn, { flex: 1, paddingVertical: 10, alignItems: 'center' }]}
+                    motion="pulse"
+                    style={[styles.dangerSmallBtn, { flex: 1, paddingVertical: 12, alignItems: 'center' }]}
                     onPress={() => {
                       setSlots((prev) =>
                         prev.map((s, i) =>
-                          i === cropModalIndex ? { uri: null, cropX: 0, cropY: 0, zoom: 1, filterId: 'normal' } : s
+                          i === cropModalIndex ? { uri: null, cropX: 0, cropY: 0, zoom: 1 } : s
                         )
                       );
                       setCropModalIndex(null);
@@ -2104,7 +2739,8 @@ export default function App() {
                     <Text style={styles.dangerSmallBtnText}>Foto Ulang</Text>
                   </AnimatedScaleBtn>
                   <AnimatedScaleBtn
-                    style={[styles.glassPillBtn, liquidGlassBtn, { flex: 1, justifyContent: 'center', paddingVertical: 10 }]}
+                    motion="pulse"
+                    style={[styles.glassPillBtn, liquidGlassBtn, { flex: 1, justifyContent: 'center', paddingVertical: 12 }]}
                     onPress={() => setCropModalIndex(null)}
                   >
                     <Text style={styles.glassPillText}>Selesai</Text>
@@ -2116,7 +2752,6 @@ export default function App() {
         </View>
       </Modal>
 
-      {/* ================= MODAL HASIL CETAK + DOWNLOAD GALERI + QR CODE ================= */}
       <Modal visible={resultModalVisible} transparent animationType="slide">
         <View style={styles.modalBackdrop}>
           <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', padding: 16 }}>
@@ -2148,6 +2783,7 @@ export default function App() {
               )}
 
               <AnimatedScaleBtn
+                motion="pulse"
                 style={[styles.liquidActionBtn, liquidGlassBtn, { marginTop: 14 }]}
                 onPress={() => handleDownloadToDevice()}
               >
@@ -2156,7 +2792,8 @@ export default function App() {
               </AnimatedScaleBtn>
 
               <AnimatedScaleBtn
-                style={[styles.glassPillBtn, liquidGlassBtn, { marginTop: 10, justifyContent: 'center', paddingVertical: 11 }]}
+                motion="bounce"
+                style={[styles.glassPillBtn, liquidGlassBtn, { marginTop: 10, justifyContent: 'center', paddingVertical: 12 }]}
                 onPress={() => setResultModalVisible(false)}
               >
                 <Text style={styles.glassPillText}>Tutup & Kembali ke Studio</Text>
@@ -2186,8 +2823,8 @@ const styles: any = StyleSheet.create({
     gap: 10,
   },
   logoEmblemBox: {
-    width: 44,
-    height: 44,
+    width: 46,
+    height: 46,
     borderRadius: 15,
     backgroundColor: '#3B0410',
     justifyContent: 'center',
@@ -2204,21 +2841,22 @@ const styles: any = StyleSheet.create({
   },
   logoBrandTitle: {
     color: '#FFF5F7',
-    fontSize: 15,
+    fontSize: 16,
     fontWeight: '900',
     letterSpacing: 1.1,
   },
   logoBrandTagline: {
     color: '#E5C185',
-    fontSize: 9.5,
+    fontSize: 10,
     fontWeight: '700',
-    letterSpacing: 1.5,
+    letterSpacing: 1.4,
     marginTop: 1,
   },
   authCenter: {
     flexGrow: 1,
     justifyContent: 'center',
     padding: 20,
+    paddingTop: 40,
   },
   glassCard: {
     borderRadius: 30,
@@ -2277,7 +2915,7 @@ const styles: any = StyleSheet.create({
     alignItems: 'center',
     gap: 8,
     borderRadius: 18,
-    paddingVertical: 14,
+    paddingVertical: 15,
   },
   liquidActionBtnText: {
     color: '#FFF5F7',
@@ -2305,11 +2943,25 @@ const styles: any = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
     paddingHorizontal: 16,
-    paddingVertical: 11,
+    paddingTop: Platform.OS === 'android' ? 34 : 18,
+    paddingBottom: 14,
     borderRadius: 0,
     borderTopWidth: 0,
     borderLeftWidth: 0,
     borderRightWidth: 0,
+  },
+  headerActionBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 15,
+    paddingVertical: 10,
+    borderRadius: 16,
+  },
+  headerActionBtnText: {
+    color: '#FFF5F7',
+    fontSize: 13,
+    fontWeight: '800',
   },
   navGoldTitle: {
     color: '#E5C185',
@@ -2320,19 +2972,19 @@ const styles: any = StyleSheet.create({
   navSub: {
     color: '#E2B6BF',
     fontSize: 11.5,
-    marginTop: 3,
+    marginTop: 4,
   },
   glassPillBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
-    paddingHorizontal: 13,
-    paddingVertical: 8,
+    gap: 6,
+    paddingHorizontal: 14,
+    paddingVertical: 9,
     borderRadius: 15,
   },
   glassPillText: {
     color: '#FFF5F7',
-    fontSize: 12,
+    fontSize: 12.5,
     fontWeight: '700',
   },
   cameraControlsTop: {
@@ -2357,12 +3009,12 @@ const styles: any = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 5,
-    paddingVertical: 9,
+    paddingVertical: 10,
     borderRadius: 15,
   },
   controlChipText: {
     color: '#FFF5F7',
-    fontSize: 11.5,
+    fontSize: 12,
     fontWeight: '700',
   },
   cameraFrame11: {
@@ -2415,18 +3067,18 @@ const styles: any = StyleSheet.create({
     marginBottom: 8,
   },
   filterPill: {
-    paddingHorizontal: 14,
-    paddingVertical: 8,
+    paddingHorizontal: 15,
+    paddingVertical: 9,
     borderRadius: 16,
     marginRight: 8,
   },
   filterPillActive: {
-    backgroundColor: 'rgba(110, 10, 32, 0.9)',
+    backgroundColor: 'rgba(110, 10, 32, 0.92)',
     borderColor: '#E5C185',
   },
   filterPillText: {
     color: '#E2B6BF',
-    fontSize: 12,
+    fontSize: 12.5,
     fontWeight: '600',
   },
   filterPillTextActive: {
@@ -2440,9 +3092,9 @@ const styles: any = StyleSheet.create({
     marginTop: 6,
   },
   timerBtn: {
-    width: 54,
-    height: 54,
-    borderRadius: 27,
+    width: 56,
+    height: 56,
+    borderRadius: 28,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -2452,16 +3104,16 @@ const styles: any = StyleSheet.create({
     fontWeight: '800',
   },
   shutterWrapper: {
-    width: 88,
-    height: 88,
+    width: 90,
+    height: 90,
     justifyContent: 'center',
     alignItems: 'center',
   },
   shutterSonarRing: {
     position: 'absolute',
-    width: 80,
-    height: 80,
-    borderRadius: 40,
+    width: 82,
+    height: 82,
+    borderRadius: 41,
     borderWidth: 2,
     borderColor: '#E5C185',
   },
@@ -2510,7 +3162,7 @@ const styles: any = StyleSheet.create({
     borderRadius: 16,
     borderWidth: 1.5,
     marginRight: 9,
-    minWidth: 145,
+    minWidth: 152,
     alignItems: 'center',
   },
   templateCardName: {
@@ -2528,8 +3180,8 @@ const styles: any = StyleSheet.create({
     minHeight: 280,
   },
   slotMiniThumb: {
-    width: 58,
-    height: 58,
+    width: 60,
+    height: 60,
     borderRadius: 14,
     marginRight: 8,
     overflow: 'hidden',
@@ -2549,7 +3201,7 @@ const styles: any = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
     paddingHorizontal: 14,
-    paddingVertical: 12,
+    paddingVertical: 13,
     borderRadius: 16,
     marginBottom: 10,
   },
@@ -2559,36 +3211,39 @@ const styles: any = StyleSheet.create({
     borderRadius: 12,
     borderWidth: 1.2,
   },
+  bottomBarWrapper: {
+    paddingHorizontal: 14,
+    paddingTop: 8,
+    paddingBottom: 14,
+    backgroundColor: 'rgba(18, 1, 4, 0.94)',
+  },
   bottomGlassBar: {
-    position: 'absolute',
-    bottom: 14,
-    left: 14,
-    right: 14,
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: 7,
+    paddingVertical: 8,
     paddingHorizontal: 8,
-    borderRadius: 30,
+    borderRadius: 28,
+    minHeight: 64,
   },
   slidingLiquidPill: {
     position: 'absolute',
     left: 8,
     top: 6,
     bottom: 6,
-    borderRadius: 24,
+    borderRadius: 22,
   },
   bottomBarItem: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
     paddingVertical: 6,
-    borderRadius: 22,
-    gap: 3,
+    borderRadius: 20,
+    gap: 4,
     zIndex: 2,
   },
   bottomBarText: {
     color: '#E2B6BF',
-    fontSize: 10.5,
+    fontSize: 11.5,
     fontWeight: '700',
   },
   bottomBarTextActive: {
@@ -2617,7 +3272,7 @@ const styles: any = StyleSheet.create({
     padding: 16,
   },
   glassModalCard: {
-    backgroundColor: 'rgba(43, 3, 11, 0.95)',
+    backgroundColor: 'rgba(43, 3, 11, 0.96)',
     borderRadius: 28,
     padding: 18,
   },
@@ -2632,9 +3287,29 @@ const styles: any = StyleSheet.create({
     marginVertical: 14,
     backgroundColor: '#000',
   },
+  cropToolbarGrid: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  cropControlBtn: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 5,
+    paddingVertical: 11,
+    paddingHorizontal: 8,
+    borderRadius: 14,
+  },
+  cropControlBtnText: {
+    color: '#FFF5F7',
+    fontSize: 11.5,
+    fontWeight: '800',
+  },
   finalResultImg: {
     width: '100%',
-    height: 320,
+    height: 360,
     borderRadius: 14,
     marginVertical: 12,
     backgroundColor: '#120104',
@@ -2682,7 +3357,7 @@ const styles: any = StyleSheet.create({
   },
   adminTab: {
     flex: 1,
-    paddingVertical: 10,
+    paddingVertical: 11,
     borderRadius: 14,
     alignItems: 'center',
   },
@@ -2740,7 +3415,7 @@ const styles: any = StyleSheet.create({
   },
   dangerSmallBtnText: {
     color: '#FCA5A5',
-    fontSize: 11.5,
-    fontWeight: '700',
+    fontSize: 12,
+    fontWeight: '800',
   },
 });
