@@ -60,21 +60,16 @@ interface BoothPrint {
 
 const liquidGlassPanel: any = Platform.select({
   web: {
-    background:
-      'linear-gradient(150deg, rgba(44, 4, 13, 0.86) 0%, rgba(22, 2, 6, 0.84) 100%)',
-    backgroundColor: 'rgba(34, 3, 9, 0.85)',
-    backdropFilter: 'blur(14px) saturate(145%)',
-    WebkitBackdropFilter: 'blur(14px) saturate(145%)',
+    backgroundColor: 'rgba(38, 4, 11, 0.94)',
     borderWidth: 1,
-    borderTopColor: 'rgba(229, 193, 133, 0.42)',
-    borderLeftColor: 'rgba(255, 205, 215, 0.24)',
+    borderTopColor: 'rgba(229, 193, 133, 0.36)',
+    borderLeftColor: 'rgba(229, 193, 133, 0.2)',
     borderRightColor: 'rgba(229, 193, 133, 0.14)',
-    borderBottomColor: 'rgba(229, 193, 133, 0.12)',
-    boxShadow:
-      '0 14px 36px rgba(10, 1, 3, 0.68), inset 0 1px 1px rgba(255, 225, 230, 0.22)',
+    borderBottomColor: 'rgba(229, 193, 133, 0.14)',
+    boxShadow: '0 10px 28px rgba(8, 1, 2, 0.65)',
   },
   default: {
-    backgroundColor: 'rgba(42, 3, 12, 0.9)',
+    backgroundColor: 'rgba(42, 3, 12, 0.95)',
     borderWidth: 1,
     borderTopColor: 'rgba(229, 193, 133, 0.42)',
     borderBottomColor: 'rgba(229, 193, 133, 0.14)',
@@ -83,21 +78,16 @@ const liquidGlassPanel: any = Platform.select({
 
 const liquidGlassBtn: any = Platform.select({
   web: {
-    background:
-      'linear-gradient(160deg, rgba(64, 6, 18, 0.88) 0%, rgba(28, 2, 8, 0.86) 100%)',
-    backgroundColor: 'rgba(48, 4, 13, 0.86)',
-    backdropFilter: 'blur(12px) saturate(150%)',
-    WebkitBackdropFilter: 'blur(12px) saturate(150%)',
+    backgroundColor: 'rgba(58, 5, 16, 0.95)',
     borderWidth: 1,
-    borderTopColor: 'rgba(255, 228, 234, 0.45)',
-    borderLeftColor: 'rgba(255, 200, 210, 0.28)',
+    borderTopColor: 'rgba(229, 193, 133, 0.42)',
+    borderLeftColor: 'rgba(255, 210, 220, 0.22)',
     borderRightColor: 'rgba(229, 193, 133, 0.18)',
-    borderBottomColor: 'rgba(229, 193, 133, 0.15)',
-    boxShadow:
-      '0 6px 18px rgba(10, 1, 3, 0.55), inset 0 1px 1px rgba(255, 235, 240, 0.26)',
+    borderBottomColor: 'rgba(229, 193, 133, 0.16)',
+    boxShadow: '0 4px 12px rgba(8, 1, 2, 0.45)',
   },
   default: {
-    backgroundColor: 'rgba(54, 5, 15, 0.92)',
+    backgroundColor: 'rgba(54, 5, 15, 0.95)',
     borderWidth: 1,
     borderTopColor: 'rgba(255, 228, 234, 0.45)',
     borderBottomColor: 'rgba(229, 193, 133, 0.18)',
@@ -106,20 +96,13 @@ const liquidGlassBtn: any = Platform.select({
 
 const liquidIndicatorStyle: any = Platform.select({
   web: {
-    background:
-      'linear-gradient(145deg, rgba(135, 14, 38, 0.86) 0%, rgba(68, 5, 19, 0.82) 100%)',
-    backdropFilter: 'blur(12px) saturate(165%)',
-    WebkitBackdropFilter: 'blur(12px) saturate(165%)',
+    backgroundColor: 'rgba(128, 12, 36, 0.96)',
     borderWidth: 1,
-    borderTopColor: 'rgba(255, 242, 246, 0.72)',
-    borderLeftColor: 'rgba(255, 225, 232, 0.45)',
-    borderRightColor: 'rgba(229, 193, 133, 0.28)',
-    borderBottomColor: 'rgba(229, 193, 133, 0.22)',
-    boxShadow:
-      '0 8px 22px rgba(0, 0, 0, 0.52), inset 0 1px 2px rgba(255, 248, 250, 0.45)',
+    borderColor: 'rgba(229, 193, 133, 0.65)',
+    boxShadow: '0 4px 14px rgba(0, 0, 0, 0.45)',
   },
   default: {
-    backgroundColor: 'rgba(135, 14, 38, 0.94)',
+    backgroundColor: 'rgba(135, 14, 38, 0.96)',
     borderWidth: 1,
     borderColor: 'rgba(255, 235, 240, 0.58)',
   },

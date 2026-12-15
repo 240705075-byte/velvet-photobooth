@@ -503,14 +503,12 @@ function drawFlourishScroll(
   ctx.fillStyle = color;
   ctx.lineWidth = s(2.2);
 
-  // Tangkai tengah
   ctx.beginPath();
   ctx.moveTo(cx - s(56), cy + s(6));
   ctx.quadraticCurveTo(cx - s(24), cy - s(8), cx, cy + s(2));
   ctx.quadraticCurveTo(cx + s(24), cy - s(8), cx + s(56), cy + s(6));
   ctx.stroke();
 
-  // Sulur melingkar kiri & kanan
   [-1, 1].forEach((dir) => {
     ctx.beginPath();
     ctx.arc(cx + dir * s(28), cy - s(6), s(7), 0, Math.PI * 1.65);
@@ -521,7 +519,6 @@ function drawFlourishScroll(
     ctx.stroke();
   });
 
-  // Hiasan daun di atas tengah
   ctx.beginPath();
   ctx.ellipse(cx, cy - s(9), s(7), s(3.5), 0, 0, Math.PI * 2);
   ctx.fill();
@@ -574,7 +571,6 @@ function drawTicketBottomBlock(
   ctx.stroke();
   ctx.restore();
 
-  // Garis putus-putus sobekan tiket
   ctx.save();
   ctx.setLineDash([s(6), s(5)]);
   ctx.strokeStyle = opts.borderStroke;
@@ -585,7 +581,6 @@ function drawTicketBottomBlock(
   ctx.stroke();
   ctx.restore();
 
-  // Deretan bintang di sisi kiri & kanan foto
   ctx.fillStyle = opts.borderStroke;
   ctx.font = `bold ${s(13)}px sans-serif`;
   ctx.textAlign = 'center';
@@ -594,7 +589,6 @@ function drawTicketBottomBlock(
     ctx.fillText('★', canvasW - s(44), sy);
   }
 
-  // Ornamen ukiran di atas teks bawah
   drawFlourishScroll(ctx, canvasW / 2, tearY + s(24), opts.ornamentColor, s);
 
   ctx.fillStyle = opts.borderStroke;
@@ -723,15 +717,14 @@ export async function renderFinalStripCanvas(
   const canvasH = padTop + photoH * rows + gapY * (rows - 1) + padBottom;
 
   const canvas = document.createElement('canvas');
-  canvas.width = canvasW;
-  canvas.height = canvasH;
+  canvas.width = Math.max(1, canvasW);
+  canvas.height = Math.max(1, canvasH);
   const ctx = canvas.getContext('2d');
   if (!ctx) return '';
 
   ctx.fillStyle = template.bgColor;
   ctx.fillRect(0, 0, canvasW, canvasH);
 
-  // ================= 3 TEMPLATE THEATER TICKET (ASLI + XXL LANY + ABOUT YOU) =================
   if (template.frameStyle === 'theater_ticket_maroon') {
     drawTicketBottomBlock(
       ctx,
