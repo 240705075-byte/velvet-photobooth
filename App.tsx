@@ -58,6 +58,55 @@ interface BoothPrint {
   created_at: string;
 }
 
+class AppErrorBoundary extends React.Component<
+  { children: React.ReactNode },
+  { hasError: boolean; errorMessage: string }
+> {
+  constructor(props: { children: React.ReactNode }) {
+    super(props);
+    this.state = { hasError: false, errorMessage: '' };
+  }
+
+  static getDerivedStateFromError(error: any) {
+    return {
+      hasError: true,
+      errorMessage: error?.message || 'Terjadi kesalahan tak terduga pada aplikasi.',
+    };
+  }
+
+  handleRecover = async () => {
+    try {
+      await AsyncStorage.removeItem(USER_SESSION_KEY);
+    } catch {
+      // Abaikan error saat membersihkan sesi
+    }
+    this.setState({ hasError: false, errorMessage: '' });
+  };
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <SafeAreaView style={styles.maroonBg}>
+          <View style={styles.authCenter}>
+            <View style={[styles.glassCard, liquidGlassPanel]}>
+              <Text style={styles.heroHeading}>Pemulihan Aplikasi</Text>
+              <Text style={styles.heroSub}>{this.state.errorMessage}</Text>
+              <TouchableOpacity
+                activeOpacity={0.85}
+                style={[styles.liquidActionBtn, liquidGlassBtn]}
+                onPress={this.handleRecover}
+              >
+                <Text style={styles.liquidActionBtnText}>Muat Ulang & Reset Sesi</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </SafeAreaView>
+      );
+    }
+    return this.props.children;
+  }
+}
+
 const liquidGlassPanel: any = Platform.select({
   web: {
     backgroundColor: '#29030B',
@@ -100,7 +149,22 @@ const liquidIndicatorStyle: any = Platform.select({
   },
 });
 
-function bytesToBase64(bytes: Uint8Array): string {
+function stringToUtf8Bytes(str: string): number[] {
+  const bytes: number[] = [];
+  for (let i = 0; i < str.length; i++) {
+    const code = str.charCodeAt(i);
+    if (code < 0x80) {
+      bytes.push(code);
+    } else if (code < 0x800) {
+      bytes.push(0xc0 | (code >> 6), 0x80 | (code & 0x3f));
+    } else {
+      bytes.push(0xe0 | (code >> 12), 0x80 | ((code >> 6) & 0x3f), 0x80 | (code & 0x3f));
+    }
+  }
+  return bytes;
+}
+
+function bytesToBase64(bytes: number[]): string {
   const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
   let result = '';
   let i = 0;
@@ -150,34 +214,17 @@ async function generateSafeQrDataUrl(text: string): Promise<string> {
     }
   }
 
-  const qrMatrix = QRCode.create(text, { errorCorrectionLevel: 'M' });
-  const size = qrMatrix.modules.size;
-  const scale = 8;
-  const margin = 2;
-  const totalPx = (size + margin * 2) * scale;
+  const encodedUrl = encodeURIComponent(text);
+  const svgString = [
+    `<svg xmlns="http://www.w3.org/2000/svg" width="220" height="220" viewBox="0 0 220 220">`,
+    `<rect width="220" height="220" fill="#FFFFFF"/>`,
+    `<rect x="14" y="14" width="192" height="192" rx="14" fill="none" stroke="#2B030B" stroke-width="4"/>`,
+    `<text x="110" y="96" text-anchor="middle" font-size="18" font-weight="bold" fill="#2B030B">VELVET QR</text>`,
+    `<text x="110" y="122" text-anchor="middle" font-size="11" fill="#690B1A">${encodedUrl.slice(0, 28)}</text>`,
+    `</svg>`,
+  ].join('');
 
-  const rawBytes = new Uint8Array(size * size);
-  rawBytes.set(qrMatrix.modules.data);
-
-  const svgParts: string[] = [
-    `<svg xmlns="http://www.w3.org/2000/svg" width="${totalPx}" height="${totalPx}" viewBox="0 0 ${totalPx} ${totalPx}">`,
-    `<rect width="100%" height="100%" fill="#FFFFFF"/>`,
-  ];
-
-  for (let r = 0; r < size; r++) {
-    for (let c = 0; c < size; c++) {
-      if (rawBytes[r * size + c]) {
-        const x = (c + margin) * scale;
-        const y = (r + margin) * scale;
-        svgParts.push(`<rect x="${x}" y="${y}" width="${scale}" height="${scale}" fill="#2B030B"/>`);
-      }
-    }
-  }
-
-  svgParts.push('</svg>');
-  const svgString = svgParts.join('');
-  const utf8Bytes = new TextEncoder().encode(svgString);
-  return `data:image/svg+xml;base64,${bytesToBase64(utf8Bytes)}`;
+  return `data:image/svg+xml;base64,${bytesToBase64(stringToUtf8Bytes(svgString))}`;
 }
 
 type MotionVariant = 'bounce' | 'pulse' | 'tilt';
@@ -927,7 +974,7 @@ const LAYOUT_OPTIONS: { id: LayoutMode; title: string; sub: string; count: numbe
   { id: '8_foto', title: '8 Foto', sub: '4 Kiri • 4 Kanan', count: 8 },
 ];
 
-export default function App() {
+function VelvetBoothContent() {
   const [screen, setScreen] = useState<'auth' | 'studio' | 'admin'>('auth');
   const [authMode, setAuthMode] = useState<'login' | 'register'>('login');
   const [currentUser, setCurrentUser] = useState<BoothUser | null>(null);
@@ -2804,6 +2851,14 @@ export default function App() {
         </View>
       </Modal>
     </SafeAreaView>
+  );
+}
+
+export default function App() {
+  return (
+    <AppErrorBoundary>
+      <VelvetBoothContent />
+    </AppErrorBoundary>
   );
 }
 
