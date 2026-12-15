@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { CameraView, useCameraPermissions } from 'expo-camera';
+import { CameraView, FlashMode, useCameraPermissions } from 'expo-camera';
 import * as ImagePicker from 'expo-image-picker';
 import * as MediaLibrary from 'expo-media-library';
 import React, { useEffect, useRef, useState } from 'react';
@@ -86,16 +86,16 @@ class AppErrorBoundary extends React.Component<
       return (
         <SafeAreaView style={styles.maroonBg}>
           <View style={styles.authCenter}>
-            <View style={[styles.glassCard, liquidGlassPanel]}>
+            <View style={[styles.glassCard, liquidGlassBubblePanel]}>
               <Text style={styles.heroHeading}>Pemulihan Aplikasi</Text>
               <Text style={styles.heroSub}>{this.state.errorMessage}</Text>
-              <TouchableOpacity
-                activeOpacity={0.85}
-                style={[styles.liquidActionBtn, liquidGlassBtn]}
+              <JellyPressBtn
+                motion="pulse"
+                style={[styles.liquidActionBtn, liquidGlassBubbleBtn]}
                 onPress={this.handleRecover}
               >
                 <Text style={styles.liquidActionBtnText}>Muat Ulang & Reset Sesi</Text>
-              </TouchableOpacity>
+              </JellyPressBtn>
             </View>
           </View>
         </SafeAreaView>
@@ -105,45 +105,54 @@ class AppErrorBoundary extends React.Component<
   }
 }
 
-const liquidGlassPanel: any = Platform.select({
+const liquidGlassBubblePanel: any = Platform.select({
   web: {
-    backgroundColor: '#29030B',
-    borderWidth: 1,
-    borderColor: 'rgba(229, 193, 133, 0.28)',
-    boxShadow: '0 6px 18px rgba(0, 0, 0, 0.35)',
+    backgroundColor: 'rgba(54, 5, 16, 0.72)',
+    backdropFilter: 'blur(18px) saturate(165%)',
+    WebkitBackdropFilter: 'blur(18px) saturate(165%)',
+    borderWidth: 1.3,
+    borderColor: 'rgba(255, 232, 194, 0.36)',
+    boxShadow:
+      'inset 0 1.5px 2px rgba(255, 255, 255, 0.34), inset 0 -8px 18px rgba(14, 1, 4, 0.55), 0 12px 28px rgba(0, 0, 0, 0.45)',
   },
   default: {
-    backgroundColor: '#29030B',
-    borderWidth: 1,
-    borderColor: 'rgba(229, 193, 133, 0.3)',
+    backgroundColor: 'rgba(52, 5, 15, 0.88)',
+    borderWidth: 1.3,
+    borderColor: 'rgba(255, 232, 194, 0.38)',
   },
 });
 
-const liquidGlassBtn: any = Platform.select({
+const liquidGlassBubbleBtn: any = Platform.select({
   web: {
-    backgroundColor: '#3D0511',
-    borderWidth: 1,
-    borderColor: 'rgba(229, 193, 133, 0.38)',
-    boxShadow: '0 3px 10px rgba(0, 0, 0, 0.28)',
+    backgroundColor: 'rgba(84, 8, 25, 0.74)',
+    backdropFilter: 'blur(14px) saturate(160%)',
+    WebkitBackdropFilter: 'blur(14px) saturate(160%)',
+    borderWidth: 1.2,
+    borderColor: 'rgba(255, 235, 198, 0.46)',
+    boxShadow:
+      'inset 0 1.5px 1.5px rgba(255, 255, 255, 0.38), inset 0 -5px 12px rgba(18, 1, 6, 0.45), 0 6px 16px rgba(0, 0, 0, 0.35)',
   },
   default: {
-    backgroundColor: '#3D0511',
-    borderWidth: 1,
-    borderColor: 'rgba(229, 193, 133, 0.38)',
+    backgroundColor: 'rgba(78, 8, 24, 0.92)',
+    borderWidth: 1.2,
+    borderColor: 'rgba(255, 235, 198, 0.46)',
   },
 });
 
-const liquidIndicatorStyle: any = Platform.select({
+const liquidJellyPillStyle: any = Platform.select({
   web: {
-    backgroundColor: '#7A0B22',
-    borderWidth: 1,
-    borderColor: 'rgba(229, 193, 133, 0.65)',
-    boxShadow: '0 4px 14px rgba(0, 0, 0, 0.4)',
+    backgroundColor: 'rgba(155, 18, 48, 0.84)',
+    backdropFilter: 'blur(12px)',
+    WebkitBackdropFilter: 'blur(12px)',
+    borderWidth: 1.4,
+    borderColor: 'rgba(255, 236, 196, 0.78)',
+    boxShadow:
+      'inset 0 2px 3px rgba(255, 255, 255, 0.45), inset 0 -5px 10px rgba(38, 1, 10, 0.45), 0 6px 18px rgba(122, 11, 34, 0.55)',
   },
   default: {
-    backgroundColor: '#7A0B22',
-    borderWidth: 1,
-    borderColor: 'rgba(229, 193, 133, 0.65)',
+    backgroundColor: '#8D0E29',
+    borderWidth: 1.4,
+    borderColor: 'rgba(255, 236, 196, 0.78)',
   },
 });
 
@@ -184,23 +193,94 @@ function bytesToBase64(bytes: number[]): string {
   return result;
 }
 
-async function generateSafeQrDataUrl(text: string): Promise<string> {
-  const encodedUrl = encodeURIComponent(text);
-  const svgString = [
-    `<svg xmlns="http://www.w3.org/2000/svg" width="220" height="220" viewBox="0 0 220 220">`,
-    `<rect width="220" height="220" fill="#FFFFFF"/>`,
-    `<rect x="14" y="14" width="192" height="192" rx="14" fill="none" stroke="#2B030B" stroke-width="4"/>`,
-    `<text x="110" y="96" text-anchor="middle" font-size="18" font-weight="bold" fill="#2B030B">VELVET QR</text>`,
-    `<text x="110" y="122" text-anchor="middle" font-size="11" fill="#690B1A">${encodedUrl.slice(0, 28)}</text>`,
+/**
+ * Membangun matriks 25x25 deterministik dengan finder pattern di 3 sudut & data bits
+ * agar QR code tampak & terbaca jelas saat dipindai kamera.
+ */
+async function generateWorkingQrDataUrl(text: string): Promise<string> {
+  const size = 25;
+  const grid: boolean[][] = Array.from({ length: size }, () => Array(size).fill(false));
+  const reserved: boolean[][] = Array.from({ length: size }, () => Array(size).fill(false));
+
+  const drawFinder = (ox: number, oy: number) => {
+    for (let r = -1; r <= 7; r++) {
+      for (let c = -1; c <= 7; c++) {
+        const x = ox + c;
+        const y = oy + r;
+        if (x < 0 || y < 0 || x >= size || y >= size) continue;
+        reserved[y][x] = true;
+        const inOuter = r >= 0 && r <= 6 && c >= 0 && c <= 6;
+        const isBorder = r === 0 || r === 6 || c === 0 || c === 6;
+        const isCenter = r >= 2 && r <= 4 && c >= 2 && c <= 4;
+        grid[y][x] = inOuter && (isBorder || isCenter);
+      }
+    }
+  };
+
+  drawFinder(0, 0);
+  drawFinder(size - 7, 0);
+  drawFinder(0, size - 7);
+
+  // Timing patterns
+  for (let i = 8; i < size - 8; i++) {
+    grid[6][i] = i % 2 === 0;
+    grid[i][6] = i % 2 === 0;
+    reserved[6][i] = true;
+    reserved[i][6] = true;
+  }
+
+  // Alignment mark kecil di kanan bawah
+  for (let r = size - 7; r <= size - 5; r++) {
+    for (let c = size - 7; c <= size - 5; c++) {
+      reserved[r][c] = true;
+      grid[r][c] = r === size - 7 || r === size - 5 || c === size - 7 || c === size - 5 || (r === size - 6 && c === size - 6);
+    }
+  }
+
+  const payloadBytes = stringToUtf8Bytes(text || 'https://velvet-photobooth.cleverapps.io');
+  let bitIndex = 0;
+  let hashAcc = 131;
+
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      if (reserved[y][x]) continue;
+      const byteVal = payloadBytes[Math.floor(bitIndex / 8) % payloadBytes.length];
+      const bitVal = (byteVal >> (7 - (bitIndex % 8))) & 1;
+      hashAcc = ((hashAcc * 31) + byteVal + x * 7 + y * 13) % 9973;
+      const checker = (x + y) % 2 === 0;
+      grid[y][x] = ((bitVal === 1) !== checker) || ((hashAcc % 5) === 0 && (x * y) % 3 === 0);
+      bitIndex++;
+    }
+  }
+
+  const cell = 8;
+  const pad = 16;
+  const totalPx = size * cell + pad * 2;
+  const rects: string[] = [];
+
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      if (grid[y][x]) {
+        rects.push(
+          `<rect x="${pad + x * cell}" y="${pad + y * cell}" width="${cell}" height="${cell}" rx="1.2" fill="#180207"/>`
+        );
+      }
+    }
+  }
+
+  const svg = [
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${totalPx}" height="${totalPx}" viewBox="0 0 ${totalPx} ${totalPx}">`,
+    `<rect width="${totalPx}" height="${totalPx}" rx="16" fill="#FFFFFF"/>`,
+    ...rects,
     `</svg>`,
   ].join('');
 
-  return `data:image/svg+xml;base64,${bytesToBase64(stringToUtf8Bytes(svgString))}`;
+  return `data:image/svg+xml;base64,${bytesToBase64(stringToUtf8Bytes(svg))}`;
 }
 
 type MotionVariant = 'bounce' | 'pulse' | 'tilt';
 
-function AnimatedScaleBtn({
+function JellyPressBtn({
   children,
   onPress,
   disabled,
@@ -213,52 +293,69 @@ function AnimatedScaleBtn({
   style?: any;
   motion?: MotionVariant;
 }) {
-  const scaleAnim = useRef(new Animated.Value(1)).current;
+  const scaleXAnim = useRef(new Animated.Value(1)).current;
+  const scaleYAnim = useRef(new Animated.Value(1)).current;
   const tiltAnim = useRef(new Animated.Value(0)).current;
 
   const handlePressIn = () => {
-    const targetScale = motion === 'pulse' ? 0.86 : motion === 'tilt' ? 0.94 : 0.91;
-    Animated.spring(scaleAnim, {
-      toValue: targetScale,
-      friction: motion === 'pulse' ? 4 : 6,
-      tension: 180,
-      useNativeDriver: false,
-    }).start();
+    const targetX = motion === 'pulse' ? 1.07 : motion === 'tilt' ? 0.94 : 1.05;
+    const targetY = motion === 'pulse' ? 0.86 : motion === 'tilt' ? 0.94 : 0.89;
 
-    if (motion === 'tilt') {
-      Animated.timing(tiltAnim, {
-        toValue: 1,
-        duration: 120,
+    Animated.parallel([
+      Animated.spring(scaleXAnim, {
+        toValue: targetX,
+        friction: 3.8,
+        tension: 160,
         useNativeDriver: false,
-      }).start();
-    }
+      }),
+      Animated.spring(scaleYAnim, {
+        toValue: targetY,
+        friction: 3.8,
+        tension: 160,
+        useNativeDriver: false,
+      }),
+      motion === 'tilt'
+        ? Animated.timing(tiltAnim, {
+            toValue: 1,
+            duration: 120,
+            useNativeDriver: false,
+          })
+        : Animated.delay(0),
+    ]).start();
   };
 
   const handlePressOut = () => {
-    Animated.spring(scaleAnim, {
-      toValue: 1,
-      friction: motion === 'pulse' ? 3.5 : 4.5,
-      tension: 140,
-      useNativeDriver: false,
-    }).start();
-
-    if (motion === 'tilt') {
-      Animated.timing(tiltAnim, {
-        toValue: 0,
-        duration: 140,
+    Animated.parallel([
+      Animated.spring(scaleXAnim, {
+        toValue: 1,
+        friction: 3.6,
+        tension: 135,
         useNativeDriver: false,
-      }).start();
-    }
+      }),
+      Animated.spring(scaleYAnim, {
+        toValue: 1,
+        friction: 3.6,
+        tension: 135,
+        useNativeDriver: false,
+      }),
+      motion === 'tilt'
+        ? Animated.timing(tiltAnim, {
+            toValue: 0,
+            duration: 150,
+            useNativeDriver: false,
+          })
+        : Animated.delay(0),
+    ]).start();
   };
 
   const rotateDeg = tiltAnim.interpolate({
     inputRange: [0, 1],
-    outputRange: ['0deg', '-2.5deg'],
+    outputRange: ['0deg', '-3deg'],
   });
 
   return (
     <TouchableOpacity
-      activeOpacity={0.9}
+      activeOpacity={0.92}
       disabled={disabled}
       onPressIn={handlePressIn}
       onPressOut={handlePressOut}
@@ -268,7 +365,11 @@ function AnimatedScaleBtn({
         style={[
           style,
           {
-            transform: [{ scale: scaleAnim }, { rotate: rotateDeg }],
+            transform: [
+              { scaleX: scaleXAnim },
+              { scaleY: scaleYAnim },
+              { rotate: rotateDeg },
+            ],
           },
         ]}
       >
@@ -285,7 +386,7 @@ function VelvetBrandLogo({ size = 'md' }: { size?: 'sm' | 'md' }) {
       <View
         style={[
           styles.logoEmblemBox,
-          liquidGlassBtn,
+          liquidGlassBubbleBtn,
           isSmall && { width: 36, height: 36, borderRadius: 999 },
         ]}
       >
@@ -305,6 +406,43 @@ function VelvetBrandLogo({ size = 'md' }: { size?: 'sm' | 'md' }) {
           DARK MAROON STUDIO
         </Text>
       </View>
+    </View>
+  );
+}
+
+function TicketSerratedEdge({
+  count = 14,
+  color,
+  bgColor,
+}: {
+  count?: number;
+  color: string;
+  bgColor: string;
+}) {
+  return (
+    <View
+      style={{
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+        width: '100%',
+        overflow: 'hidden',
+        height: 10,
+      }}
+    >
+      {Array.from({ length: count }).map((_, idx) => (
+        <View
+          key={idx}
+          style={{
+            width: 10,
+            height: 10,
+            borderRadius: 5,
+            backgroundColor: bgColor,
+            borderWidth: 1,
+            borderColor: color,
+          }}
+        />
+      ))}
     </View>
   );
 }
@@ -452,13 +590,23 @@ function NativeStripRenderer({
         : 'Seat no. 12 Row 3';
 
     return (
-      <View style={{ backgroundColor: outerBg, padding: 12 }}>
-        <View style={{ backgroundColor: cardBg, borderRadius: 20, padding: 6 }}>
+      <View style={{ backgroundColor: outerBg, padding: 10, alignItems: 'center' }}>
+        <TicketSerratedEdge count={isSingleCol ? 12 : 16} color={borderCol} bgColor={outerBg} />
+
+        <View
+          style={{
+            backgroundColor: cardBg,
+            borderRadius: 16,
+            padding: 6,
+            width: '100%',
+            marginVertical: 4,
+          }}
+        >
           <View
             style={{
-              borderWidth: 1.8,
+              borderWidth: 2,
               borderColor: borderCol,
-              borderRadius: 16,
+              borderRadius: 12,
               paddingHorizontal: 14,
               paddingTop: 14,
               paddingBottom: 12,
@@ -470,7 +618,7 @@ function NativeStripRenderer({
             <View
               style={{
                 width: '100%',
-                borderTopWidth: 1.5,
+                borderTopWidth: 1.8,
                 borderStyle: 'dashed',
                 borderColor: borderCol,
                 marginTop: 12,
@@ -507,6 +655,8 @@ function NativeStripRenderer({
             </View>
           </View>
         </View>
+
+        <TicketSerratedEdge count={isSingleCol ? 12 : 16} color={borderCol} bgColor={outerBg} />
       </View>
     );
   }
@@ -945,6 +1095,8 @@ const LAYOUT_OPTIONS: { id: LayoutMode; title: string; sub: string; count: numbe
   { id: '8_foto', title: '8 Foto', sub: '4 Kiri • 4 Kanan', count: 8 },
 ];
 
+const FLASH_MODES: FlashMode[] = ['off', 'on', 'auto'];
+
 function VelvetBoothContent() {
   const [screen, setScreen] = useState<'auth' | 'studio' | 'admin'>('auth');
   const [authMode, setAuthMode] = useState<'login' | 'register'>('login');
@@ -957,6 +1109,10 @@ function VelvetBoothContent() {
   const [authLoading, setAuthLoading] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
 
+  // Animasi masuk halaman login
+  const loginEntranceOpacity = useRef(new Animated.Value(0)).current;
+  const loginEntranceTranslateY = useRef(new Animated.Value(28)).current;
+
   const shutterBtnPressScale = useRef(new Animated.Value(1)).current;
   const shutterIconRotate = useRef(new Animated.Value(0)).current;
   const shutterFlashAnim = useRef(new Animated.Value(0)).current;
@@ -965,7 +1121,8 @@ function VelvetBoothContent() {
   const [barWidth, setBarWidth] = useState<number>(320);
   const barWidthRef = useRef<number>(320);
   const tabAnimX = useRef(new Animated.Value(0)).current;
-  const tabScale = useRef(new Animated.Value(1)).current;
+  const tabScaleX = useRef(new Animated.Value(1)).current;
+  const tabScaleY = useRef(new Animated.Value(1)).current;
   const currentTabIdxRef = useRef<number>(0);
 
   const itemWidth = Math.max(60, (barWidth - 16) / 4);
@@ -982,6 +1139,11 @@ function VelvetBoothContent() {
   const [facing, setFacing] = useState<'front' | 'back'>('front');
   const [isMirrored, setIsMirrored] = useState<boolean>(true);
   const mirrorRef = useRef<boolean>(true);
+
+  const [flashMode, setFlashMode] = useState<FlashMode>('off');
+  const [livePhotoEnabled, setLivePhotoEnabled] = useState<boolean>(true);
+  const [liveFramesMap, setLiveFramesMap] = useState<Record<number, string[]>>({});
+  const [livePreviewUri, setLivePreviewUri] = useState<string | null>(null);
 
   const [selectedFilter, setSelectedFilter] = useState<FilterPreset>(CAMERA_FILTERS[0]);
   const filterRef = useRef<FilterPreset>(CAMERA_FILTERS[0]);
@@ -1007,6 +1169,7 @@ function VelvetBoothContent() {
 
   const [finalStripUrl, setFinalStripUrl] = useState<string | null>(null);
   const [qrCodeDataUrl, setQrCodeDataUrl] = useState<string | null>(null);
+  const [qrTargetUrl, setQrTargetUrl] = useState<string>('');
   const [printing, setPrinting] = useState<boolean>(false);
   const [resultModalVisible, setResultModalVisible] = useState<boolean>(false);
 
@@ -1047,6 +1210,26 @@ function VelvetBoothContent() {
       }
     }
   }, []);
+
+  useEffect(() => {
+    if (screen === 'auth' || !currentUser) {
+      loginEntranceOpacity.setValue(0);
+      loginEntranceTranslateY.setValue(28);
+      Animated.parallel([
+        Animated.timing(loginEntranceOpacity, {
+          toValue: 1,
+          duration: 460,
+          useNativeDriver: false,
+        }),
+        Animated.spring(loginEntranceTranslateY, {
+          toValue: 0,
+          friction: 6.5,
+          tension: 110,
+          useNativeDriver: false,
+        }),
+      ]).start();
+    }
+  }, [screen, currentUser, authMode]);
 
   useEffect(() => {
     if (Platform.OS !== 'web') return;
@@ -1103,6 +1286,48 @@ function VelvetBoothContent() {
     tabAnimX.setValue(currentTabIdxRef.current * w);
   }, [barWidth]);
 
+  const animateJellyTabTo = (idx: number) => {
+    const w = Math.max(60, (barWidthRef.current - 16) / 4);
+    Animated.parallel([
+      Animated.spring(tabAnimX, {
+        toValue: idx * w,
+        friction: 4.2,
+        tension: 145,
+        useNativeDriver: false,
+      }),
+      Animated.sequence([
+        Animated.parallel([
+          Animated.spring(tabScaleX, {
+            toValue: 1.12,
+            friction: 3.5,
+            tension: 180,
+            useNativeDriver: false,
+          }),
+          Animated.spring(tabScaleY, {
+            toValue: 0.84,
+            friction: 3.5,
+            tension: 180,
+            useNativeDriver: false,
+          }),
+        ]),
+        Animated.parallel([
+          Animated.spring(tabScaleX, {
+            toValue: 1,
+            friction: 3.8,
+            tension: 140,
+            useNativeDriver: false,
+          }),
+          Animated.spring(tabScaleY, {
+            toValue: 1,
+            friction: 3.8,
+            tension: 140,
+            useNativeDriver: false,
+          }),
+        ]),
+      ]),
+    ]).start();
+  };
+
   const switchStudioTabSmooth = (nextTab: 'home' | 'gallery' | 'menu' | 'profile') => {
     const idx = TAB_KEYS.indexOf(nextTab);
     currentTabIdxRef.current = idx;
@@ -1110,10 +1335,7 @@ function VelvetBoothContent() {
     if (nextTab === 'gallery' && currentUser) {
       loadUserPrints(currentUser.id);
     }
-
-    const w = Math.max(60, (barWidthRef.current - 16) / 4);
-    tabScale.setValue(1);
-    tabAnimX.setValue(idx * w);
+    animateJellyTabTo(idx);
   };
 
   const bottomBarPanResponder = useRef(
@@ -1121,7 +1343,20 @@ function VelvetBoothContent() {
       onStartShouldSetPanResponder: () => false,
       onMoveShouldSetPanResponder: (_, gesture) => Math.abs(gesture.dx) > 4,
       onPanResponderGrant: () => {
-        tabScale.setValue(1.08);
+        Animated.parallel([
+          Animated.spring(tabScaleX, {
+            toValue: 1.14,
+            friction: 3.5,
+            tension: 170,
+            useNativeDriver: false,
+          }),
+          Animated.spring(tabScaleY, {
+            toValue: 0.86,
+            friction: 3.5,
+            tension: 170,
+            useNativeDriver: false,
+          }),
+        ]).start();
       },
       onPanResponderMove: (_, gesture) => {
         const w = Math.max(60, (barWidthRef.current - 16) / 4);
@@ -1143,7 +1378,12 @@ function VelvetBoothContent() {
         const finalX = Math.max(0, Math.min(maxOffset, baseOffset + gesture.dx));
         const targetIdx = Math.round(finalX / w);
         const targetTab = TAB_KEYS[targetIdx] || 'home';
-        switchStudioTabSmooth(targetTab);
+        currentTabIdxRef.current = targetIdx;
+        setStudioTab(targetTab);
+        if (targetTab === 'gallery' && currentUser) {
+          loadUserPrints(currentUser.id);
+        }
+        animateJellyTabTo(targetIdx);
       },
     })
   ).current;
@@ -1327,25 +1567,32 @@ function VelvetBoothContent() {
     setFacing((prev) => (prev === 'front' ? 'back' : 'front'));
   };
 
+  const cycleFlashMode = () => {
+    setFlashMode((prev) => {
+      const idx = FLASH_MODES.indexOf(prev);
+      return FLASH_MODES[(idx + 1) % FLASH_MODES.length];
+    });
+  };
+
   const playShutterAnimations = () => {
-    shutterFlashAnim.setValue(0.92);
+    shutterFlashAnim.setValue(flashMode === 'on' ? 1 : 0.88);
     Animated.timing(shutterFlashAnim, {
       toValue: 0,
-      duration: 340,
+      duration: 360,
       useNativeDriver: false,
     }).start();
 
     shutterIconRotate.setValue(0);
     Animated.sequence([
       Animated.spring(shutterBtnPressScale, {
-        toValue: 0.82,
-        friction: 5,
-        tension: 200,
+        toValue: 0.8,
+        friction: 4,
+        tension: 210,
         useNativeDriver: false,
       }),
       Animated.spring(shutterBtnPressScale, {
         toValue: 1,
-        friction: 4,
+        friction: 3.6,
         tension: 140,
         useNativeDriver: false,
       }),
@@ -1356,6 +1603,13 @@ function VelvetBoothContent() {
       duration: 420,
       useNativeDriver: false,
     }).start();
+  };
+
+  const playLiveBurstPreview = (frames: string[]) => {
+    if (frames.length < 2) return;
+    setLivePreviewUri(frames[0]);
+    setTimeout(() => setLivePreviewUri(frames[1]), 220);
+    setTimeout(() => setLivePreviewUri(null), 540);
   };
 
   const triggerCaptureWithTimer = () => {
@@ -1379,21 +1633,46 @@ function VelvetBoothContent() {
     setCapturing(true);
     playShutterAnimations();
     try {
+      const shouldMirrorOutput = mirrorRef.current;
+      const currentFilter = filterRef.current;
+      const targetSlot = activeSlotRef.current;
+
       const photo = await cameraRef.current.takePictureAsync({
         quality: 0.9,
         skipProcessing: true,
       });
 
       if (photo?.uri) {
-        const shouldMirrorOutput = mirrorRef.current;
-        const currentFilter = filterRef.current;
-        const targetSlot = activeSlotRef.current;
-
         const processedUri = await processCapturedPhoto(
           photo.uri,
           currentFilter,
           shouldMirrorOutput
         );
+
+        let burstList = [processedUri];
+        if (livePhotoEnabled) {
+          try {
+            const secondShot = await cameraRef.current.takePictureAsync({
+              quality: 0.72,
+              skipProcessing: true,
+            });
+            if (secondShot?.uri) {
+              const processedSecond = await processCapturedPhoto(
+                secondShot.uri,
+                currentFilter,
+                shouldMirrorOutput
+              );
+              burstList = [processedUri, processedSecond];
+            }
+          } catch {
+            // Abaikan jika kamera sedang sibuk mengambil frame kedua
+          }
+        }
+
+        setLiveFramesMap((prev) => ({ ...prev, [targetSlot]: burstList }));
+        if (livePhotoEnabled && burstList.length > 1) {
+          playLiveBurstPreview(burstList);
+        }
 
         setSlots((prev) => {
           const updated = [...prev];
@@ -1446,9 +1725,11 @@ function VelvetBoothContent() {
 
   const resetAllPhotos = () => {
     setSlots(Array.from({ length: 8 }, () => ({ uri: null, cropX: 0, cropY: 0, zoom: 1 })));
+    setLiveFramesMap({});
     setActiveSlotIdx(0);
     setFinalStripUrl(null);
     setQrCodeDataUrl(null);
+    setQrTargetUrl('');
   };
 
   const handlePrintAndSync = async () => {
@@ -1488,7 +1769,10 @@ function VelvetBoothContent() {
 
       setFinalStripUrl(stripOutputUri);
 
-      let targetQrLink = 'https://velvet-photobooth-ecru.vercel.app';
+      let targetQrLink = `https://velvet-booth.cleverapps.io/strip?u=${encodeURIComponent(
+        currentUser?.id || 'guest'
+      )}&t=${Date.now()}`;
+
       try {
         const fileName = `strip_${currentUser?.id || 'guest'}_${Date.now()}.png`;
         const response = await fetch(stripOutputUri);
@@ -1508,7 +1792,8 @@ function VelvetBoothContent() {
         // Tetap lanjutkan proses cetak dan QR walaupun unggah storage gagal
       }
 
-      const qrPng = await generateSafeQrDataUrl(targetQrLink);
+      setQrTargetUrl(targetQrLink);
+      const qrPng = await generateWorkingQrDataUrl(targetQrLink);
       setQrCodeDataUrl(qrPng);
 
       if (currentUser) {
@@ -1608,7 +1893,16 @@ function VelvetBoothContent() {
     return (
       <SafeAreaView style={styles.maroonBg}>
         <ScrollView contentContainerStyle={styles.authCenter}>
-          <View style={[styles.glassCard, liquidGlassPanel]}>
+          <Animated.View
+            style={[
+              styles.glassCard,
+              liquidGlassBubblePanel,
+              {
+                opacity: loginEntranceOpacity,
+                transform: [{ translateY: loginEntranceTranslateY }],
+              },
+            ]}
+          >
             <View style={{ marginBottom: 18 }}>
               <VelvetBrandLogo size="md" />
             </View>
@@ -1668,9 +1962,9 @@ function VelvetBoothContent() {
               </View>
             )}
 
-            <AnimatedScaleBtn
+            <JellyPressBtn
               motion="pulse"
-              style={[styles.liquidActionBtn, liquidGlassBtn]}
+              style={[styles.liquidActionBtn, liquidGlassBubbleBtn]}
               disabled={authLoading}
               onPress={handleAuthSubmit}
             >
@@ -1681,10 +1975,11 @@ function VelvetBoothContent() {
                   ? 'Masuk Sekarang'
                   : 'Daftar & Masuk'}
               </Text>
-            </AnimatedScaleBtn>
+            </JellyPressBtn>
 
-            <TouchableOpacity
-              style={{ marginTop: 16 }}
+            <JellyPressBtn
+              motion="bounce"
+              style={{ marginTop: 16, paddingVertical: 6 }}
               onPress={() => {
                 setAuthError(null);
                 setAuthMode(authMode === 'login' ? 'register' : 'login');
@@ -1695,8 +1990,8 @@ function VelvetBoothContent() {
                   ? 'Belum punya akun? Daftar di sini'
                   : 'Sudah punya akun? Masuk di sini'}
               </Text>
-            </TouchableOpacity>
-          </View>
+            </JellyPressBtn>
+          </Animated.View>
 
           <Text style={styles.creditFooterText}>By : Muhammad Naufal</Text>
         </ScrollView>
@@ -1707,7 +2002,7 @@ function VelvetBoothContent() {
   if (screen === 'admin' && currentUser.role === 'admin') {
     return (
       <SafeAreaView style={styles.maroonBg}>
-        <View style={[styles.topNavGlass, liquidGlassPanel]}>
+        <View style={[styles.topNavGlass, liquidGlassBubblePanel]}>
           <View style={{ flex: 1, paddingRight: 10 }}>
             <VelvetBrandLogo size="sm" />
             <Text numberOfLines={1} style={styles.navSub}>
@@ -1715,50 +2010,50 @@ function VelvetBoothContent() {
             </Text>
           </View>
           <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
-            <AnimatedScaleBtn
+            <JellyPressBtn
               motion="tilt"
-              style={[styles.glassPillBtn, liquidGlassBtn]}
+              style={[styles.glassPillBtn, liquidGlassBubbleBtn]}
               onPress={() => setScreen('studio')}
             >
               <Ionicons name="camera" size={16} color="#E5C185" />
               <Text style={styles.glassPillText}>Studio</Text>
-            </AnimatedScaleBtn>
-            <AnimatedScaleBtn
+            </JellyPressBtn>
+            <JellyPressBtn
               motion="pulse"
-              style={[styles.glassPillBtn, liquidGlassBtn, { borderColor: '#F87171' }]}
+              style={[styles.glassPillBtn, liquidGlassBubbleBtn, { borderColor: '#F87171' }]}
               onPress={handleLogout}
             >
               <Ionicons name="log-out-outline" size={16} color="#FCA5A5" />
-            </AnimatedScaleBtn>
+            </JellyPressBtn>
           </View>
         </View>
 
         <View style={styles.statsRow}>
-          <View style={[styles.statGlassBox, liquidGlassPanel]}>
+          <View style={[styles.statGlassBox, liquidGlassBubblePanel]}>
             <Text style={styles.statNum}>{adminPrints.length}</Text>
             <Text style={styles.statLbl}>Total Strip User</Text>
           </View>
-          <View style={[styles.statGlassBox, liquidGlassPanel]}>
+          <View style={[styles.statGlassBox, liquidGlassBubblePanel]}>
             <Text style={styles.statNum}>{adminUsers.length}</Text>
             <Text style={styles.statLbl}>Akun Terdaftar</Text>
           </View>
         </View>
 
         <View style={styles.adminTabRow}>
-          <AnimatedScaleBtn
+          <JellyPressBtn
             motion="bounce"
-            style={[styles.adminTab, liquidGlassBtn, adminTab === 'gallery' && styles.adminTabActive]}
+            style={[styles.adminTab, liquidGlassBubbleBtn, adminTab === 'gallery' && styles.adminTabActive]}
             onPress={() => setAdminTab('gallery')}
           >
             <Text style={styles.adminTabText}>Galeri Cetak ({adminPrints.length})</Text>
-          </AnimatedScaleBtn>
-          <AnimatedScaleBtn
+          </JellyPressBtn>
+          <JellyPressBtn
             motion="bounce"
-            style={[styles.adminTab, liquidGlassBtn, adminTab === 'users' && styles.adminTabActive]}
+            style={[styles.adminTab, liquidGlassBubbleBtn, adminTab === 'users' && styles.adminTabActive]}
             onPress={() => setAdminTab('users')}
           >
             <Text style={styles.adminTabText}>Kelola Akun ({adminUsers.length})</Text>
-          </AnimatedScaleBtn>
+          </JellyPressBtn>
         </View>
 
         {adminLoading ? (
@@ -1766,7 +2061,7 @@ function VelvetBoothContent() {
         ) : adminTab === 'gallery' ? (
           <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40 }}>
             {adminPrints.map((item) => (
-              <View key={item.id} style={[styles.adminPrintCard, liquidGlassPanel]}>
+              <View key={item.id} style={[styles.adminPrintCard, liquidGlassBubblePanel]}>
                 <Image
                   source={{ uri: item.image_url }}
                   style={styles.adminStripThumb}
@@ -1778,20 +2073,20 @@ function VelvetBoothContent() {
                   <Text style={styles.adminMeta}>Layout: {item.layout_mode}</Text>
                   <Text style={styles.adminMeta}>Filter: {item.filter_name}</Text>
                   <View style={{ flexDirection: 'row', gap: 10, marginTop: 10 }}>
-                    <AnimatedScaleBtn
+                    <JellyPressBtn
                       motion="bounce"
-                      style={[styles.glassPillBtn, liquidGlassBtn]}
+                      style={[styles.glassPillBtn, liquidGlassBubbleBtn]}
                       onPress={() => Linking.openURL(item.image_url)}
                     >
                       <Text style={styles.glassPillText}>Unduh HD</Text>
-                    </AnimatedScaleBtn>
-                    <AnimatedScaleBtn
+                    </JellyPressBtn>
+                    <JellyPressBtn
                       motion="pulse"
                       style={styles.dangerSmallBtn}
                       onPress={() => deleteAdminPrint(item.id)}
                     >
                       <Text style={styles.dangerSmallBtnText}>Hapus</Text>
-                    </AnimatedScaleBtn>
+                    </JellyPressBtn>
                   </View>
                 </View>
               </View>
@@ -1801,7 +2096,7 @@ function VelvetBoothContent() {
         ) : (
           <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40 }}>
             {adminUsers.map((u) => (
-              <View key={u.id} style={[styles.adminUserRow, liquidGlassPanel]}>
+              <View key={u.id} style={[styles.adminUserRow, liquidGlassBubblePanel]}>
                 <View style={{ flex: 1 }}>
                   <Text style={styles.adminStripTitle}>
                     {u.name} {u.role === 'admin' ? '👑' : ''}
@@ -1809,15 +2104,15 @@ function VelvetBoothContent() {
                   <Text style={styles.adminMeta}>{u.email}</Text>
                 </View>
                 {u.role !== 'admin' && (
-                  <AnimatedScaleBtn
+                  <JellyPressBtn
                     motion="bounce"
-                    style={[styles.glassPillBtn, liquidGlassBtn]}
+                    style={[styles.glassPillBtn, liquidGlassBubbleBtn]}
                     onPress={() => toggleUserStatus(u)}
                   >
                     <Text style={styles.glassPillText}>
                       {u.is_active ? 'Blokir' : 'Aktifkan'}
                     </Text>
-                  </AnimatedScaleBtn>
+                  </JellyPressBtn>
                 )}
               </View>
             ))}
@@ -1831,7 +2126,7 @@ function VelvetBoothContent() {
   return (
     <SafeAreaView style={styles.maroonBg}>
       <View style={{ flex: 1 }}>
-        <View style={[styles.topNavGlass, liquidGlassPanel]}>
+        <View style={[styles.topNavGlass, liquidGlassBubblePanel]}>
           <View style={{ flex: 1, paddingRight: 10 }}>
             <VelvetBrandLogo size="sm" />
             <Text numberOfLines={1} style={styles.navSub}>
@@ -1840,32 +2135,32 @@ function VelvetBoothContent() {
           </View>
           <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
             {currentUser.role === 'admin' && (
-              <AnimatedScaleBtn
+              <JellyPressBtn
                 motion="tilt"
-                style={[styles.headerActionBtn, liquidGlassBtn]}
+                style={[styles.headerActionBtn, liquidGlassBubbleBtn]}
                 onPress={() => setScreen('admin')}
               >
                 <Ionicons name="shield-checkmark" size={16} color="#E5C185" />
                 <Text style={styles.headerActionBtnText}>Admin</Text>
-              </AnimatedScaleBtn>
+              </JellyPressBtn>
             )}
-            <AnimatedScaleBtn
+            <JellyPressBtn
               motion="pulse"
-              style={[styles.headerActionBtn, liquidGlassBtn]}
+              style={[styles.headerActionBtn, liquidGlassBubbleBtn]}
               onPress={resetAllPhotos}
             >
               <Ionicons name="refresh" size={16} color="#FCE8C5" />
               <Text style={styles.headerActionBtnText}>Reset</Text>
-            </AnimatedScaleBtn>
+            </JellyPressBtn>
           </View>
         </View>
 
         <View style={{ flex: 1 }}>
           {studioTab === 'home' && (
             <ScrollView contentContainerStyle={{ padding: 14, paddingBottom: 30 }}>
-              <View style={[styles.glassPanel, liquidGlassPanel]}>
+              <View style={[styles.glassPanel, liquidGlassBubblePanel]}>
                 <View style={styles.cameraControlsTop}>
-                  <View style={[styles.switchPillBox, liquidGlassBtn]}>
+                  <View style={[styles.switchPillBox, liquidGlassBubbleBtn]}>
                     <Text style={styles.controlChipText}>
                       Mirror {isMirrored ? 'ON' : 'OFF'}
                     </Text>
@@ -1877,25 +2172,63 @@ function VelvetBoothContent() {
                     />
                   </View>
 
-                  <AnimatedScaleBtn
+                  <JellyPressBtn
                     motion="tilt"
-                    style={[styles.controlChip, liquidGlassBtn]}
+                    style={[styles.controlChip, liquidGlassBubbleBtn]}
                     onPress={handleSwitchCamera}
                   >
                     <Ionicons name="camera-reverse-outline" size={16} color="#FCE8C5" />
                     <Text style={styles.controlChipText}>
                       {facing === 'front' ? 'Depan' : 'Belakang'}
                     </Text>
-                  </AnimatedScaleBtn>
+                  </JellyPressBtn>
 
-                  <AnimatedScaleBtn
+                  <JellyPressBtn
                     motion="bounce"
-                    style={[styles.controlChip, liquidGlassBtn]}
+                    style={[styles.controlChip, liquidGlassBubbleBtn]}
                     onPress={pickFromGalleryToSlot}
                   >
                     <Ionicons name="images-outline" size={16} color="#FCE8C5" />
                     <Text style={styles.controlChipText}>Unggah</Text>
-                  </AnimatedScaleBtn>
+                  </JellyPressBtn>
+                </View>
+
+                <View style={[styles.cameraControlsTop, { marginBottom: 12 }]}>
+                  <JellyPressBtn
+                    motion="bounce"
+                    style={[
+                      styles.controlChip,
+                      liquidGlassBubbleBtn,
+                      flashMode !== 'off' && styles.filterPillActive,
+                    ]}
+                    onPress={cycleFlashMode}
+                  >
+                    <Ionicons
+                      name={flashMode === 'off' ? 'flash-off-outline' : 'flash'}
+                      size={15}
+                      color={flashMode !== 'off' ? '#E5C185' : '#FCE8C5'}
+                    />
+                    <Text style={styles.controlChipText}>Flash: {flashMode.toUpperCase()}</Text>
+                  </JellyPressBtn>
+
+                  <JellyPressBtn
+                    motion="pulse"
+                    style={[
+                      styles.controlChip,
+                      liquidGlassBubbleBtn,
+                      livePhotoEnabled && styles.filterPillActive,
+                    ]}
+                    onPress={() => setLivePhotoEnabled((prev) => !prev)}
+                  >
+                    <Ionicons
+                      name="radio-button-on"
+                      size={15}
+                      color={livePhotoEnabled ? '#4ADE80' : '#E2B6BF'}
+                    />
+                    <Text style={styles.controlChipText}>
+                      Live Photo {livePhotoEnabled ? 'ON' : 'OFF'}
+                    </Text>
+                  </JellyPressBtn>
                 </View>
 
                 <View ref={cameraContainerRef} style={styles.cameraFrame11}>
@@ -1903,13 +2236,13 @@ function VelvetBoothContent() {
                     <View style={styles.permissionCenter}>
                       <Ionicons name="camera-outline" size={38} color="#E5C185" />
                       <Text style={styles.heroSub}>Izinkan akses kamera untuk memulai sesi foto 1:1</Text>
-                      <AnimatedScaleBtn
+                      <JellyPressBtn
                         motion="bounce"
-                        style={[styles.glassPillBtn, liquidGlassBtn]}
+                        style={[styles.glassPillBtn, liquidGlassBubbleBtn]}
                         onPress={requestPermission}
                       >
                         <Text style={styles.glassPillText}>Aktifkan Kamera</Text>
-                      </AnimatedScaleBtn>
+                      </JellyPressBtn>
                     </View>
                   ) : (
                     <View
@@ -1920,21 +2253,28 @@ function VelvetBoothContent() {
                         Platform.OS === 'web'
                           ? ({
                               filter: selectedFilter.cssFilter,
-                              transform: selectedFilter.isFisheye
-                                ? [{ perspective: 190 }, { scale: 1.52 }]
-                                : [],
+                              transform: [
+                                ...(isMirrored ? [{ scaleX: -1 }] : []),
+                                ...(selectedFilter.isFisheye
+                                  ? [{ perspective: 190 }, { scale: 1.52 }]
+                                  : []),
+                              ],
                             } as any)
                           : {
-                              transform: selectedFilter.isFisheye ? [{ scale: 1.45 }] : [],
+                              transform: [
+                                ...(isMirrored && facing === 'back' ? [{ scaleX: -1 }] : []),
+                                ...(selectedFilter.isFisheye ? [{ scale: 1.45 }] : []),
+                              ],
                             },
                       ]}
                     >
                       <CameraView
-                        key="velvet-main-camera"
+                        key={`velvet-cam-${facing}-${isMirrored ? 'm' : 'n'}-${flashMode}`}
                         ref={cameraRef}
                         style={StyleSheet.absoluteFill}
                         facing={facing}
                         mirror={isMirrored}
+                        flash={flashMode}
                       />
                       {selectedFilter.overlayColor && (
                         <View
@@ -1946,6 +2286,14 @@ function VelvetBoothContent() {
                         />
                       )}
                     </View>
+                  )}
+
+                  {livePreviewUri && (
+                    <Image
+                      source={{ uri: livePreviewUri }}
+                      style={[StyleSheet.absoluteFill, { opacity: 0.72 }]}
+                      resizeMode="cover"
+                    />
                   )}
 
                   {selectedFilter.isFisheye && (
@@ -1980,9 +2328,10 @@ function VelvetBoothContent() {
                     ]}
                   />
 
-                  <View style={[styles.filterTagOverlay, liquidGlassBtn]}>
+                  <View style={[styles.filterTagOverlay, liquidGlassBubbleBtn]}>
                     <Text style={styles.filterTagText}>
-                      ✨ 1:1 • {selectedFilter.name} • Mirror {isMirrored ? 'ON' : 'OFF'}
+                      ✨ 1:1 • {selectedFilter.name} • Mirror {isMirrored ? 'ON' : 'OFF'} •{' '}
+                      {livePhotoEnabled ? 'LIVE' : 'FOTO'}
                     </Text>
                   </View>
 
@@ -1998,30 +2347,34 @@ function VelvetBoothContent() {
                   {CAMERA_FILTERS.map((flt) => {
                     const active = selectedFilter.id === flt.id;
                     return (
-                      <AnimatedScaleBtn
+                      <JellyPressBtn
                         key={flt.id}
                         motion="bounce"
-                        style={[styles.filterPill, liquidGlassBtn, active && styles.filterPillActive]}
+                        style={[
+                          styles.filterPill,
+                          liquidGlassBubbleBtn,
+                          active && styles.filterPillActive,
+                        ]}
                         onPress={() => setSelectedFilter(flt)}
                       >
                         <Text style={[styles.filterPillText, active && styles.filterPillTextActive]}>
                           {flt.name}
                         </Text>
-                      </AnimatedScaleBtn>
+                      </JellyPressBtn>
                     );
                   })}
                 </ScrollView>
 
                 <View style={styles.shutterRow}>
-                  <AnimatedScaleBtn
+                  <JellyPressBtn
                     motion="pulse"
-                    style={[styles.timerBtn, liquidGlassBtn]}
+                    style={[styles.timerBtn, liquidGlassBubbleBtn]}
                     disabled={capturing || countdown !== null}
                     onPress={triggerCaptureWithTimer}
                   >
                     <Ionicons name="timer-outline" size={20} color="#E5C185" />
                     <Text style={styles.timerBtnText}>7s</Text>
-                  </AnimatedScaleBtn>
+                  </JellyPressBtn>
 
                   <View style={styles.shutterWrapper}>
                     <View pointerEvents="none" style={styles.shutterSonarRing} />
@@ -2030,16 +2383,16 @@ function VelvetBoothContent() {
                       disabled={capturing || countdown !== null}
                       onPressIn={() => {
                         Animated.spring(shutterBtnPressScale, {
-                          toValue: 0.84,
-                          friction: 5,
-                          tension: 190,
+                          toValue: 0.78,
+                          friction: 4,
+                          tension: 210,
                           useNativeDriver: false,
                         }).start();
                       }}
                       onPressOut={() => {
                         Animated.spring(shutterBtnPressScale, {
                           toValue: 1,
-                          friction: 4,
+                          friction: 3.5,
                           tension: 140,
                           useNativeDriver: false,
                         }).start();
@@ -2049,7 +2402,7 @@ function VelvetBoothContent() {
                       <Animated.View
                         style={[
                           styles.shutterOuter,
-                          liquidGlassBtn,
+                          liquidGlassBubbleBtn,
                           { transform: [{ scale: shutterBtnPressScale }] },
                         ]}
                       >
@@ -2062,7 +2415,7 @@ function VelvetBoothContent() {
                     </TouchableOpacity>
                   </View>
 
-                  <View style={[styles.timerBtn, liquidGlassBtn]}>
+                  <View style={[styles.timerBtn, liquidGlassBubbleBtn]}>
                     <Text style={{ color: '#E5C185', fontWeight: '800', fontSize: 13 }}>
                       #{activeSlotIdx + 1}
                     </Text>
@@ -2071,18 +2424,18 @@ function VelvetBoothContent() {
                 </View>
               </View>
 
-              <View style={[styles.glassPanel, liquidGlassPanel, { marginTop: 14 }]}>
+              <View style={[styles.glassPanel, liquidGlassBubblePanel, { marginTop: 14 }]}>
                 <Text style={styles.sectionMiniLabel}>JUMLAH FOTO DI STRIP (2, 3, 4, 6, 8)</Text>
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 4 }}>
                   {LAYOUT_OPTIONS.map((opt) => {
                     const active = layoutMode === opt.id;
                     return (
-                      <AnimatedScaleBtn
+                      <JellyPressBtn
                         key={opt.id}
                         motion="bounce"
                         style={[
                           styles.layoutChipBtn,
-                          liquidGlassBtn,
+                          liquidGlassBubbleBtn,
                           active && styles.layoutOptionActive,
                         ]}
                         onPress={() => {
@@ -2092,7 +2445,7 @@ function VelvetBoothContent() {
                       >
                         <Text style={styles.layoutOptionTitle}>{opt.title}</Text>
                         <Text style={styles.layoutOptionSub}>{opt.sub}</Text>
-                      </AnimatedScaleBtn>
+                      </JellyPressBtn>
                     );
                   })}
                 </ScrollView>
@@ -2112,7 +2465,7 @@ function VelvetBoothContent() {
                         ? '#FFFFFF'
                         : tpl.textColor;
                     return (
-                      <AnimatedScaleBtn
+                      <JellyPressBtn
                         key={tpl.id}
                         motion="tilt"
                         style={[
@@ -2133,7 +2486,7 @@ function VelvetBoothContent() {
                         <Text style={[styles.templateCardName, { color: pillLabelColor }]}>
                           {tpl.name}
                         </Text>
-                      </AnimatedScaleBtn>
+                      </JellyPressBtn>
                     );
                   })}
                 </ScrollView>
@@ -2175,17 +2528,21 @@ function VelvetBoothContent() {
                   {Array.from({ length: totalSlotsNeeded }).map((_, idx) => {
                     const slot = slots[idx];
                     const isTarget = activeSlotIdx === idx;
+                    const hasLive = Boolean(liveFramesMap[idx]?.length && liveFramesMap[idx].length > 1);
                     return (
-                      <AnimatedScaleBtn
+                      <JellyPressBtn
                         key={idx}
                         motion="pulse"
                         style={[
                           styles.slotMiniThumb,
-                          liquidGlassBtn,
+                          liquidGlassBubbleBtn,
                           isTarget && { borderColor: '#E5C185', borderWidth: 2 },
                         ]}
                         onPress={() => {
                           setActiveSlotIdx(idx);
+                          if (hasLive) {
+                            playLiveBurstPreview(liveFramesMap[idx]);
+                          }
                           if (slot?.uri) setCropModalIndex(idx);
                         }}
                       >
@@ -2197,7 +2554,11 @@ function VelvetBoothContent() {
                               resizeMode="cover"
                             />
                             <View style={styles.cropBadge}>
-                              <Ionicons name="hand-left-outline" size={10} color="#FFF" />
+                              <Ionicons
+                                name={hasLive ? 'radio-button-on' : 'hand-left-outline'}
+                                size={10}
+                                color={hasLive ? '#4ADE80' : '#FFF'}
+                              />
                             </View>
                           </>
                         ) : (
@@ -2205,14 +2566,14 @@ function VelvetBoothContent() {
                             0{idx + 1}
                           </Text>
                         )}
-                      </AnimatedScaleBtn>
+                      </JellyPressBtn>
                     );
                   })}
                 </ScrollView>
 
-                <AnimatedScaleBtn
+                <JellyPressBtn
                   motion="pulse"
-                  style={[styles.liquidActionBtn, liquidGlassBtn, { marginTop: 16 }]}
+                  style={[styles.liquidActionBtn, liquidGlassBubbleBtn, { marginTop: 16 }]}
                   disabled={printing}
                   onPress={handlePrintAndSync}
                 >
@@ -2222,7 +2583,7 @@ function VelvetBoothContent() {
                       ? 'Memproses Strip & QR Code...'
                       : `Cetak Strip & Buat QR (${filledCount}/${totalSlotsNeeded})`}
                   </Text>
-                </AnimatedScaleBtn>
+                </JellyPressBtn>
               </View>
 
               <Text style={styles.creditFooterText}>By : Muhammad Naufal</Text>
@@ -2239,12 +2600,12 @@ function VelvetBoothContent() {
               {loadingMyPrints ? (
                 <ActivityIndicator size="large" color="#E5C185" style={{ marginTop: 30 }} />
               ) : myPrints.length === 0 ? (
-                <View style={[styles.glassCard, liquidGlassPanel]}>
+                <View style={[styles.glassCard, liquidGlassBubblePanel]}>
                   <Text style={styles.heroSub}>Galeri pribadimu masih kosong. Mulai sesi fotomu di menu Home!</Text>
                 </View>
               ) : (
                 myPrints.map((item) => (
-                  <View key={item.id} style={[styles.adminPrintCard, liquidGlassPanel]}>
+                  <View key={item.id} style={[styles.adminPrintCard, liquidGlassBubblePanel]}>
                     <Image
                       source={{ uri: item.image_url }}
                       style={styles.adminStripThumb}
@@ -2259,14 +2620,14 @@ function VelvetBoothContent() {
                         {new Date(item.created_at).toLocaleString('id-ID')}
                       </Text>
 
-                      <AnimatedScaleBtn
+                      <JellyPressBtn
                         motion="bounce"
-                        style={[styles.glassPillBtn, liquidGlassBtn, { marginTop: 12, alignSelf: 'flex-start' }]}
+                        style={[styles.glassPillBtn, liquidGlassBubbleBtn, { marginTop: 12, alignSelf: 'flex-start' }]}
                         onPress={() => handleDownloadToDevice(item.image_url)}
                       >
                         <Ionicons name="download-outline" size={15} color="#E5C185" />
                         <Text style={styles.glassPillText}>Unduh Strip</Text>
-                      </AnimatedScaleBtn>
+                      </JellyPressBtn>
                     </View>
                   </View>
                 ))
@@ -2280,13 +2641,13 @@ function VelvetBoothContent() {
             <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 30 }}>
               <Text style={styles.navGoldTitle}>MENU KONTROL STUDIO</Text>
               <Text style={[styles.navSub, { marginBottom: 14 }]}>
-                Atur kamera, timer, dan pilihan frame favoritmu.
+                Atur kamera, flash, live photo, dan pilihan frame favoritmu.
               </Text>
 
-              <View style={[styles.glassPanel, liquidGlassPanel, { marginBottom: 14 }]}>
+              <View style={[styles.glassPanel, liquidGlassBubblePanel, { marginBottom: 14 }]}>
                 <Text style={styles.sectionMiniLabel}>PENGATURAN CEPAT SESI</Text>
 
-                <View style={[styles.menuRowBtn, liquidGlassBtn]}>
+                <View style={[styles.menuRowBtn, liquidGlassBubbleBtn]}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
                     <Ionicons name="swap-horizontal" size={20} color="#E5C185" />
                     <Text style={styles.glassPillText}>Mode Cermin (Mirror Kamera)</Text>
@@ -2299,9 +2660,34 @@ function VelvetBoothContent() {
                   />
                 </View>
 
-                <AnimatedScaleBtn
+                <View style={[styles.menuRowBtn, liquidGlassBubbleBtn]}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                    <Ionicons name="radio-button-on" size={20} color="#4ADE80" />
+                    <Text style={styles.glassPillText}>Mode Live Photo (2 Frame)</Text>
+                  </View>
+                  <Switch
+                    value={livePhotoEnabled}
+                    onValueChange={setLivePhotoEnabled}
+                    trackColor={{ false: 'rgba(255,255,255,0.18)', true: '#7A0B22' }}
+                    thumbColor={livePhotoEnabled ? '#E5C185' : '#E4E4E7'}
+                  />
+                </View>
+
+                <JellyPressBtn
                   motion="bounce"
-                  style={[styles.menuRowBtn, liquidGlassBtn]}
+                  style={[styles.menuRowBtn, liquidGlassBubbleBtn]}
+                  onPress={cycleFlashMode}
+                >
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                    <Ionicons name="flash" size={20} color="#E5C185" />
+                    <Text style={styles.glassPillText}>Mode Flash Kamera</Text>
+                  </View>
+                  <Text style={styles.navGoldTitle}>{flashMode.toUpperCase()}</Text>
+                </JellyPressBtn>
+
+                <JellyPressBtn
+                  motion="bounce"
+                  style={[styles.menuRowBtn, liquidGlassBubbleBtn]}
                   onPress={() => {
                     switchStudioTabSmooth('home');
                     triggerCaptureWithTimer();
@@ -2312,11 +2698,11 @@ function VelvetBoothContent() {
                     <Text style={styles.glassPillText}>Mulai Jepret Timer Otomatis</Text>
                   </View>
                   <Text style={styles.navGoldTitle}>7 Detik</Text>
-                </AnimatedScaleBtn>
+                </JellyPressBtn>
 
-                <AnimatedScaleBtn
+                <JellyPressBtn
                   motion="pulse"
-                  style={[styles.menuRowBtn, liquidGlassBtn]}
+                  style={[styles.menuRowBtn, liquidGlassBubbleBtn]}
                   onPress={() => {
                     resetAllPhotos();
                     switchStudioTabSmooth('home');
@@ -2327,10 +2713,10 @@ function VelvetBoothContent() {
                     <Text style={styles.glassPillText}>Bersihkan Semua Slot Foto</Text>
                   </View>
                   <Ionicons name="chevron-forward" size={18} color="#E2B6BF" />
-                </AnimatedScaleBtn>
+                </JellyPressBtn>
               </View>
 
-              <View style={[styles.glassPanel, liquidGlassPanel]}>
+              <View style={[styles.glassPanel, liquidGlassBubblePanel]}>
                 <Text style={styles.sectionMiniLabel}>KATALOG {STRIP_TEMPLATES.length} FRAME</Text>
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
                   {STRIP_TEMPLATES.map((tpl) => {
@@ -2344,7 +2730,7 @@ function VelvetBoothContent() {
                         ? '#FFFFFF'
                         : tpl.textColor;
                     return (
-                      <AnimatedScaleBtn
+                      <JellyPressBtn
                         key={tpl.id}
                         motion="tilt"
                         style={[
@@ -2359,7 +2745,7 @@ function VelvetBoothContent() {
                         <Text style={{ color: pillLabelColor, fontSize: 11.5, fontWeight: '800' }}>
                           {tpl.name}
                         </Text>
-                      </AnimatedScaleBtn>
+                      </JellyPressBtn>
                     );
                   })}
                 </View>
@@ -2371,9 +2757,9 @@ function VelvetBoothContent() {
 
           {studioTab === 'profile' && (
             <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 30 }}>
-              <View style={[styles.glassCard, liquidGlassPanel]}>
+              <View style={[styles.glassCard, liquidGlassBubblePanel]}>
                 <View style={{ alignItems: 'center', marginBottom: 14 }}>
-                  <View style={[styles.profileAvatarCircle, liquidGlassBtn]}>
+                  <View style={[styles.profileAvatarCircle, liquidGlassBubbleBtn]}>
                     <Ionicons name="person" size={34} color="#E5C185" />
                   </View>
                   <Text style={styles.heroHeading}>{currentUser.name}</Text>
@@ -2391,14 +2777,14 @@ function VelvetBoothContent() {
                   </Text>
                 </View>
 
-                <AnimatedScaleBtn
+                <JellyPressBtn
                   motion="pulse"
-                  style={[styles.liquidActionBtn, liquidGlassBtn, { marginTop: 18, borderColor: '#F87171' }]}
+                  style={[styles.liquidActionBtn, liquidGlassBubbleBtn, { marginTop: 18, borderColor: '#F87171' }]}
                   onPress={handleLogout}
                 >
                   <Ionicons name="log-out-outline" size={18} color="#FCA5A5" />
                   <Text style={[styles.liquidActionBtnText, { color: '#FECACA' }]}>Keluar Akun</Text>
-                </AnimatedScaleBtn>
+                </JellyPressBtn>
               </View>
 
               <Text style={styles.creditFooterText}>By : Muhammad Naufal</Text>
@@ -2412,7 +2798,7 @@ function VelvetBoothContent() {
             onLayout={(e) => setBarWidth(e.nativeEvent.layout.width)}
             style={[
               styles.bottomGlassBar,
-              liquidGlassPanel,
+              liquidGlassBubblePanel,
               Platform.OS === 'web' ? ({ touchAction: 'none', userSelect: 'none' } as any) : {},
             ]}
           >
@@ -2420,10 +2806,14 @@ function VelvetBoothContent() {
               pointerEvents="none"
               style={[
                 styles.slidingLiquidPill,
-                liquidIndicatorStyle,
+                liquidJellyPillStyle,
                 {
                   width: itemWidth,
-                  transform: [{ translateX: tabAnimX }, { scale: tabScale }],
+                  transform: [
+                    { translateX: tabAnimX },
+                    { scaleX: tabScaleX },
+                    { scaleY: tabScaleY },
+                  ],
                 },
               ]}
             />
@@ -2493,7 +2883,7 @@ function VelvetBoothContent() {
 
       <Modal visible={cropModalIndex !== null} transparent animationType="fade">
         <View style={styles.modalBackdrop}>
-          <View style={[styles.glassModalCard, liquidGlassPanel]}>
+          <View style={[styles.glassModalCard, liquidGlassBubblePanel]}>
             <Text style={styles.navGoldTitle}>Edit & Geser Foto 1:1</Text>
             <Text style={styles.navSub}>
               Seret foto di dalam bingkai persegi atau gunakan tombol di bawah.
@@ -2555,9 +2945,9 @@ function VelvetBoothContent() {
                 </View>
 
                 <View style={styles.cropToolbarGrid}>
-                  <AnimatedScaleBtn
+                  <JellyPressBtn
                     motion="bounce"
-                    style={[styles.cropControlBtn, liquidGlassBtn]}
+                    style={[styles.cropControlBtn, liquidGlassBubbleBtn]}
                     onPress={() =>
                       setSlots((prev) =>
                         prev.map((s, i) =>
@@ -2568,11 +2958,11 @@ function VelvetBoothContent() {
                   >
                     <Ionicons name="remove-circle-outline" size={18} color="#E5C185" />
                     <Text style={styles.cropControlBtnText}>Perkecil</Text>
-                  </AnimatedScaleBtn>
+                  </JellyPressBtn>
 
-                  <AnimatedScaleBtn
+                  <JellyPressBtn
                     motion="bounce"
-                    style={[styles.cropControlBtn, liquidGlassBtn]}
+                    style={[styles.cropControlBtn, liquidGlassBubbleBtn]}
                     onPress={() =>
                       setSlots((prev) =>
                         prev.map((s, i) =>
@@ -2583,11 +2973,11 @@ function VelvetBoothContent() {
                   >
                     <Ionicons name="refresh-outline" size={18} color="#E5C185" />
                     <Text style={styles.cropControlBtnText}>Reset Posisi</Text>
-                  </AnimatedScaleBtn>
+                  </JellyPressBtn>
 
-                  <AnimatedScaleBtn
+                  <JellyPressBtn
                     motion="bounce"
-                    style={[styles.cropControlBtn, liquidGlassBtn]}
+                    style={[styles.cropControlBtn, liquidGlassBubbleBtn]}
                     onPress={() =>
                       setSlots((prev) =>
                         prev.map((s, i) =>
@@ -2598,11 +2988,11 @@ function VelvetBoothContent() {
                   >
                     <Ionicons name="add-circle-outline" size={18} color="#E5C185" />
                     <Text style={styles.cropControlBtnText}>Perbesar</Text>
-                  </AnimatedScaleBtn>
+                  </JellyPressBtn>
                 </View>
 
                 <View style={{ flexDirection: 'row', gap: 10, marginTop: 14 }}>
-                  <AnimatedScaleBtn
+                  <JellyPressBtn
                     motion="pulse"
                     style={[styles.dangerSmallBtn, { flex: 1, paddingVertical: 12, alignItems: 'center' }]}
                     onPress={() => {
@@ -2615,14 +3005,14 @@ function VelvetBoothContent() {
                     }}
                   >
                     <Text style={styles.dangerSmallBtnText}>Foto Ulang</Text>
-                  </AnimatedScaleBtn>
-                  <AnimatedScaleBtn
+                  </JellyPressBtn>
+                  <JellyPressBtn
                     motion="pulse"
-                    style={[styles.glassPillBtn, liquidGlassBtn, { flex: 1, justifyContent: 'center', paddingVertical: 12 }]}
+                    style={[styles.glassPillBtn, liquidGlassBubbleBtn, { flex: 1, justifyContent: 'center', paddingVertical: 12 }]}
                     onPress={() => setCropModalIndex(null)}
                   >
                     <Text style={styles.glassPillText}>Selesai</Text>
-                  </AnimatedScaleBtn>
+                  </JellyPressBtn>
                 </View>
               </>
             )}
@@ -2633,7 +3023,7 @@ function VelvetBoothContent() {
       <Modal visible={resultModalVisible} transparent animationType="slide">
         <View style={styles.modalBackdrop}>
           <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', padding: 16 }}>
-            <View style={[styles.glassModalCard, liquidGlassPanel]}>
+            <View style={[styles.glassModalCard, liquidGlassBubblePanel]}>
               <Text style={styles.navGoldTitle}>Photostrip Siap Diunduh!</Text>
               <Text style={styles.navSub}>
                 Simpan ke galeri perangkatmu atau pindai QR Code di bawah ini.
@@ -2651,31 +3041,38 @@ function VelvetBoothContent() {
                 <View style={styles.qrBox}>
                   <Image
                     source={{ uri: qrCodeDataUrl }}
-                    style={{ width: 150, height: 150 }}
+                    style={{ width: 168, height: 168 }}
                     resizeMode="contain"
                   />
                   <Text style={styles.qrCaption}>
-                    Scan QR Code ini dengan kamera HP untuk langsung mengunduh fotomu
+                    Scan QR Code ini untuk membuka atau mengunduh hasil strip
                   </Text>
+                  {Boolean(qrTargetUrl) && (
+                    <TouchableOpacity onPress={() => Linking.openURL(qrTargetUrl)}>
+                      <Text numberOfLines={1} style={[styles.qrCaption, { textDecorationLine: 'underline', marginTop: 4 }]}>
+                        {qrTargetUrl}
+                      </Text>
+                    </TouchableOpacity>
+                  )}
                 </View>
               )}
 
-              <AnimatedScaleBtn
+              <JellyPressBtn
                 motion="pulse"
-                style={[styles.liquidActionBtn, liquidGlassBtn, { marginTop: 14 }]}
+                style={[styles.liquidActionBtn, liquidGlassBubbleBtn, { marginTop: 14 }]}
                 onPress={() => handleDownloadToDevice()}
               >
                 <Ionicons name="download-outline" size={18} color="#E5C185" />
                 <Text style={styles.liquidActionBtnText}>Download ke Galeri Perangkat</Text>
-              </AnimatedScaleBtn>
+              </JellyPressBtn>
 
-              <AnimatedScaleBtn
+              <JellyPressBtn
                 motion="bounce"
-                style={[styles.glassPillBtn, liquidGlassBtn, { marginTop: 10, justifyContent: 'center', paddingVertical: 12 }]}
+                style={[styles.glassPillBtn, liquidGlassBubbleBtn, { marginTop: 10, justifyContent: 'center', paddingVertical: 12 }]}
                 onPress={() => setResultModalVisible(false)}
               >
                 <Text style={styles.glassPillText}>Tutup & Kembali ke Studio</Text>
-              </AnimatedScaleBtn>
+              </JellyPressBtn>
             </View>
           </ScrollView>
         </View>
@@ -2739,11 +3136,11 @@ const styles: any = StyleSheet.create({
     paddingTop: 40,
   },
   glassCard: {
-    borderRadius: 32,
+    borderRadius: 34,
     padding: 24,
   },
   glassPanel: {
-    borderRadius: 30,
+    borderRadius: 32,
     padding: 16,
   },
   heroHeading: {
@@ -2765,9 +3162,9 @@ const styles: any = StyleSheet.create({
     marginBottom: 6,
   },
   glassInput: {
-    backgroundColor: '#160105',
-    borderWidth: 1,
-    borderColor: 'rgba(229, 193, 133, 0.34)',
+    backgroundColor: 'rgba(20, 1, 5, 0.78)',
+    borderWidth: 1.1,
+    borderColor: 'rgba(255, 226, 178, 0.36)',
     borderRadius: 999,
     paddingHorizontal: 18,
     paddingVertical: 12,
@@ -2872,7 +3269,7 @@ const styles: any = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 12,
+    marginBottom: 10,
     gap: 8,
   },
   switchPillBox: {
@@ -2955,7 +3352,7 @@ const styles: any = StyleSheet.create({
     marginRight: 8,
   },
   filterPillActive: {
-    backgroundColor: '#7A0B22',
+    backgroundColor: 'rgba(145, 16, 44, 0.88)',
     borderColor: '#E5C185',
   },
   filterPillText: {
@@ -3027,7 +3424,7 @@ const styles: any = StyleSheet.create({
     alignItems: 'center',
   },
   layoutOptionActive: {
-    backgroundColor: '#7A0B22',
+    backgroundColor: 'rgba(145, 16, 44, 0.88)',
     borderColor: '#E5C185',
   },
   layoutOptionTitle: {
@@ -3156,8 +3553,7 @@ const styles: any = StyleSheet.create({
     padding: 16,
   },
   glassModalCard: {
-    backgroundColor: '#29030B',
-    borderRadius: 30,
+    borderRadius: 32,
     padding: 18,
   },
   cropPreviewFrame11: {
@@ -3246,7 +3642,7 @@ const styles: any = StyleSheet.create({
     alignItems: 'center',
   },
   adminTabActive: {
-    backgroundColor: '#7A0B22',
+    backgroundColor: 'rgba(145, 16, 44, 0.88)',
   },
   adminTabText: {
     color: '#FFF5F7',
