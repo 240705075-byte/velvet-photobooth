@@ -60,51 +60,43 @@ interface BoothPrint {
 
 const liquidGlassPanel: any = Platform.select({
   web: {
-    backgroundColor: 'rgba(38, 4, 11, 0.94)',
+    backgroundColor: '#29030B',
     borderWidth: 1,
-    borderTopColor: 'rgba(229, 193, 133, 0.36)',
-    borderLeftColor: 'rgba(229, 193, 133, 0.2)',
-    borderRightColor: 'rgba(229, 193, 133, 0.14)',
-    borderBottomColor: 'rgba(229, 193, 133, 0.14)',
-    boxShadow: '0 10px 28px rgba(8, 1, 2, 0.65)',
+    borderColor: 'rgba(229, 193, 133, 0.28)',
+    boxShadow: '0 6px 18px rgba(0, 0, 0, 0.35)',
   },
   default: {
-    backgroundColor: 'rgba(42, 3, 12, 0.95)',
+    backgroundColor: '#29030B',
     borderWidth: 1,
-    borderTopColor: 'rgba(229, 193, 133, 0.42)',
-    borderBottomColor: 'rgba(229, 193, 133, 0.14)',
+    borderColor: 'rgba(229, 193, 133, 0.3)',
   },
 });
 
 const liquidGlassBtn: any = Platform.select({
   web: {
-    backgroundColor: 'rgba(58, 5, 16, 0.95)',
+    backgroundColor: '#3D0511',
     borderWidth: 1,
-    borderTopColor: 'rgba(229, 193, 133, 0.42)',
-    borderLeftColor: 'rgba(255, 210, 220, 0.22)',
-    borderRightColor: 'rgba(229, 193, 133, 0.18)',
-    borderBottomColor: 'rgba(229, 193, 133, 0.16)',
-    boxShadow: '0 4px 12px rgba(8, 1, 2, 0.45)',
+    borderColor: 'rgba(229, 193, 133, 0.38)',
+    boxShadow: '0 3px 10px rgba(0, 0, 0, 0.28)',
   },
   default: {
-    backgroundColor: 'rgba(54, 5, 15, 0.95)',
+    backgroundColor: '#3D0511',
     borderWidth: 1,
-    borderTopColor: 'rgba(255, 228, 234, 0.45)',
-    borderBottomColor: 'rgba(229, 193, 133, 0.18)',
+    borderColor: 'rgba(229, 193, 133, 0.38)',
   },
 });
 
 const liquidIndicatorStyle: any = Platform.select({
   web: {
-    backgroundColor: 'rgba(128, 12, 36, 0.96)',
+    backgroundColor: '#7A0B22',
     borderWidth: 1,
     borderColor: 'rgba(229, 193, 133, 0.65)',
-    boxShadow: '0 4px 14px rgba(0, 0, 0, 0.45)',
+    boxShadow: '0 4px 14px rgba(0, 0, 0, 0.4)',
   },
   default: {
-    backgroundColor: 'rgba(135, 14, 38, 0.96)',
+    backgroundColor: '#7A0B22',
     borderWidth: 1,
-    borderColor: 'rgba(255, 235, 240, 0.58)',
+    borderColor: 'rgba(229, 193, 133, 0.65)',
   },
 });
 
@@ -897,13 +889,13 @@ export default function App() {
   const [authLoading, setAuthLoading] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
 
-  const appSplashScale = useRef(new Animated.Value(0.95)).current;
-  const appSplashOpacity = useRef(new Animated.Value(0)).current;
-  const appSplashTranslateY = useRef(new Animated.Value(16)).current;
+  const appSplashScale = useRef(new Animated.Value(1)).current;
+  const appSplashOpacity = useRef(new Animated.Value(1)).current;
+  const appSplashTranslateY = useRef(new Animated.Value(0)).current;
   const velvetGlowAnim = useRef(new Animated.Value(0)).current;
 
-  const authFadeAnim = useRef(new Animated.Value(0)).current;
-  const authSlideAnim = useRef(new Animated.Value(28)).current;
+  const authFadeAnim = useRef(new Animated.Value(1)).current;
+  const authSlideAnim = useRef(new Animated.Value(0)).current;
 
   const shutterRingScale = useRef(new Animated.Value(1)).current;
   const shutterRingOpacity = useRef(new Animated.Value(0.65)).current;
@@ -976,41 +968,40 @@ export default function App() {
   const filledCount = slots.slice(0, totalSlotsNeeded).filter((s) => s.uri !== null).length;
 
   useEffect(() => {
+    if (Platform.OS === 'web' && typeof document !== 'undefined') {
+      const styleId = 'velvet-web-autofill-fix';
+      if (!document.getElementById(styleId)) {
+        const styleEl = document.createElement('style');
+        styleEl.id = styleId;
+        styleEl.textContent = `
+          input:-webkit-autofill,
+          input:-webkit-autofill:hover,
+          input:-webkit-autofill:focus,
+          textarea:-webkit-autofill,
+          select:-webkit-autofill {
+            -webkit-box-shadow: 0 0 0px 1000px #160105 inset !important;
+            -webkit-text-fill-color: #FFFFFF !important;
+            caret-color: #FFFFFF !important;
+            transition: background-color 5000s ease-in-out 0s;
+          }
+        `;
+        document.head.appendChild(styleEl);
+      }
+    }
+
     Animated.sequence([
-      Animated.parallel([
-        Animated.timing(appSplashOpacity, {
-          toValue: 1,
-          duration: 680,
-          easing: Easing.out(Easing.cubic),
-          useNativeDriver: false,
-        }),
-        Animated.timing(appSplashTranslateY, {
-          toValue: 0,
-          duration: 680,
-          easing: Easing.out(Easing.cubic),
-          useNativeDriver: false,
-        }),
-        Animated.spring(appSplashScale, {
-          toValue: 1,
-          friction: 7.2,
-          tension: 75,
-          useNativeDriver: false,
-        }),
-      ]),
-      Animated.sequence([
-        Animated.timing(velvetGlowAnim, {
-          toValue: 1,
-          duration: 650,
-          easing: Easing.inOut(Easing.sine),
-          useNativeDriver: false,
-        }),
-        Animated.timing(velvetGlowAnim, {
-          toValue: 0,
-          duration: 750,
-          easing: Easing.inOut(Easing.sine),
-          useNativeDriver: false,
-        }),
-      ]),
+      Animated.timing(velvetGlowAnim, {
+        toValue: 1,
+        duration: 500,
+        easing: Easing.inOut(Easing.sine),
+        useNativeDriver: false,
+      }),
+      Animated.timing(velvetGlowAnim, {
+        toValue: 0,
+        duration: 600,
+        easing: Easing.inOut(Easing.sine),
+        useNativeDriver: false,
+      }),
     ]).start();
   }, []);
 
@@ -1065,18 +1056,18 @@ export default function App() {
 
   useEffect(() => {
     if (screen === 'auth') {
-      authFadeAnim.setValue(0);
-      authSlideAnim.setValue(28);
+      authFadeAnim.setValue(0.85);
+      authSlideAnim.setValue(10);
       Animated.parallel([
         Animated.timing(authFadeAnim, {
           toValue: 1,
-          duration: 380,
+          duration: 240,
           useNativeDriver: false,
         }),
         Animated.spring(authSlideAnim, {
           toValue: 0,
           friction: 7,
-          tension: 90,
+          tension: 110,
           useNativeDriver: false,
         }),
       ]).start();
@@ -1627,7 +1618,7 @@ export default function App() {
 
   const splashAuraOpacity = velvetGlowAnim.interpolate({
     inputRange: [0, 1],
-    outputRange: [0, 0.08],
+    outputRange: [0, 0.04],
   });
 
   if (!sessionReady) {
@@ -1652,33 +1643,14 @@ export default function App() {
   if (screen === 'auth' || !currentUser) {
     return (
       <SafeAreaView style={styles.maroonBg}>
-        <Animated.View
-          pointerEvents="none"
-          style={[
-            StyleSheet.absoluteFill,
-            {
-              backgroundColor: '#7A0B22',
-              opacity: splashAuraOpacity,
-            },
-          ]}
-        />
         <ScrollView contentContainerStyle={styles.authCenter}>
           <Animated.View
             style={{
-              opacity: appSplashOpacity,
-              transform: [{ scale: appSplashScale }, { translateY: appSplashTranslateY }],
+              opacity: authFadeAnim,
+              transform: [{ scale: appSplashScale }, { translateY: authSlideAnim }],
             }}
           >
-            <Animated.View
-              style={[
-                styles.glassCard,
-                liquidGlassPanel,
-                {
-                  opacity: authFadeAnim,
-                  transform: [{ translateY: authSlideAnim }],
-                },
-              ]}
-            >
+            <View style={[styles.glassCard, liquidGlassPanel]}>
               <View style={{ marginBottom: 18 }}>
                 <VelvetBrandLogo size="md" />
               </View>
@@ -1766,7 +1738,7 @@ export default function App() {
                     : 'Sudah punya akun? Masuk di sini'}
                 </Text>
               </TouchableOpacity>
-            </Animated.View>
+            </View>
           </Animated.View>
 
           <Text style={styles.creditFooterText}>By : Muhammad Naufal</Text>
@@ -2068,18 +2040,7 @@ export default function App() {
                     ]}
                   />
 
-                  <View
-                    style={[
-                      styles.filterTagOverlay,
-                      Platform.OS === 'web'
-                        ? ({
-                            backgroundColor: 'rgba(28, 3, 9, 0.72)',
-                            borderWidth: 1,
-                            borderColor: 'rgba(229, 193, 133, 0.38)',
-                          } as any)
-                        : liquidGlassBtn,
-                    ]}
-                  >
+                  <View style={[styles.filterTagOverlay, liquidGlassBtn]}>
                     <Text style={styles.filterTagText}>
                       ✨ 1:1 • {selectedFilter.name} • Mirror {isMirrored ? 'ON' : 'OFF'}
                     </Text>
@@ -2795,13 +2756,7 @@ export default function App() {
 const styles: any = StyleSheet.create({
   maroonBg: {
     flex: 1,
-    backgroundColor: '#1F0208',
-    ...(Platform.OS === 'web'
-      ? {
-          backgroundImage:
-            'radial-gradient(circle at 20% 10%, #4E0616 0%, #2B030B 48%, #120104 100%)',
-        }
-      : {}),
+    backgroundColor: '#1B0106',
   },
   logoRow: {
     flexDirection: 'row',
@@ -2871,7 +2826,7 @@ const styles: any = StyleSheet.create({
     marginBottom: 6,
   },
   glassInput: {
-    backgroundColor: 'rgba(18, 2, 5, 0.82)',
+    backgroundColor: '#160105',
     borderWidth: 1,
     borderColor: 'rgba(229, 193, 133, 0.34)',
     borderRadius: 999,
@@ -3061,7 +3016,7 @@ const styles: any = StyleSheet.create({
     marginRight: 8,
   },
   filterPillActive: {
-    backgroundColor: 'rgba(110, 10, 32, 0.94)',
+    backgroundColor: '#7A0B22',
     borderColor: '#E5C185',
   },
   filterPillText: {
@@ -3117,7 +3072,7 @@ const styles: any = StyleSheet.create({
     width: '100%',
     height: '100%',
     borderRadius: 999,
-    backgroundColor: 'rgba(115, 10, 34, 0.92)',
+    backgroundColor: '#7A0B22',
     borderWidth: 1.8,
     borderColor: 'rgba(229, 193, 133, 0.9)',
     justifyContent: 'center',
@@ -3132,7 +3087,7 @@ const styles: any = StyleSheet.create({
     alignItems: 'center',
   },
   layoutOptionActive: {
-    backgroundColor: 'rgba(110, 10, 32, 0.92)',
+    backgroundColor: '#7A0B22',
     borderColor: '#E5C185',
   },
   layoutOptionTitle: {
@@ -3159,7 +3114,7 @@ const styles: any = StyleSheet.create({
     fontWeight: '800',
   },
   realtimeCanvasBox: {
-    backgroundColor: 'rgba(16, 2, 5, 0.78)',
+    backgroundColor: '#170105',
     borderRadius: 22,
     borderWidth: 1,
     borderColor: 'rgba(229, 193, 133, 0.35)',
@@ -3204,7 +3159,7 @@ const styles: any = StyleSheet.create({
     paddingHorizontal: 14,
     paddingTop: 8,
     paddingBottom: 14,
-    backgroundColor: '#120104',
+    backgroundColor: '#1B0106',
   },
   bottomGlassBar: {
     flexDirection: 'row',
@@ -3261,7 +3216,7 @@ const styles: any = StyleSheet.create({
     padding: 16,
   },
   glassModalCard: {
-    backgroundColor: 'rgba(34, 3, 9, 0.97)',
+    backgroundColor: '#29030B',
     borderRadius: 30,
     padding: 18,
   },
@@ -3351,7 +3306,7 @@ const styles: any = StyleSheet.create({
     alignItems: 'center',
   },
   adminTabActive: {
-    backgroundColor: 'rgba(110, 10, 32, 0.92)',
+    backgroundColor: '#7A0B22',
   },
   adminTabText: {
     color: '#FFF5F7',
