@@ -9,6 +9,7 @@ import {
   ActivityIndicator,
   Alert,
   Animated,
+  Easing,
   Image,
   Linking,
   Modal,
@@ -60,69 +61,99 @@ interface BoothPrint {
 const liquidGlassPanel: any = Platform.select({
   web: {
     background:
-      'linear-gradient(150deg, rgba(68, 6, 19, 0.72) 0%, rgba(34, 2, 9, 0.65) 100%)',
-    backgroundColor: 'rgba(54, 4, 15, 0.68)',
-    backdropFilter: 'blur(26px) saturate(195%)',
-    WebkitBackdropFilter: 'blur(26px) saturate(195%)',
+      'linear-gradient(150deg, rgba(44, 4, 13, 0.86) 0%, rgba(22, 2, 6, 0.84) 100%)',
+    backgroundColor: 'rgba(34, 3, 9, 0.85)',
+    backdropFilter: 'blur(14px) saturate(145%)',
+    WebkitBackdropFilter: 'blur(14px) saturate(145%)',
     borderWidth: 1,
-    borderTopColor: 'rgba(229, 193, 133, 0.45)',
-    borderLeftColor: 'rgba(255, 205, 215, 0.28)',
-    borderRightColor: 'rgba(229, 193, 133, 0.16)',
-    borderBottomColor: 'rgba(229, 193, 133, 0.14)',
+    borderTopColor: 'rgba(229, 193, 133, 0.42)',
+    borderLeftColor: 'rgba(255, 205, 215, 0.24)',
+    borderRightColor: 'rgba(229, 193, 133, 0.14)',
+    borderBottomColor: 'rgba(229, 193, 133, 0.12)',
     boxShadow:
-      '0 14px 36px rgba(10, 1, 3, 0.65), inset 0 1px 1.5px rgba(255, 225, 230, 0.28)',
+      '0 14px 36px rgba(10, 1, 3, 0.68), inset 0 1px 1px rgba(255, 225, 230, 0.22)',
   },
   default: {
-    backgroundColor: 'rgba(56, 5, 16, 0.88)',
+    backgroundColor: 'rgba(42, 3, 12, 0.9)',
     borderWidth: 1,
-    borderTopColor: 'rgba(229, 193, 133, 0.45)',
-    borderBottomColor: 'rgba(229, 193, 133, 0.16)',
+    borderTopColor: 'rgba(229, 193, 133, 0.42)',
+    borderBottomColor: 'rgba(229, 193, 133, 0.14)',
   },
 });
 
 const liquidGlassBtn: any = Platform.select({
   web: {
     background:
-      'linear-gradient(160deg, rgba(88, 8, 25, 0.78) 0%, rgba(44, 3, 12, 0.72) 100%)',
-    backgroundColor: 'rgba(72, 6, 20, 0.75)',
-    backdropFilter: 'blur(20px) saturate(210%)',
-    WebkitBackdropFilter: 'blur(20px) saturate(210%)',
+      'linear-gradient(160deg, rgba(64, 6, 18, 0.88) 0%, rgba(28, 2, 8, 0.86) 100%)',
+    backgroundColor: 'rgba(48, 4, 13, 0.86)',
+    backdropFilter: 'blur(12px) saturate(150%)',
+    WebkitBackdropFilter: 'blur(12px) saturate(150%)',
     borderWidth: 1,
-    borderTopColor: 'rgba(255, 228, 234, 0.52)',
-    borderLeftColor: 'rgba(255, 200, 210, 0.34)',
-    borderRightColor: 'rgba(229, 193, 133, 0.22)',
-    borderBottomColor: 'rgba(229, 193, 133, 0.18)',
+    borderTopColor: 'rgba(255, 228, 234, 0.45)',
+    borderLeftColor: 'rgba(255, 200, 210, 0.28)',
+    borderRightColor: 'rgba(229, 193, 133, 0.18)',
+    borderBottomColor: 'rgba(229, 193, 133, 0.15)',
     boxShadow:
-      '0 6px 18px rgba(10, 1, 3, 0.52), inset 0 1px 1.5px rgba(255, 235, 240, 0.35)',
+      '0 6px 18px rgba(10, 1, 3, 0.55), inset 0 1px 1px rgba(255, 235, 240, 0.26)',
   },
   default: {
-    backgroundColor: 'rgba(72, 6, 20, 0.9)',
+    backgroundColor: 'rgba(54, 5, 15, 0.92)',
     borderWidth: 1,
-    borderTopColor: 'rgba(255, 228, 234, 0.48)',
-    borderBottomColor: 'rgba(229, 193, 133, 0.2)',
+    borderTopColor: 'rgba(255, 228, 234, 0.45)',
+    borderBottomColor: 'rgba(229, 193, 133, 0.18)',
   },
 });
 
 const liquidIndicatorStyle: any = Platform.select({
   web: {
     background:
-      'linear-gradient(145deg, rgba(175, 20, 52, 0.78) 0%, rgba(92, 8, 26, 0.66) 100%)',
-    backdropFilter: 'blur(20px) saturate(250%)',
-    WebkitBackdropFilter: 'blur(20px) saturate(250%)',
+      'linear-gradient(145deg, rgba(135, 14, 38, 0.86) 0%, rgba(68, 5, 19, 0.82) 100%)',
+    backdropFilter: 'blur(12px) saturate(165%)',
+    WebkitBackdropFilter: 'blur(12px) saturate(165%)',
     borderWidth: 1,
-    borderTopColor: 'rgba(255, 242, 246, 0.85)',
-    borderLeftColor: 'rgba(255, 225, 232, 0.55)',
-    borderRightColor: 'rgba(229, 193, 133, 0.35)',
-    borderBottomColor: 'rgba(229, 193, 133, 0.28)',
+    borderTopColor: 'rgba(255, 242, 246, 0.72)',
+    borderLeftColor: 'rgba(255, 225, 232, 0.45)',
+    borderRightColor: 'rgba(229, 193, 133, 0.28)',
+    borderBottomColor: 'rgba(229, 193, 133, 0.22)',
     boxShadow:
-      '0 8px 22px rgba(0, 0, 0, 0.5), inset 0 1.5px 3.5px rgba(255, 248, 250, 0.65)',
+      '0 8px 22px rgba(0, 0, 0, 0.52), inset 0 1px 2px rgba(255, 248, 250, 0.45)',
   },
   default: {
-    backgroundColor: 'rgba(165, 18, 48, 0.92)',
+    backgroundColor: 'rgba(135, 14, 38, 0.94)',
     borderWidth: 1,
-    borderColor: 'rgba(255, 235, 240, 0.65)',
+    borderColor: 'rgba(255, 235, 240, 0.58)',
   },
 });
+
+async function generateSafeQrDataUrl(text: string): Promise<string> {
+  try {
+    return await QRCode.toDataURL(text, {
+      type: 'image/png',
+      width: 220,
+      margin: 2,
+      color: {
+        dark: '#2B030B',
+        light: '#FFFFFF',
+      },
+    });
+  } catch {
+    if (Platform.OS === 'web' && typeof document !== 'undefined') {
+      const tempCanvas = document.createElement('canvas');
+      tempCanvas.width = 220;
+      tempCanvas.height = 220;
+      await QRCode.toCanvas(tempCanvas, text, {
+        width: 220,
+        margin: 2,
+        color: {
+          dark: '#2B030B',
+          light: '#FFFFFF',
+        },
+      });
+      return tempCanvas.toDataURL('image/png');
+    }
+    throw new Error('Gagal membuat QR Code');
+  }
+}
 
 type MotionVariant = 'bounce' | 'pulse' | 'tilt';
 
@@ -883,8 +914,11 @@ export default function App() {
   const [authLoading, setAuthLoading] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
 
-  const appSplashScale = useRef(new Animated.Value(0.92)).current;
+  const appSplashScale = useRef(new Animated.Value(0.95)).current;
   const appSplashOpacity = useRef(new Animated.Value(0)).current;
+  const appSplashTranslateY = useRef(new Animated.Value(16)).current;
+  const velvetGlowAnim = useRef(new Animated.Value(0)).current;
+
   const authFadeAnim = useRef(new Animated.Value(0)).current;
   const authSlideAnim = useRef(new Animated.Value(28)).current;
 
@@ -908,6 +942,8 @@ export default function App() {
 
   const [permission, requestPermission] = useCameraPermissions();
   const cameraRef = useRef<CameraView | null>(null);
+  const cameraContainerRef = useRef<View | null>(null);
+  const cameraVideoWrapRef = useRef<View | null>(null);
   const nativeStripViewRef = useRef<View | null>(null);
 
   const [facing, setFacing] = useState<'front' | 'back'>('front');
@@ -957,20 +993,63 @@ export default function App() {
   const filledCount = slots.slice(0, totalSlotsNeeded).filter((s) => s.uri !== null).length;
 
   useEffect(() => {
-    Animated.parallel([
-      Animated.timing(appSplashOpacity, {
-        toValue: 1,
-        duration: 520,
-        useNativeDriver: false,
-      }),
-      Animated.spring(appSplashScale, {
-        toValue: 1,
-        friction: 6.5,
-        tension: 95,
-        useNativeDriver: false,
-      }),
+    Animated.sequence([
+      Animated.parallel([
+        Animated.timing(appSplashOpacity, {
+          toValue: 1,
+          duration: 680,
+          easing: Easing.out(Easing.cubic),
+          useNativeDriver: false,
+        }),
+        Animated.timing(appSplashTranslateY, {
+          toValue: 0,
+          duration: 680,
+          easing: Easing.out(Easing.cubic),
+          useNativeDriver: false,
+        }),
+        Animated.spring(appSplashScale, {
+          toValue: 1,
+          friction: 7.2,
+          tension: 75,
+          useNativeDriver: false,
+        }),
+      ]),
+      Animated.sequence([
+        Animated.timing(velvetGlowAnim, {
+          toValue: 1,
+          duration: 650,
+          easing: Easing.inOut(Easing.sine),
+          useNativeDriver: false,
+        }),
+        Animated.timing(velvetGlowAnim, {
+          toValue: 0,
+          duration: 750,
+          easing: Easing.inOut(Easing.sine),
+          useNativeDriver: false,
+        }),
+      ]),
     ]).start();
   }, []);
+
+  useEffect(() => {
+    if (Platform.OS !== 'web') return;
+
+    const applyMirrorToVideo = () => {
+      const hostEl = cameraContainerRef.current as unknown as HTMLElement | null;
+      const videoEl = hostEl?.querySelector?.('video') as HTMLVideoElement | null;
+      if (videoEl) {
+        const targetTransform = isMirrored ? 'scaleX(-1)' : 'scaleX(1)';
+        if (videoEl.style.transform !== targetTransform) {
+          videoEl.style.setProperty('transform', targetTransform, 'important');
+          videoEl.style.setProperty('transform-origin', 'center center', 'important');
+        }
+      }
+    };
+
+    applyMirrorToVideo();
+    const intervalId = setInterval(applyMirrorToVideo, 150);
+    return () => clearInterval(intervalId);
+  }, [isMirrored, screen, studioTab, permission?.granted]);
 
   useEffect(() => {
     (async () => {
@@ -1441,7 +1520,7 @@ export default function App() {
           1
         );
         if (!stripOutputUri) {
-          throw new Error('Canvas pratinjau tidak tersedia.');
+          throw new Error('Pratinjau strip tidak tersedia.');
         }
       } else {
         await new Promise((resolve) => setTimeout(resolve, 120));
@@ -1473,14 +1552,7 @@ export default function App() {
         }
       }
 
-      const qrPng = await QRCode.toDataURL(targetQrLink, {
-        width: 220,
-        margin: 2,
-        color: {
-          dark: '#2B030B',
-          light: '#FFFFFF',
-        },
-      });
+      const qrPng = await generateSafeQrDataUrl(targetQrLink);
       setQrCodeDataUrl(qrPng);
 
       if (currentUser) {
@@ -1565,13 +1637,26 @@ export default function App() {
     outputRange: ['0deg', '360deg'],
   });
 
+  const splashAuraOpacity = velvetGlowAnim.interpolate({
+    inputRange: [0, 1],
+    outputRange: [0, 0.08],
+  });
+
   if (!sessionReady) {
     return (
       <SafeAreaView style={styles.maroonBg}>
-        <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
+        <Animated.View
+          style={{
+            flex: 1,
+            justifyContent: 'center',
+            alignItems: 'center',
+            opacity: appSplashOpacity,
+            transform: [{ scale: appSplashScale }, { translateY: appSplashTranslateY }],
+          }}
+        >
           <VelvetBrandLogo size="md" />
           <ActivityIndicator size="large" color="#E5C185" style={{ marginTop: 18 }} />
-        </View>
+        </Animated.View>
       </SafeAreaView>
     );
   }
@@ -1579,11 +1664,21 @@ export default function App() {
   if (screen === 'auth' || !currentUser) {
     return (
       <SafeAreaView style={styles.maroonBg}>
+        <Animated.View
+          pointerEvents="none"
+          style={[
+            StyleSheet.absoluteFill,
+            {
+              backgroundColor: '#7A0B22',
+              opacity: splashAuraOpacity,
+            },
+          ]}
+        />
         <ScrollView contentContainerStyle={styles.authCenter}>
           <Animated.View
             style={{
               opacity: appSplashOpacity,
-              transform: [{ scale: appSplashScale }],
+              transform: [{ scale: appSplashScale }, { translateY: appSplashTranslateY }],
             }}
           >
             <Animated.View
@@ -1819,10 +1914,21 @@ export default function App() {
   return (
     <SafeAreaView style={styles.maroonBg}>
       <Animated.View
+        pointerEvents="none"
+        style={[
+          StyleSheet.absoluteFill,
+          {
+            backgroundColor: '#7A0B22',
+            opacity: splashAuraOpacity,
+          },
+        ]}
+      />
+
+      <Animated.View
         style={{
           flex: 1,
           opacity: appSplashOpacity,
-          transform: [{ scale: appSplashScale }],
+          transform: [{ scale: appSplashScale }, { translateY: appSplashTranslateY }],
         }}
       >
         <View style={[styles.topNavGlass, liquidGlassPanel]}>
@@ -1892,7 +1998,7 @@ export default function App() {
                   </AnimatedScaleBtn>
                 </View>
 
-                <View style={styles.cameraFrame11}>
+                <View ref={cameraContainerRef} style={styles.cameraFrame11}>
                   {!permission?.granted ? (
                     <View style={styles.permissionCenter}>
                       <Ionicons name="camera-outline" size={38} color="#E5C185" />
@@ -1907,7 +2013,7 @@ export default function App() {
                     </View>
                   ) : (
                     <View
-                      key={`mirror-wrap-${isMirrored ? 'on' : 'off'}-${facing}`}
+                      ref={cameraVideoWrapRef}
                       style={[
                         StyleSheet.absoluteFill,
                         Platform.OS === 'web'
@@ -1929,7 +2035,7 @@ export default function App() {
                       ]}
                     >
                       <CameraView
-                        key={`cam-view-${facing}-${isMirrored ? 'm1' : 'm0'}`}
+                        key="velvet-main-camera"
                         ref={cameraRef}
                         style={StyleSheet.absoluteFill}
                         facing={facing}
@@ -2771,9 +2877,9 @@ const styles: any = StyleSheet.create({
     marginBottom: 6,
   },
   glassInput: {
-    backgroundColor: 'rgba(22, 2, 6, 0.65)',
+    backgroundColor: 'rgba(18, 2, 5, 0.82)',
     borderWidth: 1,
-    borderColor: 'rgba(229, 193, 133, 0.32)',
+    borderColor: 'rgba(229, 193, 133, 0.34)',
     borderRadius: 999,
     paddingHorizontal: 18,
     paddingVertical: 12,
@@ -2961,7 +3067,7 @@ const styles: any = StyleSheet.create({
     marginRight: 8,
   },
   filterPillActive: {
-    backgroundColor: 'rgba(110, 10, 32, 0.92)',
+    backgroundColor: 'rgba(110, 10, 32, 0.94)',
     borderColor: '#E5C185',
   },
   filterPillText: {
@@ -3017,7 +3123,7 @@ const styles: any = StyleSheet.create({
     width: '100%',
     height: '100%',
     borderRadius: 999,
-    backgroundColor: 'rgba(115, 10, 34, 0.88)',
+    backgroundColor: 'rgba(115, 10, 34, 0.92)',
     borderWidth: 1.8,
     borderColor: 'rgba(229, 193, 133, 0.9)',
     justifyContent: 'center',
@@ -3032,7 +3138,7 @@ const styles: any = StyleSheet.create({
     alignItems: 'center',
   },
   layoutOptionActive: {
-    backgroundColor: 'rgba(110, 10, 32, 0.88)',
+    backgroundColor: 'rgba(110, 10, 32, 0.92)',
     borderColor: '#E5C185',
   },
   layoutOptionTitle: {
@@ -3059,7 +3165,7 @@ const styles: any = StyleSheet.create({
     fontWeight: '800',
   },
   realtimeCanvasBox: {
-    backgroundColor: 'rgba(16, 2, 5, 0.55)',
+    backgroundColor: 'rgba(16, 2, 5, 0.78)',
     borderRadius: 22,
     borderWidth: 1,
     borderColor: 'rgba(229, 193, 133, 0.35)',
@@ -3104,7 +3210,7 @@ const styles: any = StyleSheet.create({
     paddingHorizontal: 14,
     paddingTop: 8,
     paddingBottom: 14,
-    backgroundColor: 'rgba(18, 1, 4, 0.94)',
+    backgroundColor: '#120104',
   },
   bottomGlassBar: {
     flexDirection: 'row',
@@ -3156,12 +3262,12 @@ const styles: any = StyleSheet.create({
   },
   modalBackdrop: {
     flex: 1,
-    backgroundColor: 'rgba(14, 1, 4, 0.86)',
+    backgroundColor: 'rgba(14, 1, 4, 0.88)',
     justifyContent: 'center',
     padding: 16,
   },
   glassModalCard: {
-    backgroundColor: 'rgba(43, 3, 11, 0.96)',
+    backgroundColor: 'rgba(34, 3, 9, 0.97)',
     borderRadius: 30,
     padding: 18,
   },
@@ -3251,7 +3357,7 @@ const styles: any = StyleSheet.create({
     alignItems: 'center',
   },
   adminTabActive: {
-    backgroundColor: 'rgba(110, 10, 32, 0.88)',
+    backgroundColor: 'rgba(110, 10, 32, 0.92)',
   },
   adminTabText: {
     color: '#FFF5F7',
