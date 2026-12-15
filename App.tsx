@@ -3,13 +3,11 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import * as ImagePicker from 'expo-image-picker';
 import * as MediaLibrary from 'expo-media-library';
-import QRCode from 'qrcode';
 import React, { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
   Animated,
-  Easing,
   Image,
   Linking,
   Modal,
@@ -187,33 +185,6 @@ function bytesToBase64(bytes: number[]): string {
 }
 
 async function generateSafeQrDataUrl(text: string): Promise<string> {
-  if (Platform.OS === 'web' && typeof document !== 'undefined') {
-    try {
-      return await QRCode.toDataURL(text, {
-        type: 'image/png',
-        width: 220,
-        margin: 2,
-        color: {
-          dark: '#2B030B',
-          light: '#FFFFFF',
-        },
-      });
-    } catch {
-      const tempCanvas = document.createElement('canvas');
-      tempCanvas.width = 220;
-      tempCanvas.height = 220;
-      await QRCode.toCanvas(tempCanvas, text, {
-        width: 220,
-        margin: 2,
-        color: {
-          dark: '#2B030B',
-          light: '#FFFFFF',
-        },
-      });
-      return tempCanvas.toDataURL('image/png');
-    }
-  }
-
   const encodedUrl = encodeURIComponent(text);
   const svgString = [
     `<svg xmlns="http://www.w3.org/2000/svg" width="220" height="220" viewBox="0 0 220 220">`,
@@ -986,16 +957,6 @@ function VelvetBoothContent() {
   const [authLoading, setAuthLoading] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
 
-  const appSplashScale = useRef(new Animated.Value(1)).current;
-  const appSplashOpacity = useRef(new Animated.Value(1)).current;
-  const appSplashTranslateY = useRef(new Animated.Value(0)).current;
-  const velvetGlowAnim = useRef(new Animated.Value(0)).current;
-
-  const authFadeAnim = useRef(new Animated.Value(1)).current;
-  const authSlideAnim = useRef(new Animated.Value(0)).current;
-
-  const shutterRingScale = useRef(new Animated.Value(1)).current;
-  const shutterRingOpacity = useRef(new Animated.Value(0.65)).current;
   const shutterBtnPressScale = useRef(new Animated.Value(1)).current;
   const shutterIconRotate = useRef(new Animated.Value(0)).current;
   const shutterFlashAnim = useRef(new Animated.Value(0)).current;
@@ -1085,21 +1046,6 @@ function VelvetBoothContent() {
         document.head.appendChild(styleEl);
       }
     }
-
-    Animated.sequence([
-      Animated.timing(velvetGlowAnim, {
-        toValue: 1,
-        duration: 500,
-        easing: Easing.inOut(Easing.sine),
-        useNativeDriver: false,
-      }),
-      Animated.timing(velvetGlowAnim, {
-        toValue: 0,
-        duration: 600,
-        easing: Easing.inOut(Easing.sine),
-        useNativeDriver: false,
-      }),
-    ]).start();
   }, []);
 
   useEffect(() => {
@@ -1152,59 +1098,6 @@ function VelvetBoothContent() {
   }, []);
 
   useEffect(() => {
-    if (screen === 'auth') {
-      authFadeAnim.setValue(0.85);
-      authSlideAnim.setValue(10);
-      Animated.parallel([
-        Animated.timing(authFadeAnim, {
-          toValue: 1,
-          duration: 240,
-          useNativeDriver: false,
-        }),
-        Animated.spring(authSlideAnim, {
-          toValue: 0,
-          friction: 7,
-          tension: 110,
-          useNativeDriver: false,
-        }),
-      ]).start();
-    }
-  }, [screen, authMode]);
-
-  useEffect(() => {
-    const sonarLoop = Animated.loop(
-      Animated.parallel([
-        Animated.sequence([
-          Animated.timing(shutterRingScale, {
-            toValue: 1.24,
-            duration: 1200,
-            useNativeDriver: false,
-          }),
-          Animated.timing(shutterRingScale, {
-            toValue: 1,
-            duration: 0,
-            useNativeDriver: false,
-          }),
-        ]),
-        Animated.sequence([
-          Animated.timing(shutterRingOpacity, {
-            toValue: 0,
-            duration: 1200,
-            useNativeDriver: false,
-          }),
-          Animated.timing(shutterRingOpacity, {
-            toValue: 0.7,
-            duration: 0,
-            useNativeDriver: false,
-          }),
-        ]),
-      ])
-    );
-    sonarLoop.start();
-    return () => sonarLoop.stop();
-  }, []);
-
-  useEffect(() => {
     barWidthRef.current = barWidth;
     const w = Math.max(60, (barWidth - 16) / 4);
     tabAnimX.setValue(currentTabIdxRef.current * w);
@@ -1219,20 +1112,8 @@ function VelvetBoothContent() {
     }
 
     const w = Math.max(60, (barWidthRef.current - 16) / 4);
-    Animated.parallel([
-      Animated.spring(tabScale, {
-        toValue: 1,
-        friction: 5,
-        tension: 120,
-        useNativeDriver: false,
-      }),
-      Animated.spring(tabAnimX, {
-        toValue: idx * w,
-        friction: 6,
-        tension: 100,
-        useNativeDriver: false,
-      }),
-    ]).start();
+    tabScale.setValue(1);
+    tabAnimX.setValue(idx * w);
   };
 
   const bottomBarPanResponder = useRef(
@@ -1240,12 +1121,7 @@ function VelvetBoothContent() {
       onStartShouldSetPanResponder: () => false,
       onMoveShouldSetPanResponder: (_, gesture) => Math.abs(gesture.dx) > 4,
       onPanResponderGrant: () => {
-        Animated.spring(tabScale, {
-          toValue: 1.12,
-          friction: 6,
-          tension: 150,
-          useNativeDriver: false,
-        }).start();
+        tabScale.setValue(1.08);
       },
       onPanResponderMove: (_, gesture) => {
         const w = Math.max(60, (barWidthRef.current - 16) / 4);
@@ -1717,26 +1593,13 @@ function VelvetBoothContent() {
     outputRange: ['0deg', '360deg'],
   });
 
-  const splashAuraOpacity = velvetGlowAnim.interpolate({
-    inputRange: [0, 1],
-    outputRange: [0, 0.04],
-  });
-
   if (!sessionReady) {
     return (
       <SafeAreaView style={styles.maroonBg}>
-        <Animated.View
-          style={{
-            flex: 1,
-            justifyContent: 'center',
-            alignItems: 'center',
-            opacity: appSplashOpacity,
-            transform: [{ scale: appSplashScale }, { translateY: appSplashTranslateY }],
-          }}
-        >
+        <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
           <VelvetBrandLogo size="md" />
           <ActivityIndicator size="large" color="#E5C185" style={{ marginTop: 18 }} />
-        </Animated.View>
+        </View>
       </SafeAreaView>
     );
   }
@@ -1745,102 +1608,95 @@ function VelvetBoothContent() {
     return (
       <SafeAreaView style={styles.maroonBg}>
         <ScrollView contentContainerStyle={styles.authCenter}>
-          <Animated.View
-            style={{
-              opacity: authFadeAnim,
-              transform: [{ scale: appSplashScale }, { translateY: authSlideAnim }],
-            }}
-          >
-            <View style={[styles.glassCard, liquidGlassPanel]}>
-              <View style={{ marginBottom: 18 }}>
-                <VelvetBrandLogo size="md" />
-              </View>
-
-              <Text style={styles.heroHeading}>
-                {authMode === 'login' ? 'Masuk ke Studio' : 'Buat Akun Baru'}
-              </Text>
-              <Text style={styles.heroSub}>
-                Silakan masuk terlebih dahulu untuk mengakses kamera, frame, dan galeri cetakmu.
-              </Text>
-
-              {authMode === 'register' && (
-                <>
-                  <Text style={styles.inputLabel}>Nama Lengkap</Text>
-                  <TextInput
-                    style={styles.glassInput}
-                    placeholder="Nama lengkap..."
-                    placeholderTextColor="#B87A86"
-                    value={nameInput}
-                    onChangeText={(val) => {
-                      setNameInput(val);
-                      if (authError) setAuthError(null);
-                    }}
-                  />
-                </>
-              )}
-
-              <Text style={styles.inputLabel}>Email</Text>
-              <TextInput
-                style={styles.glassInput}
-                placeholder="nama@email.com"
-                placeholderTextColor="#B87A86"
-                autoCapitalize="none"
-                value={emailInput}
-                onChangeText={(val) => {
-                  setEmailInput(val);
-                  if (authError) setAuthError(null);
-                }}
-              />
-
-              <Text style={styles.inputLabel}>Kata Sandi</Text>
-              <TextInput
-                style={styles.glassInput}
-                placeholder="Masukkan kata sandi..."
-                placeholderTextColor="#B87A86"
-                secureTextEntry
-                value={passwordInput}
-                onChangeText={(val) => {
-                  setPasswordInput(val);
-                  if (authError) setAuthError(null);
-                }}
-              />
-
-              {authError && (
-                <View style={styles.errorAlertBox}>
-                  <Text style={styles.errorAlertText}>{authError}</Text>
-                </View>
-              )}
-
-              <AnimatedScaleBtn
-                motion="pulse"
-                style={[styles.liquidActionBtn, liquidGlassBtn]}
-                disabled={authLoading}
-                onPress={handleAuthSubmit}
-              >
-                <Text style={styles.liquidActionBtnText}>
-                  {authLoading
-                    ? 'Memproses...'
-                    : authMode === 'login'
-                    ? 'Masuk Sekarang'
-                    : 'Daftar & Masuk'}
-                </Text>
-              </AnimatedScaleBtn>
-
-              <TouchableOpacity
-                style={{ marginTop: 16 }}
-                onPress={() => {
-                  setAuthError(null);
-                  setAuthMode(authMode === 'login' ? 'register' : 'login');
-                }}
-              >
-                <Text style={styles.switchAuthText}>
-                  {authMode === 'login'
-                    ? 'Belum punya akun? Daftar di sini'
-                    : 'Sudah punya akun? Masuk di sini'}
-                </Text>
-              </TouchableOpacity>
+          <View style={[styles.glassCard, liquidGlassPanel]}>
+            <View style={{ marginBottom: 18 }}>
+              <VelvetBrandLogo size="md" />
             </View>
-          </Animated.View>
+
+            <Text style={styles.heroHeading}>
+              {authMode === 'login' ? 'Masuk ke Studio' : 'Buat Akun Baru'}
+            </Text>
+            <Text style={styles.heroSub}>
+              Silakan masuk terlebih dahulu untuk mengakses kamera, frame, dan galeri cetakmu.
+            </Text>
+
+            {authMode === 'register' && (
+              <>
+                <Text style={styles.inputLabel}>Nama Lengkap</Text>
+                <TextInput
+                  style={styles.glassInput}
+                  placeholder="Nama lengkap..."
+                  placeholderTextColor="#B87A86"
+                  value={nameInput}
+                  onChangeText={(val) => {
+                    setNameInput(val);
+                    if (authError) setAuthError(null);
+                  }}
+                />
+              </>
+            )}
+
+            <Text style={styles.inputLabel}>Email</Text>
+            <TextInput
+              style={styles.glassInput}
+              placeholder="nama@email.com"
+              placeholderTextColor="#B87A86"
+              autoCapitalize="none"
+              value={emailInput}
+              onChangeText={(val) => {
+                setEmailInput(val);
+                if (authError) setAuthError(null);
+              }}
+            />
+
+            <Text style={styles.inputLabel}>Kata Sandi</Text>
+            <TextInput
+              style={styles.glassInput}
+              placeholder="Masukkan kata sandi..."
+              placeholderTextColor="#B87A86"
+              secureTextEntry
+              value={passwordInput}
+              onChangeText={(val) => {
+                setPasswordInput(val);
+                if (authError) setAuthError(null);
+              }}
+            />
+
+            {authError && (
+              <View style={styles.errorAlertBox}>
+                <Text style={styles.errorAlertText}>{authError}</Text>
+              </View>
+            )}
+
+            <AnimatedScaleBtn
+              motion="pulse"
+              style={[styles.liquidActionBtn, liquidGlassBtn]}
+              disabled={authLoading}
+              onPress={handleAuthSubmit}
+            >
+              <Text style={styles.liquidActionBtnText}>
+                {authLoading
+                  ? 'Memproses...'
+                  : authMode === 'login'
+                  ? 'Masuk Sekarang'
+                  : 'Daftar & Masuk'}
+              </Text>
+            </AnimatedScaleBtn>
+
+            <TouchableOpacity
+              style={{ marginTop: 16 }}
+              onPress={() => {
+                setAuthError(null);
+                setAuthMode(authMode === 'login' ? 'register' : 'login');
+              }}
+            >
+              <Text style={styles.switchAuthText}>
+                {authMode === 'login'
+                  ? 'Belum punya akun? Daftar di sini'
+                  : 'Sudah punya akun? Masuk di sini'}
+              </Text>
+            </TouchableOpacity>
+          </View>
 
           <Text style={styles.creditFooterText}>By : Muhammad Naufal</Text>
         </ScrollView>
@@ -1974,24 +1830,7 @@ function VelvetBoothContent() {
 
   return (
     <SafeAreaView style={styles.maroonBg}>
-      <Animated.View
-        pointerEvents="none"
-        style={[
-          StyleSheet.absoluteFill,
-          {
-            backgroundColor: '#7A0B22',
-            opacity: splashAuraOpacity,
-          },
-        ]}
-      />
-
-      <Animated.View
-        style={{
-          flex: 1,
-          opacity: appSplashOpacity,
-          transform: [{ scale: appSplashScale }, { translateY: appSplashTranslateY }],
-        }}
-      >
+      <View style={{ flex: 1 }}>
         <View style={[styles.topNavGlass, liquidGlassPanel]}>
           <View style={{ flex: 1, paddingRight: 10 }}>
             <VelvetBrandLogo size="sm" />
@@ -2185,16 +2024,7 @@ function VelvetBoothContent() {
                   </AnimatedScaleBtn>
 
                   <View style={styles.shutterWrapper}>
-                    <Animated.View
-                      pointerEvents="none"
-                      style={[
-                        styles.shutterSonarRing,
-                        {
-                          opacity: shutterRingOpacity,
-                          transform: [{ scale: shutterRingScale }],
-                        },
-                      ]}
-                    />
+                    <View pointerEvents="none" style={styles.shutterSonarRing} />
                     <TouchableOpacity
                       activeOpacity={0.9}
                       disabled={capturing || countdown !== null}
@@ -2659,7 +2489,7 @@ function VelvetBoothContent() {
             </TouchableOpacity>
           </View>
         </View>
-      </Animated.View>
+      </View>
 
       <Modal visible={cropModalIndex !== null} transparent animationType="fade">
         <View style={styles.modalBackdrop}>
@@ -3168,6 +2998,7 @@ const styles: any = StyleSheet.create({
     borderRadius: 999,
     borderWidth: 2,
     borderColor: '#E5C185',
+    opacity: 0.45,
   },
   shutterOuter: {
     width: 78,
