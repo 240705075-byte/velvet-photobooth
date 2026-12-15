@@ -100,19 +100,41 @@ const liquidIndicatorStyle: any = Platform.select({
   },
 });
 
+function bytesToBase64(bytes: Uint8Array): string {
+  const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+  let result = '';
+  let i = 0;
+
+  while (i < bytes.length) {
+    const a = bytes[i++];
+    const hasB = i < bytes.length;
+    const b = hasB ? bytes[i++] : 0;
+    const hasC = i < bytes.length;
+    const c = hasC ? bytes[i++] : 0;
+
+    const bitmap = (a << 16) | (b << 8) | c;
+    result += chars[(bitmap >> 18) & 63];
+    result += chars[(bitmap >> 12) & 63];
+    result += hasB ? chars[(bitmap >> 6) & 63] : '=';
+    result += hasC ? chars[bitmap & 63] : '=';
+  }
+
+  return result;
+}
+
 async function generateSafeQrDataUrl(text: string): Promise<string> {
-  try {
-    return await QRCode.toDataURL(text, {
-      type: 'image/png',
-      width: 220,
-      margin: 2,
-      color: {
-        dark: '#2B030B',
-        light: '#FFFFFF',
-      },
-    });
-  } catch {
-    if (Platform.OS === 'web' && typeof document !== 'undefined') {
+  if (Platform.OS === 'web' && typeof document !== 'undefined') {
+    try {
+      return await QRCode.toDataURL(text, {
+        type: 'image/png',
+        width: 220,
+        margin: 2,
+        color: {
+          dark: '#2B030B',
+          light: '#FFFFFF',
+        },
+      });
+    } catch {
       const tempCanvas = document.createElement('canvas');
       tempCanvas.width = 220;
       tempCanvas.height = 220;
@@ -126,8 +148,36 @@ async function generateSafeQrDataUrl(text: string): Promise<string> {
       });
       return tempCanvas.toDataURL('image/png');
     }
-    throw new Error('Gagal membuat QR Code');
   }
+
+  const qrMatrix = QRCode.create(text, { errorCorrectionLevel: 'M' });
+  const size = qrMatrix.modules.size;
+  const scale = 8;
+  const margin = 2;
+  const totalPx = (size + margin * 2) * scale;
+
+  const rawBytes = new Uint8Array(size * size);
+  rawBytes.set(qrMatrix.modules.data);
+
+  const svgParts: string[] = [
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${totalPx}" height="${totalPx}" viewBox="0 0 ${totalPx} ${totalPx}">`,
+    `<rect width="100%" height="100%" fill="#FFFFFF"/>`,
+  ];
+
+  for (let r = 0; r < size; r++) {
+    for (let c = 0; c < size; c++) {
+      if (rawBytes[r * size + c]) {
+        const x = (c + margin) * scale;
+        const y = (r + margin) * scale;
+        svgParts.push(`<rect x="${x}" y="${y}" width="${scale}" height="${scale}" fill="#2B030B"/>`);
+      }
+    }
+  }
+
+  svgParts.push('</svg>');
+  const svgString = svgParts.join('');
+  const utf8Bytes = new TextEncoder().encode(svgString);
+  return `data:image/svg+xml;base64,${bytesToBase64(utf8Bytes)}`;
 }
 
 type MotionVariant = 'bounce' | 'pulse' | 'tilt';
@@ -1412,7 +1462,7 @@ export default function App() {
       });
 
       if (photo?.uri) {
-        const shouldMirrorOutput = !mirrorRef.current;
+        const shouldMirrorOutput = mirrorRef.current;
         const currentFilter = filterRef.current;
         const targetSlot = activeSlotRef.current;
 
@@ -1461,7 +1511,7 @@ export default function App() {
       const processedUri = await processCapturedPhoto(
         res.assets[0].uri,
         selectedFilter,
-        !isMirrored
+        isMirrored
       );
       setSlots((prev) => {
         const updated = [...prev];
@@ -1502,7 +1552,7 @@ export default function App() {
           throw new Error('Pratinjau strip tidak tersedia.');
         }
       } else {
-        await new Promise((resolve) => setTimeout(resolve, 120));
+        await new Promise((resolve) => setTimeout(resolve, 140));
         if (!nativeStripViewRef.current) {
           throw new Error('Komponen strip belum siap.');
         }
@@ -1515,20 +1565,24 @@ export default function App() {
 
       setFinalStripUrl(stripOutputUri);
 
-      const fileName = `strip_${currentUser?.id || 'guest'}_${Date.now()}.png`;
-      const response = await fetch(stripOutputUri);
-      const blob = await response.blob();
-
-      const { error: uploadError } = await supabase.storage
-        .from('strips')
-        .upload(fileName, blob, { contentType: 'image/png', upsert: true });
-
       let targetQrLink = 'https://velvet-photobooth-ecru.vercel.app';
-      if (!uploadError) {
-        const { data: urlData } = supabase.storage.from('strips').getPublicUrl(fileName);
-        if (urlData?.publicUrl) {
-          targetQrLink = urlData.publicUrl;
+      try {
+        const fileName = `strip_${currentUser?.id || 'guest'}_${Date.now()}.png`;
+        const response = await fetch(stripOutputUri);
+        const blob = await response.blob();
+
+        const { error: uploadError } = await supabase.storage
+          .from('strips')
+          .upload(fileName, blob, { contentType: 'image/png', upsert: true });
+
+        if (!uploadError) {
+          const { data: urlData } = supabase.storage.from('strips').getPublicUrl(fileName);
+          if (urlData?.publicUrl) {
+            targetQrLink = urlData.publicUrl;
+          }
         }
+      } catch {
+        // Tetap lanjutkan proses cetak dan QR walaupun unggah storage gagal
       }
 
       const qrPng = await generateSafeQrDataUrl(targetQrLink);
