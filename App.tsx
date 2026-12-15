@@ -1034,21 +1034,26 @@ export default function App() {
   useEffect(() => {
     if (Platform.OS !== 'web') return;
 
-    const applyMirrorToVideo = () => {
+    const syncWebVideoMirror = () => {
       const hostEl = cameraContainerRef.current as unknown as HTMLElement | null;
-      const videoEl = hostEl?.querySelector?.('video') as HTMLVideoElement | null;
-      if (videoEl) {
-        const targetTransform = isMirrored ? 'scaleX(-1)' : 'scaleX(1)';
-        if (videoEl.style.transform !== targetTransform) {
-          videoEl.style.setProperty('transform', targetTransform, 'important');
-          videoEl.style.setProperty('transform-origin', 'center center', 'important');
-        }
-      }
+      const videoEl =
+        (hostEl?.querySelector?.('video') as HTMLVideoElement | null) ||
+        (typeof document !== 'undefined'
+          ? (document.querySelector('video') as HTMLVideoElement | null)
+          : null);
+
+      if (!videoEl) return;
+
+      const mirrorValue = isMirrored ? 'scaleX(-1)' : 'scaleX(1)';
+      videoEl.style.setProperty('transform', mirrorValue, 'important');
+      videoEl.style.setProperty('-webkit-transform', mirrorValue, 'important');
+      videoEl.style.setProperty('transform-origin', 'center center', 'important');
+      videoEl.style.setProperty('transition', 'transform 140ms ease', 'important');
     };
 
-    applyMirrorToVideo();
-    const intervalId = setInterval(applyMirrorToVideo, 150);
-    return () => clearInterval(intervalId);
+    syncWebVideoMirror();
+    const timer = setInterval(syncWebVideoMirror, 120);
+    return () => clearInterval(timer);
   }, [isMirrored, screen, studioTab, permission?.granted]);
 
   useEffect(() => {
@@ -2016,21 +2021,16 @@ export default function App() {
                       ref={cameraVideoWrapRef}
                       style={[
                         StyleSheet.absoluteFill,
+                        { backgroundColor: '#000000' },
                         Platform.OS === 'web'
                           ? ({
                               filter: selectedFilter.cssFilter,
-                              transform: [
-                                { scaleX: isMirrored ? -1 : 1 },
-                                ...(selectedFilter.isFisheye
-                                  ? [{ perspective: 190 }, { scale: 1.52 }]
-                                  : []),
-                              ],
+                              transform: selectedFilter.isFisheye
+                                ? [{ perspective: 190 }, { scale: 1.52 }]
+                                : [],
                             } as any)
                           : {
-                              transform: [
-                                { scaleX: isMirrored ? -1 : 1 },
-                                ...(selectedFilter.isFisheye ? [{ scale: 1.45 }] : []),
-                              ],
+                              transform: selectedFilter.isFisheye ? [{ scale: 1.45 }] : [],
                             },
                       ]}
                     >
@@ -2085,7 +2085,18 @@ export default function App() {
                     ]}
                   />
 
-                  <View style={[styles.filterTagOverlay, liquidGlassBtn]}>
+                  <View
+                    style={[
+                      styles.filterTagOverlay,
+                      Platform.OS === 'web'
+                        ? ({
+                            backgroundColor: 'rgba(28, 3, 9, 0.72)',
+                            borderWidth: 1,
+                            borderColor: 'rgba(229, 193, 133, 0.38)',
+                          } as any)
+                        : liquidGlassBtn,
+                    ]}
+                  >
                     <Text style={styles.filterTagText}>
                       ✨ 1:1 • {selectedFilter.name} • Mirror {isMirrored ? 'ON' : 'OFF'}
                     </Text>
@@ -3018,7 +3029,7 @@ const styles: any = StyleSheet.create({
     aspectRatio: 1,
     borderRadius: 28,
     overflow: 'hidden',
-    backgroundColor: '#120104',
+    backgroundColor: '#000000',
     borderWidth: 1.5,
     borderColor: 'rgba(229, 193, 133, 0.55)',
     marginBottom: 12,
