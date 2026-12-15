@@ -207,21 +207,27 @@ function AnimatedScaleBtn({
 function VelvetBrandLogo({ size = 'md' }: { size?: 'sm' | 'md' }) {
   const isSmall = size === 'sm';
   return (
-    <View style={styles.logoRow}>
+    <View style={[styles.logoRow, isSmall && { gap: 8 }]}>
       <View
         style={[
           styles.logoEmblemBox,
           liquidGlassBtn,
-          isSmall && { width: 42, height: 42, borderRadius: 13 },
+          isSmall && { width: 36, height: 36, borderRadius: 999 },
         ]}
       >
-        <Text style={[styles.logoMonogramText, isSmall && { fontSize: 15 }]}>VP</Text>
+        <Text style={[styles.logoMonogramText, isSmall && { fontSize: 13 }]}>VP</Text>
       </View>
-      <View>
-        <Text style={[styles.logoBrandTitle, isSmall && { fontSize: 15 }]}>
+      <View style={{ flexShrink: 1 }}>
+        <Text
+          numberOfLines={1}
+          style={[styles.logoBrandTitle, isSmall && { fontSize: 13.5, letterSpacing: 0.6 }]}
+        >
           VELVET PHOTOBOOTH
         </Text>
-        <Text style={[styles.logoBrandTagline, isSmall && { fontSize: 10 }]}>
+        <Text
+          numberOfLines={1}
+          style={[styles.logoBrandTagline, isSmall && { fontSize: 9, letterSpacing: 1 }]}
+        >
           DARK MAROON STUDIO
         </Text>
       </View>
@@ -329,106 +335,56 @@ function NativeStripRenderer({
     </View>
   );
 
-  const renderSongPlayerWidget = (opts: {
-    bg: string;
-    border: string;
-    badgeBg: string;
-    checkColor: string;
-    progressPct: `${number}%`;
-  }) => (
-    <View
-      style={{
-        width: '100%',
-        marginTop: 12,
-        backgroundColor: opts.bg,
-        borderWidth: 1.5,
-        borderColor: opts.border,
-        borderRadius: 14,
-        padding: 12,
-      }}
-    >
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-        <View>
-          <Text style={{ color: '#FFFFFF', fontWeight: '900', fontSize: 15 }}>
-            {template.songTitle || 'Song'}
-          </Text>
-          <Text style={{ color: '#CBD5E1', fontSize: 11, fontWeight: '700', marginTop: 1 }}>
-            {template.songArtist || 'Artist'}
-          </Text>
-        </View>
-        <View
-          style={{
-            width: 22,
-            height: 22,
-            borderRadius: 11,
-            backgroundColor: opts.badgeBg,
-            justifyContent: 'center',
-            alignItems: 'center',
-          }}
-        >
-          <Text style={{ color: opts.checkColor, fontSize: 12, fontWeight: '900' }}>✓</Text>
-        </View>
-      </View>
+  if (
+    styleId === 'theater_ticket_maroon' ||
+    styleId === 'song_lany_xxl_navy' ||
+    styleId === 'song_about_you_bw'
+  ) {
+    const outerBg =
+      styleId === 'song_lany_xxl_navy'
+        ? '#0B1D3A'
+        : styleId === 'song_about_you_bw'
+        ? '#121214'
+        : '#690B1A';
+    const cardBg =
+      styleId === 'song_lany_xxl_navy'
+        ? '#DCE8FA'
+        : styleId === 'song_about_you_bw'
+        ? '#F5F5F5'
+        : '#F7E7B4';
+    const borderCol =
+      styleId === 'song_lany_xxl_navy'
+        ? '#0B1D3A'
+        : styleId === 'song_about_you_bw'
+        ? '#121214'
+        : '#690B1A';
+    const titleTxt =
+      styleId === 'song_lany_xxl_navy'
+        ? template.songTitle || 'XXL'
+        : styleId === 'song_about_you_bw'
+        ? template.songTitle || 'About You'
+        : 'THEATER';
+    const subTxt =
+      styleId === 'song_lany_xxl_navy'
+        ? template.songArtist || 'LANY'
+        : styleId === 'song_about_you_bw'
+        ? template.songArtist || 'The 1975'
+        : 'TICKET';
+    const noteTxt =
+      styleId === 'song_lany_xxl_navy'
+        ? template.songSubtitle || '1:13  •  3:26'
+        : styleId === 'song_about_you_bw'
+        ? template.songSubtitle || '2:14  •  5:26'
+        : 'Seat no. 12 Row 3';
 
-      <View
-        style={{
-          height: 4,
-          backgroundColor: 'rgba(255,255,255,0.24)',
-          borderRadius: 2,
-          marginTop: 11,
-          justifyContent: 'center',
-        }}
-      >
-        <View style={{ width: opts.progressPct, height: '100%', backgroundColor: '#FFFFFF' }} />
-      </View>
-
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 6 }}>
-        <Text style={{ color: '#CBD5E1', fontSize: 9.5, fontWeight: '700' }}>
-          {template.songCurrentTime || '1:13'}
-        </Text>
-        <Text style={{ color: '#CBD5E1', fontSize: 9.5, fontWeight: '700' }}>
-          {template.songTotalTime || '3:26'}
-        </Text>
-      </View>
-
-      <View
-        style={{
-          flexDirection: 'row',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          marginTop: 10,
-        }}
-      >
-        <Text style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '800' }}>⇄</Text>
-        <Text style={{ color: '#FFFFFF', fontSize: 13, fontWeight: '800' }}>⏮</Text>
-        <View
-          style={{
-            width: 32,
-            height: 32,
-            borderRadius: 16,
-            backgroundColor: '#FFFFFF',
-            justifyContent: 'center',
-            alignItems: 'center',
-          }}
-        >
-          <Text style={{ color: opts.bg, fontSize: 11, fontWeight: '900' }}>❚❚</Text>
-        </View>
-        <Text style={{ color: '#FFFFFF', fontSize: 13, fontWeight: '800' }}>⏭</Text>
-        <Text style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '800' }}>🔁</Text>
-      </View>
-    </View>
-  );
-
-  // Frame Theater Ticket XXL - LANY (Biru Tua + Panel Lagu)
-  if (styleId === 'song_lany_xxl_navy') {
     return (
-      <View style={{ backgroundColor: '#0B1D3A', padding: 12 }}>
-        <View style={{ backgroundColor: '#122B54', borderRadius: 14, padding: 6 }}>
+      <View style={{ backgroundColor: outerBg, padding: 12 }}>
+        <View style={{ backgroundColor: cardBg, borderRadius: 20, padding: 6 }}>
           <View
             style={{
               borderWidth: 1.8,
-              borderColor: '#93C5FD',
-              borderRadius: 10,
+              borderColor: borderCol,
+              borderRadius: 16,
               paddingHorizontal: 14,
               paddingTop: 14,
               paddingBottom: 12,
@@ -436,61 +392,45 @@ function NativeStripRenderer({
             }}
           >
             {renderPhotoGrid()}
-            <View
-              style={{
-                width: '100%',
-                borderTopWidth: 1.5,
-                borderStyle: 'dashed',
-                borderColor: '#93C5FD',
-                marginTop: 12,
-              }}
-            />
-            {renderSongPlayerWidget({
-              bg: '#0B1D3A',
-              border: '#93C5FD',
-              badgeBg: '#22C55E',
-              checkColor: '#0B1D3A',
-              progressPct: '42%',
-            })}
-          </View>
-        </View>
-      </View>
-    );
-  }
 
-  // Frame Theater Ticket About You - The 1975 (Hitam & Putih + Panel Lagu)
-  if (styleId === 'song_about_you_bw') {
-    return (
-      <View style={{ backgroundColor: '#121214', padding: 12 }}>
-        <View style={{ backgroundColor: '#F5F5F5', borderRadius: 14, padding: 6 }}>
-          <View
-            style={{
-              borderWidth: 1.8,
-              borderColor: '#18181B',
-              borderRadius: 10,
-              paddingHorizontal: 14,
-              paddingTop: 14,
-              paddingBottom: 12,
-              alignItems: 'center',
-            }}
-          >
-            {renderPhotoGrid()}
             <View
               style={{
                 width: '100%',
                 borderTopWidth: 1.5,
                 borderStyle: 'dashed',
-                borderColor: '#18181B',
+                borderColor: borderCol,
                 marginTop: 12,
+                paddingTop: 8,
+                alignItems: 'center',
               }}
-            />
-            {renderSongPlayerWidget({
-              bg: '#121214',
-              border: '#18181B',
-              badgeBg: '#FFFFFF',
-              checkColor: '#121214',
-              progressPct: '56%',
-            })}
+            >
+              <Text style={{ color: borderCol, fontSize: 10, fontWeight: '800', marginBottom: 2 }}>
+                ❧  ✦  ❧
+              </Text>
+              <Text
+                style={{
+                  color: borderCol,
+                  fontSize: 18,
+                  fontWeight: '900',
+                  fontFamily: Platform.OS === 'ios' ? 'Georgia' : 'serif',
+                }}
+              >
+                {titleTxt}
+              </Text>
+              <Text
+                style={{
+                  color: borderCol,
+                  fontSize: 12,
+                  fontWeight: '800',
+                  fontFamily: Platform.OS === 'ios' ? 'Georgia' : 'serif',
+                }}
+              >
+                {subTxt}
+              </Text>
+              <Text style={{ color: borderCol, fontSize: 9.5, fontStyle: 'italic', marginTop: 2 }}>
+                {noteTxt}
+              </Text>
+            </View>
           </View>
         </View>
       </View>
@@ -586,7 +526,7 @@ function NativeStripRenderer({
             backgroundColor: '#1E1E1E',
             borderWidth: 1.5,
             borderColor: '#F5EFE6',
-            borderRadius: 5,
+            borderRadius: 12,
             paddingHorizontal: 8,
             paddingVertical: 4,
             transform: [{ rotate: '-14deg' }],
@@ -627,7 +567,7 @@ function NativeStripRenderer({
             left: 14,
             backgroundColor: '#FFFFFF',
             padding: 3,
-            borderRadius: 8,
+            borderRadius: 14,
           }}
         >
           <View
@@ -635,7 +575,7 @@ function NativeStripRenderer({
               width: 78,
               height: 36,
               backgroundColor: '#18181B',
-              borderRadius: 6,
+              borderRadius: 12,
               justifyContent: 'center',
               alignItems: 'center',
             }}
@@ -690,7 +630,7 @@ function NativeStripRenderer({
         <View
           style={{
             backgroundColor: '#FAF5EE',
-            borderRadius: 14,
+            borderRadius: 20,
             paddingHorizontal: 14,
             paddingTop: 16,
             paddingBottom: 14,
@@ -721,64 +661,6 @@ function NativeStripRenderer({
                 }}
               />
             ))}
-          </View>
-        </View>
-      </View>
-    );
-  }
-
-  if (styleId === 'theater_ticket_maroon') {
-    return (
-      <View style={{ backgroundColor: '#690B1A', padding: 12 }}>
-        <View style={{ backgroundColor: '#F7E7B4', borderRadius: 14, padding: 6 }}>
-          <View
-            style={{
-              borderWidth: 1.8,
-              borderColor: '#690B1A',
-              borderRadius: 10,
-              paddingHorizontal: 14,
-              paddingTop: 14,
-              paddingBottom: 12,
-              alignItems: 'center',
-            }}
-          >
-            {renderPhotoGrid()}
-
-            <View
-              style={{
-                width: '100%',
-                borderTopWidth: 1.5,
-                borderStyle: 'dashed',
-                borderColor: '#690B1A',
-                marginTop: 12,
-                paddingTop: 8,
-                alignItems: 'center',
-              }}
-            >
-              <Text
-                style={{
-                  color: '#690B1A',
-                  fontSize: 18,
-                  fontWeight: '900',
-                  fontFamily: Platform.OS === 'ios' ? 'Georgia' : 'serif',
-                }}
-              >
-                THEATER
-              </Text>
-              <Text
-                style={{
-                  color: '#690B1A',
-                  fontSize: 12,
-                  fontWeight: '800',
-                  fontFamily: Platform.OS === 'ios' ? 'Georgia' : 'serif',
-                }}
-              >
-                TICKET
-              </Text>
-              <Text style={{ color: '#690B1A', fontSize: 9.5, fontStyle: 'italic', marginTop: 2 }}>
-                Seat no. 12 Row 3
-              </Text>
-            </View>
           </View>
         </View>
       </View>
@@ -876,7 +758,7 @@ function NativeStripRenderer({
             marginTop: 12,
           }}
         >
-          <View style={{ backgroundColor: '#881337', paddingHorizontal: 8, paddingVertical: 5 }}>
+          <View style={{ backgroundColor: '#881337', paddingHorizontal: 8, paddingVertical: 5, borderRadius: 999 }}>
             <Text style={{ color: '#FFFFFF', fontSize: 8, fontWeight: '900' }}>TICKET MOVIE</Text>
           </View>
           <View style={{ alignItems: 'flex-end' }}>
@@ -919,7 +801,7 @@ function NativeStripRenderer({
         </View>
         <Text style={{ color: '#FFFFFF', fontSize: 15, fontWeight: '900', marginTop: 4 }}>UNDERGROUND</Text>
         <Text style={{ color: '#FFFFFF', fontSize: 15, fontWeight: '900' }}>LEVEL (UG) ▲</Text>
-        <View style={{ backgroundColor: '#FFFFFF', alignSelf: 'center', paddingHorizontal: 12, paddingVertical: 3, marginTop: 8 }}>
+        <View style={{ backgroundColor: '#FFFFFF', alignSelf: 'center', paddingHorizontal: 12, paddingVertical: 3, borderRadius: 999, marginTop: 8 }}>
           <Text style={{ color: '#0A0A0A', fontSize: 8.5, fontWeight: '900' }}>PHOTOSTRIP</Text>
         </View>
       </View>
@@ -1814,17 +1696,19 @@ export default function App() {
     return (
       <SafeAreaView style={styles.maroonBg}>
         <View style={[styles.topNavGlass, liquidGlassPanel]}>
-          <View style={{ flex: 1 }}>
+          <View style={{ flex: 1, paddingRight: 10 }}>
             <VelvetBrandLogo size="sm" />
-            <Text style={styles.navSub}>Control Center • {currentUser.name}</Text>
+            <Text numberOfLines={1} style={styles.navSub}>
+              Control Center • {currentUser.name}
+            </Text>
           </View>
-          <View style={{ flexDirection: 'row', gap: 8 }}>
+          <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
             <AnimatedScaleBtn
               motion="tilt"
               style={[styles.glassPillBtn, liquidGlassBtn]}
               onPress={() => setScreen('studio')}
             >
-              <Ionicons name="camera" size={17} color="#E5C185" />
+              <Ionicons name="camera" size={16} color="#E5C185" />
               <Text style={styles.glassPillText}>Studio</Text>
             </AnimatedScaleBtn>
             <AnimatedScaleBtn
@@ -1832,7 +1716,7 @@ export default function App() {
               style={[styles.glassPillBtn, liquidGlassBtn, { borderColor: '#F87171' }]}
               onPress={handleLogout}
             >
-              <Ionicons name="log-out-outline" size={17} color="#FCA5A5" />
+              <Ionicons name="log-out-outline" size={16} color="#FCA5A5" />
             </AnimatedScaleBtn>
           </View>
         </View>
@@ -1854,7 +1738,7 @@ export default function App() {
             style={[styles.adminTab, liquidGlassBtn, adminTab === 'gallery' && styles.adminTabActive]}
             onPress={() => setAdminTab('gallery')}
           >
-            <Text style={styles.adminTabText}>Galeri Cetak User ({adminPrints.length})</Text>
+            <Text style={styles.adminTabText}>Galeri Cetak ({adminPrints.length})</Text>
           </AnimatedScaleBtn>
           <AnimatedScaleBtn
             motion="bounce"
@@ -1881,7 +1765,7 @@ export default function App() {
                   <Text style={styles.adminStripTitle}>{item.strip_theme}</Text>
                   <Text style={styles.adminMeta}>Layout: {item.layout_mode}</Text>
                   <Text style={styles.adminMeta}>Filter: {item.filter_name}</Text>
-                  <View style={{ flexDirection: 'row', gap: 8, marginTop: 10 }}>
+                  <View style={{ flexDirection: 'row', gap: 10, marginTop: 10 }}>
                     <AnimatedScaleBtn
                       motion="bounce"
                       style={[styles.glassPillBtn, liquidGlassBtn]}
@@ -1942,20 +1826,20 @@ export default function App() {
         }}
       >
         <View style={[styles.topNavGlass, liquidGlassPanel]}>
-          <View style={{ flex: 1, paddingRight: 8 }}>
+          <View style={{ flex: 1, paddingRight: 10 }}>
             <VelvetBrandLogo size="sm" />
-            <Text style={styles.navSub}>
-              {currentUser.name} • Rasio 1:1 • Slot {filledCount}/{totalSlotsNeeded}
+            <Text numberOfLines={1} style={styles.navSub}>
+              {currentUser.name} • 1:1 • Slot {filledCount}/{totalSlotsNeeded}
             </Text>
           </View>
-          <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
+          <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
             {currentUser.role === 'admin' && (
               <AnimatedScaleBtn
                 motion="tilt"
                 style={[styles.headerActionBtn, liquidGlassBtn]}
                 onPress={() => setScreen('admin')}
               >
-                <Ionicons name="shield-checkmark" size={17} color="#E5C185" />
+                <Ionicons name="shield-checkmark" size={16} color="#E5C185" />
                 <Text style={styles.headerActionBtnText}>Admin</Text>
               </AnimatedScaleBtn>
             )}
@@ -1964,7 +1848,7 @@ export default function App() {
               style={[styles.headerActionBtn, liquidGlassBtn]}
               onPress={resetAllPhotos}
             >
-              <Ionicons name="refresh" size={17} color="#FCE8C5" />
+              <Ionicons name="refresh" size={16} color="#FCE8C5" />
               <Text style={styles.headerActionBtnText}>Reset</Text>
             </AnimatedScaleBtn>
           </View>
@@ -2023,6 +1907,7 @@ export default function App() {
                     </View>
                   ) : (
                     <View
+                      key={`mirror-wrap-${isMirrored ? 'on' : 'off'}-${facing}`}
                       style={[
                         StyleSheet.absoluteFill,
                         Platform.OS === 'web'
@@ -2044,10 +1929,11 @@ export default function App() {
                       ]}
                     >
                       <CameraView
+                        key={`cam-view-${facing}-${isMirrored ? 'm1' : 'm0'}`}
                         ref={cameraRef}
                         style={StyleSheet.absoluteFill}
                         facing={facing}
-                        mirror={false}
+                        mirror={isMirrored}
                       />
                       {selectedFilter.overlayColor && (
                         <View
@@ -2225,6 +2111,14 @@ export default function App() {
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 14 }}>
                   {STRIP_TEMPLATES.map((tpl) => {
                     const active = selectedTemplate.id === tpl.id;
+                    const pillLabelColor =
+                      tpl.frameStyle === 'theater_ticket_maroon'
+                        ? '#F7E7B4'
+                        : tpl.frameStyle === 'song_lany_xxl_navy'
+                        ? '#93C5FD'
+                        : tpl.frameStyle === 'song_about_you_bw'
+                        ? '#FFFFFF'
+                        : tpl.textColor;
                     return (
                       <AnimatedScaleBtn
                         key={tpl.id}
@@ -2244,17 +2138,7 @@ export default function App() {
                         ]}
                         onPress={() => setSelectedTemplate(tpl)}
                       >
-                        <Text
-                          style={[
-                            styles.templateCardName,
-                            {
-                              color:
-                                tpl.frameStyle === 'theater_ticket_maroon'
-                                  ? '#F7E7B4'
-                                  : tpl.textColor,
-                            },
-                          ]}
-                        >
+                        <Text style={[styles.templateCardName, { color: pillLabelColor }]}>
                           {tpl.name}
                         </Text>
                       </AnimatedScaleBtn>
@@ -2274,7 +2158,7 @@ export default function App() {
                         style={{
                           width: '100%',
                           height: isSingleCol ? 420 : 450,
-                          borderRadius: 12,
+                          borderRadius: 16,
                         }}
                         resizeMode="contain"
                       />
@@ -2459,6 +2343,14 @@ export default function App() {
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
                   {STRIP_TEMPLATES.map((tpl) => {
                     const active = selectedTemplate.id === tpl.id;
+                    const pillLabelColor =
+                      tpl.frameStyle === 'theater_ticket_maroon'
+                        ? '#F7E7B4'
+                        : tpl.frameStyle === 'song_lany_xxl_navy'
+                        ? '#93C5FD'
+                        : tpl.frameStyle === 'song_about_you_bw'
+                        ? '#FFFFFF'
+                        : tpl.textColor;
                     return (
                       <AnimatedScaleBtn
                         key={tpl.id}
@@ -2472,13 +2364,7 @@ export default function App() {
                           switchStudioTabSmooth('home');
                         }}
                       >
-                        <Text
-                          style={{
-                            color: tpl.frameStyle === 'theater_ticket_maroon' ? '#F7E7B4' : tpl.textColor,
-                            fontSize: 11.5,
-                            fontWeight: '800',
-                          }}
-                        >
+                        <Text style={{ color: pillLabelColor, fontSize: 11.5, fontWeight: '800' }}>
                           {tpl.name}
                         </Text>
                       </AnimatedScaleBtn>
@@ -2823,9 +2709,9 @@ const styles: any = StyleSheet.create({
     gap: 10,
   },
   logoEmblemBox: {
-    width: 46,
-    height: 46,
-    borderRadius: 15,
+    width: 44,
+    height: 44,
+    borderRadius: 999,
     backgroundColor: '#3B0410',
     justifyContent: 'center',
     alignItems: 'center',
@@ -2834,22 +2720,22 @@ const styles: any = StyleSheet.create({
   },
   logoMonogramText: {
     color: '#E5C185',
-    fontSize: 17,
+    fontSize: 16,
     fontWeight: '900',
     letterSpacing: 1.2,
     fontFamily: Platform.OS === 'web' ? 'Georgia, serif' : undefined,
   },
   logoBrandTitle: {
     color: '#FFF5F7',
-    fontSize: 16,
+    fontSize: 15.5,
     fontWeight: '900',
-    letterSpacing: 1.1,
+    letterSpacing: 1,
   },
   logoBrandTagline: {
     color: '#E5C185',
     fontSize: 10,
     fontWeight: '700',
-    letterSpacing: 1.4,
+    letterSpacing: 1.3,
     marginTop: 1,
   },
   authCenter: {
@@ -2859,12 +2745,12 @@ const styles: any = StyleSheet.create({
     paddingTop: 40,
   },
   glassCard: {
-    borderRadius: 30,
+    borderRadius: 32,
     padding: 24,
   },
   glassPanel: {
-    borderRadius: 28,
-    padding: 15,
+    borderRadius: 30,
+    padding: 16,
   },
   heroHeading: {
     color: '#FFF5F7',
@@ -2888,8 +2774,8 @@ const styles: any = StyleSheet.create({
     backgroundColor: 'rgba(22, 2, 6, 0.65)',
     borderWidth: 1,
     borderColor: 'rgba(229, 193, 133, 0.32)',
-    borderRadius: 16,
-    paddingHorizontal: 14,
+    borderRadius: 999,
+    paddingHorizontal: 18,
     paddingVertical: 12,
     color: '#FFFFFF',
     fontSize: 14,
@@ -2900,7 +2786,7 @@ const styles: any = StyleSheet.create({
     borderWidth: 1,
     borderColor: '#F87171',
     padding: 11,
-    borderRadius: 12,
+    borderRadius: 20,
     marginBottom: 12,
   },
   errorAlertText: {
@@ -2914,8 +2800,9 @@ const styles: any = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     gap: 8,
-    borderRadius: 18,
+    borderRadius: 999,
     paddingVertical: 15,
+    paddingHorizontal: 20,
   },
   liquidActionBtnText: {
     color: '#FFF5F7',
@@ -2942,7 +2829,7 @@ const styles: any = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingHorizontal: 16,
+    paddingHorizontal: 14,
     paddingTop: Platform.OS === 'android' ? 34 : 18,
     paddingBottom: 14,
     borderRadius: 0,
@@ -2953,14 +2840,14 @@ const styles: any = StyleSheet.create({
   headerActionBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 15,
-    paddingVertical: 10,
-    borderRadius: 16,
+    gap: 5,
+    paddingHorizontal: 12,
+    paddingVertical: 9,
+    borderRadius: 999,
   },
   headerActionBtnText: {
     color: '#FFF5F7',
-    fontSize: 13,
+    fontSize: 12,
     fontWeight: '800',
   },
   navGoldTitle: {
@@ -2971,7 +2858,7 @@ const styles: any = StyleSheet.create({
   },
   navSub: {
     color: '#E2B6BF',
-    fontSize: 11.5,
+    fontSize: 11,
     marginTop: 4,
   },
   glassPillBtn: {
@@ -2980,7 +2867,7 @@ const styles: any = StyleSheet.create({
     gap: 6,
     paddingHorizontal: 14,
     paddingVertical: 9,
-    borderRadius: 15,
+    borderRadius: 999,
   },
   glassPillText: {
     color: '#FFF5F7',
@@ -2991,7 +2878,7 @@ const styles: any = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 10,
+    marginBottom: 12,
     gap: 8,
   },
   switchPillBox: {
@@ -2999,9 +2886,9 @@ const styles: any = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 11,
+    paddingHorizontal: 12,
     paddingVertical: 5,
-    borderRadius: 15,
+    borderRadius: 999,
   },
   controlChip: {
     flex: 1,
@@ -3010,7 +2897,8 @@ const styles: any = StyleSheet.create({
     justifyContent: 'center',
     gap: 5,
     paddingVertical: 10,
-    borderRadius: 15,
+    paddingHorizontal: 10,
+    borderRadius: 999,
   },
   controlChipText: {
     color: '#FFF5F7',
@@ -3022,7 +2910,7 @@ const styles: any = StyleSheet.create({
     maxWidth: 340,
     alignSelf: 'center',
     aspectRatio: 1,
-    borderRadius: 24,
+    borderRadius: 28,
     overflow: 'hidden',
     backgroundColor: '#120104',
     borderWidth: 1.5,
@@ -3039,9 +2927,9 @@ const styles: any = StyleSheet.create({
     position: 'absolute',
     top: 10,
     alignSelf: 'center',
-    paddingHorizontal: 13,
+    paddingHorizontal: 14,
     paddingVertical: 5,
-    borderRadius: 16,
+    borderRadius: 999,
   },
   filterTagText: {
     color: '#FFF5F7',
@@ -3067,9 +2955,9 @@ const styles: any = StyleSheet.create({
     marginBottom: 8,
   },
   filterPill: {
-    paddingHorizontal: 15,
+    paddingHorizontal: 16,
     paddingVertical: 9,
-    borderRadius: 16,
+    borderRadius: 999,
     marginRight: 8,
   },
   filterPillActive: {
@@ -3094,7 +2982,7 @@ const styles: any = StyleSheet.create({
   timerBtn: {
     width: 56,
     height: 56,
-    borderRadius: 28,
+    borderRadius: 999,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -3113,14 +3001,14 @@ const styles: any = StyleSheet.create({
     position: 'absolute',
     width: 82,
     height: 82,
-    borderRadius: 41,
+    borderRadius: 999,
     borderWidth: 2,
     borderColor: '#E5C185',
   },
   shutterOuter: {
     width: 78,
     height: 78,
-    borderRadius: 39,
+    borderRadius: 999,
     justifyContent: 'center',
     alignItems: 'center',
     padding: 5,
@@ -3128,7 +3016,7 @@ const styles: any = StyleSheet.create({
   shutterInner: {
     width: '100%',
     height: '100%',
-    borderRadius: 34,
+    borderRadius: 999,
     backgroundColor: 'rgba(115, 10, 34, 0.88)',
     borderWidth: 1.8,
     borderColor: 'rgba(229, 193, 133, 0.9)',
@@ -3136,11 +3024,12 @@ const styles: any = StyleSheet.create({
     alignItems: 'center',
   },
   layoutChipBtn: {
-    paddingHorizontal: 14,
+    paddingHorizontal: 15,
     paddingVertical: 10,
-    borderRadius: 16,
+    borderRadius: 999,
     marginRight: 8,
-    minWidth: 104,
+    minWidth: 108,
+    alignItems: 'center',
   },
   layoutOptionActive: {
     backgroundColor: 'rgba(110, 10, 32, 0.88)',
@@ -3157,9 +3046,9 @@ const styles: any = StyleSheet.create({
     marginTop: 2,
   },
   templateCardBtn: {
-    paddingHorizontal: 14,
+    paddingHorizontal: 16,
     paddingVertical: 10,
-    borderRadius: 16,
+    borderRadius: 999,
     borderWidth: 1.5,
     marginRight: 9,
     minWidth: 152,
@@ -3171,7 +3060,7 @@ const styles: any = StyleSheet.create({
   },
   realtimeCanvasBox: {
     backgroundColor: 'rgba(16, 2, 5, 0.55)',
-    borderRadius: 18,
+    borderRadius: 22,
     borderWidth: 1,
     borderColor: 'rgba(229, 193, 133, 0.35)',
     padding: 12,
@@ -3182,7 +3071,7 @@ const styles: any = StyleSheet.create({
   slotMiniThumb: {
     width: 60,
     height: 60,
-    borderRadius: 14,
+    borderRadius: 999,
     marginRight: 8,
     overflow: 'hidden',
     justifyContent: 'center',
@@ -3194,21 +3083,21 @@ const styles: any = StyleSheet.create({
     right: 4,
     backgroundColor: 'rgba(0,0,0,0.68)',
     padding: 3,
-    borderRadius: 6,
+    borderRadius: 999,
   },
   menuRowBtn: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingHorizontal: 14,
+    paddingHorizontal: 16,
     paddingVertical: 13,
-    borderRadius: 16,
+    borderRadius: 999,
     marginBottom: 10,
   },
   menuTemplateBadge: {
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 9,
+    borderRadius: 999,
     borderWidth: 1.2,
   },
   bottomBarWrapper: {
@@ -3222,7 +3111,7 @@ const styles: any = StyleSheet.create({
     alignItems: 'center',
     paddingVertical: 8,
     paddingHorizontal: 8,
-    borderRadius: 28,
+    borderRadius: 999,
     minHeight: 64,
   },
   slidingLiquidPill: {
@@ -3230,14 +3119,14 @@ const styles: any = StyleSheet.create({
     left: 8,
     top: 6,
     bottom: 6,
-    borderRadius: 22,
+    borderRadius: 999,
   },
   bottomBarItem: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
     paddingVertical: 6,
-    borderRadius: 20,
+    borderRadius: 999,
     gap: 4,
     zIndex: 2,
   },
@@ -3253,7 +3142,7 @@ const styles: any = StyleSheet.create({
   profileAvatarCircle: {
     width: 72,
     height: 72,
-    borderRadius: 36,
+    borderRadius: 999,
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: 10,
@@ -3273,14 +3162,14 @@ const styles: any = StyleSheet.create({
   },
   glassModalCard: {
     backgroundColor: 'rgba(43, 3, 11, 0.96)',
-    borderRadius: 28,
+    borderRadius: 30,
     padding: 18,
   },
   cropPreviewFrame11: {
     width: 240,
     aspectRatio: 1,
     alignSelf: 'center',
-    borderRadius: 16,
+    borderRadius: 24,
     overflow: 'hidden',
     borderWidth: 2,
     borderColor: '#E5C185',
@@ -3300,7 +3189,7 @@ const styles: any = StyleSheet.create({
     gap: 5,
     paddingVertical: 11,
     paddingHorizontal: 8,
-    borderRadius: 14,
+    borderRadius: 999,
   },
   cropControlBtnText: {
     color: '#FFF5F7',
@@ -3310,13 +3199,13 @@ const styles: any = StyleSheet.create({
   finalResultImg: {
     width: '100%',
     height: 360,
-    borderRadius: 14,
+    borderRadius: 18,
     marginVertical: 12,
     backgroundColor: '#120104',
   },
   qrBox: {
     backgroundColor: '#FFFFFF',
-    borderRadius: 18,
+    borderRadius: 22,
     padding: 14,
     alignItems: 'center',
   },
@@ -3335,7 +3224,7 @@ const styles: any = StyleSheet.create({
   },
   statGlassBox: {
     flex: 1,
-    borderRadius: 18,
+    borderRadius: 24,
     padding: 14,
     alignItems: 'center',
   },
@@ -3353,12 +3242,12 @@ const styles: any = StyleSheet.create({
     flexDirection: 'row',
     paddingHorizontal: 16,
     marginTop: 12,
-    gap: 8,
+    gap: 10,
   },
   adminTab: {
     flex: 1,
     paddingVertical: 11,
-    borderRadius: 14,
+    borderRadius: 999,
     alignItems: 'center',
   },
   adminTabActive: {
@@ -3372,14 +3261,14 @@ const styles: any = StyleSheet.create({
   adminPrintCard: {
     flexDirection: 'row',
     gap: 12,
-    borderRadius: 20,
+    borderRadius: 24,
     padding: 12,
     marginBottom: 12,
   },
   adminStripThumb: {
     width: 90,
     height: 150,
-    borderRadius: 10,
+    borderRadius: 14,
     backgroundColor: '#140307',
   },
   adminUserBadge: {
@@ -3401,7 +3290,7 @@ const styles: any = StyleSheet.create({
   adminUserRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    borderRadius: 18,
+    borderRadius: 24,
     padding: 14,
     marginBottom: 10,
   },
@@ -3409,9 +3298,9 @@ const styles: any = StyleSheet.create({
     backgroundColor: 'rgba(239, 68, 68, 0.25)',
     borderWidth: 1,
     borderColor: '#F87171',
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-    borderRadius: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 999,
   },
   dangerSmallBtnText: {
     color: '#FCA5A5',

@@ -1,18 +1,65 @@
 {
   "expo": {
-    "name": "velvet-photobooth",
+    "name": "Velvet Photobooth",
     "slug": "velvet-photobooth",
     "version": "1.0.0",
     "orientation": "portrait",
+    "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
+    "splash": {
+      "image": "./assets/icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#3B0410"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "infoPlist": {
+        "NSCameraUsageDescription": "Velvet Photobooth memerlukan akses kamera untuk mengambil foto.",
+        "NSPhotoLibraryUsageDescription": "Velvet Photobooth memerlukan akses galeri untuk menyimpan dan mengunggah foto."
+      }
+    },
+    "android": {
+      "package": "com.nfaall14.velvetphotobooth",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/icon.png",
+        "backgroundColor": "#3B0410"
+      },
+      "permissions": [
+        "android.permission.CAMERA",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.READ_MEDIA_IMAGES"
+      ]
+    },
     "web": {
-      "bundler": "metro",
-      "output": "single"
+      "favicon": "./assets/icon.png"
     },
     "plugins": [
-      "expo-camera",
-      "expo-image-picker",
-      "expo-media-library"
-    ]
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Izinkan Velvet Photobooth mengakses kamera untuk mengambil foto."
+        }
+      ],
+      [
+        "expo-media-library",
+        {
+          "photosPermission": "Izinkan Velvet Photobooth mengakses galeri foto.",
+          "savePhotosPermission": "Izinkan Velvet Photobooth menyimpan hasil photostrip ke galeri."
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Izinkan Velvet Photobooth memilih foto dari galeri."
+        }
+      ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "f0b2895c-5291-4bcc-8680-bb8009747446"
+      }
+    },
+    "owner": "nfaall14"
   }
 }

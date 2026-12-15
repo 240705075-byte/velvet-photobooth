@@ -39,8 +39,7 @@ export interface StripTemplate {
   accentColor: string;
   songTitle?: string;
   songArtist?: string;
-  songCurrentTime?: string;
-  songTotalTime?: string;
+  songSubtitle?: string;
 }
 
 export interface PhotoSlot {
@@ -50,7 +49,6 @@ export interface PhotoSlot {
   zoom: number;
 }
 
-// Tepat 5 filter utama: Normal, Glowing, Retro, Noir/Hitam, Kaca Cembung
 export const CAMERA_FILTERS: FilterPreset[] = [
   { id: 'normal', name: 'Normal', cssFilter: 'none' },
   {
@@ -83,32 +81,40 @@ export const CAMERA_FILTERS: FilterPreset[] = [
 
 export const STRIP_TEMPLATES: StripTemplate[] = [
   {
+    id: 'theater_ticket_maroon',
+    name: 'Theater Ticket',
+    frameStyle: 'theater_ticket_maroon',
+    bgColor: '#690B1A',
+    secondaryBg: '#F7E7B4',
+    borderColor: '#690B1A',
+    textColor: '#F7E7B4',
+    accentColor: '#F7E7B4',
+  },
+  {
     id: 'song_lany_xxl_navy',
     name: 'XXL • LANY (Ticket)',
     frameStyle: 'song_lany_xxl_navy',
     bgColor: '#0B1D3A',
-    secondaryBg: '#122B54',
-    borderColor: '#93C5FD',
-    textColor: '#FFFFFF',
+    secondaryBg: '#DCE8FA',
+    borderColor: '#0B1D3A',
+    textColor: '#93C5FD',
     accentColor: '#22C55E',
     songTitle: 'XXL',
     songArtist: 'LANY',
-    songCurrentTime: '1:13',
-    songTotalTime: '3:26',
+    songSubtitle: '1:13  •  3:26',
   },
   {
     id: 'song_about_you_bw',
     name: 'About You • The 1975',
     frameStyle: 'song_about_you_bw',
     bgColor: '#121214',
-    secondaryBg: '#1E1E22',
-    borderColor: '#FFFFFF',
+    secondaryBg: '#F5F5F5',
+    borderColor: '#121214',
     textColor: '#FFFFFF',
-    accentColor: '#FFFFFF',
+    accentColor: '#121214',
     songTitle: 'About You',
     songArtist: 'The 1975',
-    songCurrentTime: '2:14',
-    songTotalTime: '5:26',
+    songSubtitle: '2:14  •  5:26',
   },
   {
     id: 'film_90s_iso400',
@@ -139,16 +145,6 @@ export const STRIP_TEMPLATES: StripTemplate[] = [
     borderColor: '#FAF5EE',
     textColor: '#FFFFFF',
     accentColor: '#FAF5EE',
-  },
-  {
-    id: 'theater_ticket_maroon',
-    name: 'Theater Ticket',
-    frameStyle: 'theater_ticket_maroon',
-    bgColor: '#690B1A',
-    secondaryBg: '#5A0815',
-    borderColor: '#F7E7B4',
-    textColor: '#690B1A',
-    accentColor: '#F7E7B4',
   },
   {
     id: 'photolookup_retro',
@@ -495,120 +491,153 @@ function traceNotchedTicketPath(
   ctx.closePath();
 }
 
-// Menggambar panel pemutar lagu mirip tampilan screenshot lagu
-function drawSongPlayerSectionCanvas(
+function drawFlourishScroll(
   ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  w: number,
-  h: number,
-  options: {
-    panelBg: string;
-    panelBorder: string;
-    title: string;
-    artist: string;
-    currentTime: string;
-    totalTime: string;
-    badgeColor: string;
-    checkColor: string;
-    progressRatio: number;
-    textColor: string;
-    subTextColor: string;
-    trackBg: string;
-    trackFill: string;
-  },
+  cx: number,
+  cy: number,
+  color: string,
   s: (v: number) => number
 ) {
   ctx.save();
-  ctx.fillStyle = options.panelBg;
-  ctx.strokeStyle = options.panelBorder;
-  ctx.lineWidth = s(2);
+  ctx.strokeStyle = color;
+  ctx.fillStyle = color;
+  ctx.lineWidth = s(2.2);
+
+  // Tangkai tengah
   ctx.beginPath();
-  ctx.roundRect(x, y, w, h, s(16));
-  ctx.fill();
+  ctx.moveTo(cx - s(56), cy + s(6));
+  ctx.quadraticCurveTo(cx - s(24), cy - s(8), cx, cy + s(2));
+  ctx.quadraticCurveTo(cx + s(24), cy - s(8), cx + s(56), cy + s(6));
   ctx.stroke();
 
-  const innerX = x + s(16);
-  const innerW = w - s(32);
+  // Sulur melingkar kiri & kanan
+  [-1, 1].forEach((dir) => {
+    ctx.beginPath();
+    ctx.arc(cx + dir * s(28), cy - s(6), s(7), 0, Math.PI * 1.65);
+    ctx.stroke();
 
-  // Judul lagu & penyanyi + badge centang di kanan
-  ctx.textAlign = 'left';
-  ctx.fillStyle = options.textColor;
-  ctx.font = `900 ${s(20)}px sans-serif`;
-  ctx.fillText(options.title, innerX, y + s(32));
+    ctx.beginPath();
+    ctx.arc(cx + dir * s(46), cy - s(2), s(5), 0, Math.PI * 1.5);
+    ctx.stroke();
+  });
 
-  ctx.fillStyle = options.subTextColor;
-  ctx.font = `600 ${s(14)}px sans-serif`;
-  ctx.fillText(options.artist, innerX, y + s(52));
-
-  const badgeR = s(13);
-  const badgeCx = x + w - s(28);
-  const badgeCy = y + s(36);
+  // Hiasan daun di atas tengah
   ctx.beginPath();
-  ctx.arc(badgeCx, badgeCy, badgeR, 0, Math.PI * 2);
-  ctx.fillStyle = options.badgeColor;
+  ctx.ellipse(cx, cy - s(9), s(7), s(3.5), 0, 0, Math.PI * 2);
   ctx.fill();
-
-  ctx.strokeStyle = options.checkColor;
-  ctx.lineWidth = s(2.4);
-  ctx.beginPath();
-  ctx.moveTo(badgeCx - s(5), badgeCy);
-  ctx.lineTo(badgeCx - s(1.2), badgeCy + s(4.5));
-  ctx.lineTo(badgeCx + s(6), badgeCy - s(4.5));
-  ctx.stroke();
-
-  // Progress bar + thumb bulat
-  const barY = y + s(74);
-  const barH = s(5);
-  ctx.fillStyle = options.trackBg;
-  ctx.beginPath();
-  ctx.roundRect(innerX, barY, innerW, barH, s(3));
-  ctx.fill();
-
-  const activeW = Math.max(s(8), innerW * options.progressRatio);
-  ctx.fillStyle = options.trackFill;
-  ctx.beginPath();
-  ctx.roundRect(innerX, barY, activeW, barH, s(3));
-  ctx.fill();
-
-  const thumbX = innerX + activeW;
-  ctx.beginPath();
-  ctx.arc(thumbX, barY + barH / 2, s(7), 0, Math.PI * 2);
-  ctx.fillStyle = options.trackFill;
-  ctx.fill();
-
-  // Waktu kiri & kanan
-  const timeY = y + s(96);
-  ctx.fillStyle = options.subTextColor;
-  ctx.font = `600 ${s(12)}px monospace`;
-  ctx.textAlign = 'left';
-  ctx.fillText(options.currentTime, innerX, timeY);
-
-  ctx.textAlign = 'right';
-  ctx.fillText(options.totalTime, innerX + innerW, timeY);
-
-  // Tombol kontrol: Shuffle | Prev | Play/Pause Circle | Next | Repeat
-  const ctrlY = y + s(134);
-  const centerX = x + w / 2;
-
-  ctx.fillStyle = options.textColor;
-  ctx.font = `bold ${s(16)}px sans-serif`;
-  ctx.textAlign = 'center';
-  ctx.fillText('⇄', innerX + s(12), ctrlY + s(5));
-  ctx.fillText('⏮', centerX - s(64), ctrlY + s(5));
-  ctx.fillText('⏭', centerX + s(64), ctrlY + s(5));
-  ctx.fillText('🔁', innerX + innerW - s(12), ctrlY + s(5));
-
-  ctx.beginPath();
-  ctx.arc(centerX, ctrlY, s(22), 0, Math.PI * 2);
-  ctx.fillStyle = options.textColor;
-  ctx.fill();
-
-  ctx.fillStyle = options.panelBg;
-  ctx.fillRect(centerX - s(7), ctrlY - s(9), s(4.5), s(18));
-  ctx.fillRect(centerX + s(2.5), ctrlY - s(9), s(4.5), s(18));
-
   ctx.restore();
+}
+
+function drawTicketBottomBlock(
+  ctx: CanvasRenderingContext2D,
+  canvasW: number,
+  canvasH: number,
+  opts: {
+    ticketBg: string;
+    borderStroke: string;
+    ornamentColor: string;
+    mainTitle: string;
+    subTitle: string;
+    footerNote: string;
+    showGreenCheck?: boolean;
+    showWhiteCheck?: boolean;
+  },
+  s: (v: number) => number
+) {
+  const tearY = canvasH - s(166);
+  ctx.save();
+  ctx.fillStyle = opts.ticketBg;
+  traceNotchedTicketPath(
+    ctx,
+    s(22),
+    s(22),
+    canvasW - s(44),
+    canvasH - s(44),
+    s(18),
+    tearY,
+    s(16)
+  );
+  ctx.fill();
+
+  ctx.strokeStyle = opts.borderStroke;
+  ctx.lineWidth = s(2.5);
+  traceNotchedTicketPath(
+    ctx,
+    s(32),
+    s(32),
+    canvasW - s(64),
+    canvasH - s(64),
+    s(14),
+    tearY,
+    s(16)
+  );
+  ctx.stroke();
+  ctx.restore();
+
+  // Garis putus-putus sobekan tiket
+  ctx.save();
+  ctx.setLineDash([s(6), s(5)]);
+  ctx.strokeStyle = opts.borderStroke;
+  ctx.lineWidth = s(1.8);
+  ctx.beginPath();
+  ctx.moveTo(s(44), tearY);
+  ctx.lineTo(canvasW - s(44), tearY);
+  ctx.stroke();
+  ctx.restore();
+
+  // Deretan bintang di sisi kiri & kanan foto
+  ctx.fillStyle = opts.borderStroke;
+  ctx.font = `bold ${s(13)}px sans-serif`;
+  ctx.textAlign = 'center';
+  for (let sy = s(56); sy < tearY - s(16); sy += s(22)) {
+    ctx.fillText('★', s(44), sy);
+    ctx.fillText('★', canvasW - s(44), sy);
+  }
+
+  // Ornamen ukiran di atas teks bawah
+  drawFlourishScroll(ctx, canvasW / 2, tearY + s(24), opts.ornamentColor, s);
+
+  ctx.fillStyle = opts.borderStroke;
+  ctx.font = `900 ${s(26)}px Georgia, serif`;
+  ctx.fillText(opts.mainTitle, canvasW / 2, tearY + s(64));
+
+  ctx.font = `bold ${s(18)}px Georgia, serif`;
+  ctx.fillText(opts.subTitle, canvasW / 2, tearY + s(90));
+
+  ctx.font = `italic ${s(14)}px Georgia, serif`;
+  ctx.fillText(opts.footerNote, canvasW / 2, tearY + s(116));
+
+  if (opts.showGreenCheck) {
+    const cx = canvasW - s(62);
+    const cy = tearY + s(78);
+    ctx.beginPath();
+    ctx.arc(cx, cy, s(12), 0, Math.PI * 2);
+    ctx.fillStyle = '#22C55E';
+    ctx.fill();
+    ctx.strokeStyle = '#FFFFFF';
+    ctx.lineWidth = s(2.4);
+    ctx.beginPath();
+    ctx.moveTo(cx - s(5), cy);
+    ctx.lineTo(cx - s(1), cy + s(4.5));
+    ctx.lineTo(cx + s(6), cy - s(4.5));
+    ctx.stroke();
+  }
+
+  if (opts.showWhiteCheck) {
+    const cx = canvasW - s(62);
+    const cy = tearY + s(78);
+    ctx.beginPath();
+    ctx.arc(cx, cy, s(12), 0, Math.PI * 2);
+    ctx.fillStyle = '#121214';
+    ctx.fill();
+    ctx.strokeStyle = '#FFFFFF';
+    ctx.lineWidth = s(2);
+    ctx.beginPath();
+    ctx.moveTo(cx - s(5), cy);
+    ctx.lineTo(cx - s(1), cy + s(4.5));
+    ctx.lineTo(cx + s(6), cy - s(4.5));
+    ctx.stroke();
+  }
 }
 
 export async function renderFinalStripCanvas(
@@ -636,7 +665,8 @@ export async function renderFinalStripCanvas(
 
   const s = (val: number) => Math.round(val * previewScale);
 
-  const isTicketSong =
+  const isTicketStyle =
+    template.frameStyle === 'theater_ticket_maroon' ||
     template.frameStyle === 'song_lany_xxl_navy' ||
     template.frameStyle === 'song_about_you_bw';
 
@@ -650,8 +680,8 @@ export async function renderFinalStripCanvas(
       : s(54);
 
   const padTop =
-    isTicketSong
-      ? s(64)
+    isTicketStyle
+      ? s(56)
       : template.frameStyle === 'movie_theatre_stamp'
       ? s(148)
       : template.frameStyle === 'capturing_moments_oval'
@@ -669,8 +699,8 @@ export async function renderFinalStripCanvas(
       : s(66);
 
   const padBottom =
-    isTicketSong
-      ? s(226)
+    isTicketStyle
+      ? s(182)
       : template.frameStyle === 'ticket_anywhere_tape' ||
         template.frameStyle === 'about_you_mono' ||
         template.frameStyle === 'ourbox_film'
@@ -701,132 +731,51 @@ export async function renderFinalStripCanvas(
   ctx.fillStyle = template.bgColor;
   ctx.fillRect(0, 0, canvasW, canvasH);
 
-  // ================= FRAME THEATER TICKET + PANEL LAGU DI BAWAH =================
-  if (template.frameStyle === 'song_lany_xxl_navy') {
-    const tearY = canvasH - s(198);
-    ctx.save();
-    ctx.fillStyle = '#122B54';
-    traceNotchedTicketPath(
+  // ================= 3 TEMPLATE THEATER TICKET (ASLI + XXL LANY + ABOUT YOU) =================
+  if (template.frameStyle === 'theater_ticket_maroon') {
+    drawTicketBottomBlock(
       ctx,
-      s(22),
-      s(22),
-      canvasW - s(44),
-      canvasH - s(44),
-      s(18),
-      tearY,
-      s(16)
-    );
-    ctx.fill();
-
-    ctx.strokeStyle = '#93C5FD';
-    ctx.lineWidth = s(2.5);
-    traceNotchedTicketPath(
-      ctx,
-      s(32),
-      s(32),
-      canvasW - s(64),
-      canvasH - s(64),
-      s(14),
-      tearY,
-      s(16)
-    );
-    ctx.stroke();
-
-    ctx.save();
-    ctx.setLineDash([s(7), s(6)]);
-    ctx.strokeStyle = '#93C5FD';
-    ctx.lineWidth = s(2);
-    ctx.beginPath();
-    ctx.moveTo(s(44), tearY);
-    ctx.lineTo(canvasW - s(44), tearY);
-    ctx.stroke();
-    ctx.restore();
-    ctx.restore();
-
-    drawSongPlayerSectionCanvas(
-      ctx,
-      s(42),
-      tearY + s(12),
-      canvasW - s(84),
-      s(162),
+      canvasW,
+      canvasH,
       {
-        panelBg: '#0B1D3A',
-        panelBorder: '#93C5FD',
-        title: template.songTitle || 'XXL',
-        artist: template.songArtist || 'LANY',
-        currentTime: template.songCurrentTime || '1:13',
-        totalTime: template.songTotalTime || '3:26',
-        badgeColor: '#22C55E',
-        checkColor: '#0B1D3A',
-        progressRatio: 0.42,
-        textColor: '#FFFFFF',
-        subTextColor: '#CBD5E1',
-        trackBg: 'rgba(148, 163, 184, 0.35)',
-        trackFill: '#FFFFFF',
+        ticketBg: '#F7E7B4',
+        borderStroke: '#690B1A',
+        ornamentColor: '#8A6D2F',
+        mainTitle: 'THEATER',
+        subTitle: 'TICKET',
+        footerNote: 'Seat no. 12 Row 3',
+      },
+      s
+    );
+  } else if (template.frameStyle === 'song_lany_xxl_navy') {
+    drawTicketBottomBlock(
+      ctx,
+      canvasW,
+      canvasH,
+      {
+        ticketBg: '#DCE8FA',
+        borderStroke: '#0B1D3A',
+        ornamentColor: '#1E3A8A',
+        mainTitle: template.songTitle || 'XXL',
+        subTitle: template.songArtist || 'LANY',
+        footerNote: template.songSubtitle || '1:13  •  3:26',
+        showGreenCheck: true,
       },
       s
     );
   } else if (template.frameStyle === 'song_about_you_bw') {
-    const tearY = canvasH - s(198);
-    ctx.save();
-    ctx.fillStyle = '#F5F5F5';
-    traceNotchedTicketPath(
+    drawTicketBottomBlock(
       ctx,
-      s(22),
-      s(22),
-      canvasW - s(44),
-      canvasH - s(44),
-      s(18),
-      tearY,
-      s(16)
-    );
-    ctx.fill();
-
-    ctx.strokeStyle = '#18181B';
-    ctx.lineWidth = s(2.5);
-    traceNotchedTicketPath(
-      ctx,
-      s(32),
-      s(32),
-      canvasW - s(64),
-      canvasH - s(64),
-      s(14),
-      tearY,
-      s(16)
-    );
-    ctx.stroke();
-
-    ctx.save();
-    ctx.setLineDash([s(7), s(6)]);
-    ctx.strokeStyle = '#18181B';
-    ctx.lineWidth = s(2);
-    ctx.beginPath();
-    ctx.moveTo(s(44), tearY);
-    ctx.lineTo(canvasW - s(44), tearY);
-    ctx.stroke();
-    ctx.restore();
-    ctx.restore();
-
-    drawSongPlayerSectionCanvas(
-      ctx,
-      s(42),
-      tearY + s(12),
-      canvasW - s(84),
-      s(162),
+      canvasW,
+      canvasH,
       {
-        panelBg: '#121214',
-        panelBorder: '#18181B',
-        title: template.songTitle || 'About You',
-        artist: template.songArtist || 'The 1975',
-        currentTime: template.songCurrentTime || '2:14',
-        totalTime: template.songTotalTime || '5:26',
-        badgeColor: '#FFFFFF',
-        checkColor: '#121214',
-        progressRatio: 0.56,
-        textColor: '#FFFFFF',
-        subTextColor: '#D4D4D8',
-        trackBg: 'rgba(255, 255, 255, 0.25)',
-        trackFill: '#FFFFFF',
+        ticketBg: '#F5F5F5',
+        borderStroke: '#121214',
+        ornamentColor: '#3F3F46',
+        mainTitle: template.songTitle || 'About You',
+        subTitle: template.songArtist || 'The 1975',
+        footerNote: template.songSubtitle || '2:14  •  5:26',
+        showWhiteCheck: true,
       },
       s
     );
@@ -1024,51 +973,6 @@ export async function renderFinalStripCanvas(
     ctx.restore();
 
     drawBarcode(ctx, canvasW / 2 - s(135), canvasH - s(106), s(270), s(62), '#111111');
-  } else if (template.frameStyle === 'theater_ticket_maroon') {
-    ctx.save();
-    ctx.fillStyle = '#F7E7B4';
-    traceNotchedTicketPath(
-      ctx,
-      s(22),
-      s(22),
-      canvasW - s(44),
-      canvasH - s(44),
-      s(18),
-      canvasH - s(156),
-      s(16)
-    );
-    ctx.fill();
-
-    ctx.strokeStyle = '#690B1A';
-    ctx.lineWidth = s(2.5);
-    traceNotchedTicketPath(
-      ctx,
-      s(32),
-      s(32),
-      canvasW - s(64),
-      canvasH - s(64),
-      s(14),
-      canvasH - s(156),
-      s(16)
-    );
-    ctx.stroke();
-    ctx.restore();
-
-    ctx.fillStyle = '#690B1A';
-    ctx.font = `bold ${s(13)}px sans-serif`;
-    ctx.textAlign = 'center';
-    for (let sy = s(56); sy < canvasH - s(178); sy += s(22)) {
-      ctx.fillText('★', s(44), sy);
-      ctx.fillText('★', canvasW - s(44), sy);
-    }
-
-    ctx.fillStyle = '#690B1A';
-    ctx.font = `900 ${s(30)}px Georgia, serif`;
-    ctx.fillText('THEATER', canvasW / 2, canvasH - s(96));
-    ctx.font = `bold ${s(20)}px Georgia, serif`;
-    ctx.fillText('TICKET', canvasW / 2, canvasH - s(68));
-    ctx.font = `italic ${s(15)}px Georgia, serif`;
-    ctx.fillText('Seat no. 12 Row 3', canvasW / 2, canvasH - s(42));
   } else if (template.frameStyle === 'photolookup_retro') {
     ctx.strokeStyle = '#13313D';
     ctx.lineWidth = s(22);
