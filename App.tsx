@@ -13,6 +13,7 @@ import {
   Modal,
   PanResponder,
   Platform,
+  Pressable,
   SafeAreaView,
   ScrollView,
   StyleSheet,
@@ -27,8 +28,8 @@ import { captureRef } from 'react-native-view-shot';
 import { supabase } from './lib/supabase';
 import {
   CAMERA_FILTERS,
+  CropBox,
   FilterPreset,
-  getFrameSpec,
   LayoutMode,
   PhotoSlot,
   processCapturedPhoto,
@@ -39,12 +40,8 @@ import {
 
 const USER_SESSION_KEY = '@velvet_photobooth_user_v1';
 
-// Palet Luxury Maroon x Champagne Gold
-const LUXURY_GOLD = '#D8AE63';
-const LUXURY_GOLD_BRIGHT = '#ECCB88';
-const LUXURY_GOLD_CREAM = '#F7E8C4';
-const MAROON_DARK = '#1E0107';
-const MAROON_INK = '#29030B';
+type CropHandle = 'move' | 'tl' | 'tr' | 'bl' | 'br';
+const DEFAULT_CROP_BOX: CropBox = { x: 0.1, y: 0.1, width: 0.8, height: 0.8 };
 
 const SCRIPT_TITLE_FONT: string | undefined = Platform.select({
   web: "'Great Vibes', 'Dancing Script', cursive",
@@ -77,6 +74,14 @@ interface BoothPrint {
   strip_theme: string;
   filter_name: string;
   created_at: string;
+}
+
+function getGridConfig(layoutMode: LayoutMode): { cols: number; rows: number; total: number } {
+  if (layoutMode === '2_foto') return { cols: 1, rows: 2, total: 2 };
+  if (layoutMode === '4_foto') return { cols: 1, rows: 4, total: 4 };
+  if (layoutMode === '6_foto') return { cols: 2, rows: 3, total: 6 };
+  if (layoutMode === '8_foto') return { cols: 2, rows: 4, total: 8 };
+  return { cols: 1, rows: 3, total: 3 };
 }
 
 class AppErrorBoundary extends React.Component<
@@ -132,70 +137,69 @@ class AppErrorBoundary extends React.Component<
 
 const fullMaroonLiquidGoldEdge: any = Platform.select({
   web: {
-    backgroundColor: 'rgba(58, 5, 17, 0.72)',
-    backdropFilter: 'blur(26px) saturate(180%)',
-    WebkitBackdropFilter: 'blur(26px) saturate(180%)',
+    backgroundColor: 'rgba(62, 5, 18, 0.68)',
+    backdropFilter: 'blur(26px) saturate(185%)',
+    WebkitBackdropFilter: 'blur(26px) saturate(185%)',
     borderWidth: 1.5,
-    borderColor: 'rgba(216, 174, 99, 0.68)',
+    borderColor: 'rgba(229, 193, 133, 0.72)',
     boxShadow:
-      'inset 0 0 0 1px rgba(247, 232, 196, 0.28), inset 14px 0 18px -14px rgba(216, 174, 99, 0.34), inset -14px 0 18px -14px rgba(216, 174, 99, 0.34), 0 18px 38px rgba(0, 0, 0, 0.48)',
+      'inset 0 0 0 1px rgba(247, 231, 180, 0.38), inset 14px 0 16px -14px rgba(229, 193, 133, 0.42), inset -14px 0 16px -14px rgba(229, 193, 133, 0.42), 0 16px 36px rgba(0, 0, 0, 0.45)',
   },
   default: {
-    backgroundColor: 'rgba(58, 5, 17, 0.9)',
+    backgroundColor: 'rgba(62, 5, 18, 0.88)',
     borderWidth: 1.5,
-    borderColor: 'rgba(216, 174, 99, 0.68)',
+    borderColor: 'rgba(229, 193, 133, 0.72)',
   },
 });
 
 const fullMaroonBubbleGoldEdge: any = Platform.select({
   web: {
-    backgroundColor: 'rgba(78, 7, 22, 0.76)',
-    backdropFilter: 'blur(18px) saturate(175%)',
-    WebkitBackdropFilter: 'blur(18px) saturate(175%)',
+    backgroundColor: 'rgba(84, 7, 24, 0.72)',
+    backdropFilter: 'blur(18px) saturate(180%)',
+    WebkitBackdropFilter: 'blur(18px) saturate(180%)',
     borderWidth: 1.25,
-    borderColor: 'rgba(216, 174, 99, 0.62)',
+    borderColor: 'rgba(229, 193, 133, 0.65)',
     boxShadow:
-      'inset 0 0 0 1px rgba(247, 232, 196, 0.22), 0 6px 16px rgba(0, 0, 0, 0.34)',
+      'inset 0 0 0 1px rgba(247, 231, 180, 0.26), 0 6px 16px rgba(0, 0, 0, 0.32)',
   },
   default: {
-    backgroundColor: 'rgba(78, 7, 22, 0.92)',
+    backgroundColor: 'rgba(84, 7, 24, 0.9)',
     borderWidth: 1.25,
-    borderColor: 'rgba(216, 174, 99, 0.62)',
+    borderColor: 'rgba(229, 193, 133, 0.65)',
   },
 });
 
 const goldAccentGlassBtn: any = Platform.select({
   web: {
-    backgroundImage: 'linear-gradient(135deg, #ECCB88 0%, #D8AE63 52%, #B5893F 100%)',
-    backgroundColor: LUXURY_GOLD,
-    backdropFilter: 'blur(16px) saturate(170%)',
-    WebkitBackdropFilter: 'blur(16px) saturate(170%)',
+    backgroundColor: '#E5C185',
+    backdropFilter: 'blur(16px) saturate(175%)',
+    WebkitBackdropFilter: 'blur(16px) saturate(175%)',
     borderWidth: 1.5,
-    borderColor: LUXURY_GOLD_CREAM,
+    borderColor: '#F7E7B4',
     boxShadow:
-      'inset 0 1px 0 rgba(255, 248, 226, 0.65), 0 8px 22px rgba(0, 0, 0, 0.38)',
+      'inset 0 0 0 1px rgba(255, 248, 220, 0.65), 0 8px 20px rgba(0, 0, 0, 0.35)',
   },
   default: {
-    backgroundColor: LUXURY_GOLD,
+    backgroundColor: '#E5C185',
     borderWidth: 1.5,
-    borderColor: LUXURY_GOLD_CREAM,
+    borderColor: '#F7E7B4',
   },
 });
 
 const maroonGlassActionBtn: any = Platform.select({
   web: {
-    backgroundColor: 'rgba(92, 8, 27, 0.84)',
-    backdropFilter: 'blur(18px) saturate(175%)',
-    WebkitBackdropFilter: 'blur(18px) saturate(175%)',
+    backgroundColor: 'rgba(96, 8, 28, 0.82)',
+    backdropFilter: 'blur(18px) saturate(180%)',
+    WebkitBackdropFilter: 'blur(18px) saturate(180%)',
     borderWidth: 1.35,
-    borderColor: 'rgba(216, 174, 99, 0.72)',
+    borderColor: 'rgba(229, 193, 133, 0.75)',
     boxShadow:
-      'inset 0 0 0 1px rgba(247, 232, 196, 0.28), 0 8px 18px rgba(0, 0, 0, 0.36)',
+      'inset 0 0 0 1px rgba(247, 231, 180, 0.32), 0 8px 18px rgba(0, 0, 0, 0.35)',
   },
   default: {
-    backgroundColor: 'rgba(92, 8, 27, 0.92)',
+    backgroundColor: 'rgba(96, 8, 28, 0.92)',
     borderWidth: 1.35,
-    borderColor: 'rgba(216, 174, 99, 0.72)',
+    borderColor: 'rgba(229, 193, 133, 0.75)',
   },
 });
 
@@ -418,9 +422,9 @@ function JellyPressBtn({
   const webHoverStyle: any =
     Platform.OS === 'web' && hovered
       ? {
-          borderColor: LUXURY_GOLD_CREAM,
+          borderColor: '#FCE8C5',
           boxShadow:
-            'inset 0 0 0 1.5px rgba(247, 232, 196, 0.68), 0 10px 22px rgba(216, 174, 99, 0.2)',
+            'inset 0 0 0 1.5px rgba(252, 232, 197, 0.75), 0 10px 22px rgba(229, 193, 133, 0.22)',
         }
       : {};
 
@@ -495,7 +499,7 @@ function VelvetBrandLogo({
           numberOfLines={1}
           style={[styles.logoBrandTagline, largeMode && { fontSize: 10.5, letterSpacing: 1.2 }]}
         >
-          MAROON & LUXURY GOLD
+          MAROON & GOLD STUDIO
         </Text>
       </View>
     </View>
@@ -511,13 +515,8 @@ function NativeStripRenderer({
   layoutMode: LayoutMode;
   template: StripTemplate;
 }) {
-  const spec = getFrameSpec(layoutMode);
-  const { cols, rows, photoCount: total, canvasWidth, canvasHeight } = spec;
-
-  const isStrip = canvasWidth === 600;
-  const photoW = isStrip ? 156 : 108;
-  const photoH =
-    rows === 2 ? 112 : rows === 3 ? 74 : rows === 4 ? 54 : 84;
+  const { cols, rows } = getGridConfig(layoutMode);
+  const photoSize = cols === 1 ? 196 : 128;
   const styleId = template.frameStyle as string;
 
   const renderSlotBox = (idx: number) => {
@@ -526,46 +525,51 @@ function NativeStripRenderer({
     const isDenim = styleId === 'denim_1989';
     const isFilm90s = styleId === 'film_90s_iso400';
 
+    const cb = slot?.cropBox;
+    const boxScale = cb ? 1 / Math.max(0.16, Math.min(cb.width, cb.height)) : slot?.zoom || 1;
+    const boxTx = cb
+      ? (0.5 - (cb.x + cb.width / 2)) * photoSize * boxScale
+      : (slot?.cropX || 0) * photoSize;
+    const boxTy = cb
+      ? (0.5 - (cb.y + cb.height / 2)) * photoSize * boxScale
+      : (slot?.cropY || 0) * photoSize;
+
     return (
       <View
         key={idx}
         style={[
           isFilm90s && {
             backgroundColor: '#EAE8E1',
-            padding: 2.5,
-            paddingBottom: 6,
+            padding: 4,
+            paddingBottom: 18,
             alignItems: 'center',
           },
         ]}
       >
         <View
           style={{
-            width: photoW,
-            height: photoH,
+            width: photoSize,
+            height: isOval ? photoSize * 0.94 : photoSize,
             backgroundColor: '#140307',
             overflow: 'hidden',
             justifyContent: 'center',
             alignItems: 'center',
-            borderRadius: isOval ? photoH / 2 : isDenim ? 10 : 0,
+            borderRadius: isOval ? photoSize / 2 : isDenim ? 18 : 0,
           }}
         >
           {slot?.uri ? (
             <Image
               source={{ uri: slot.uri }}
               style={{
-                width: Math.max(photoW, photoH),
-                height: Math.max(photoW, photoH),
-                transform: [
-                  { scale: slot.zoom || 1 },
-                  { translateX: (slot.cropX || 0) * photoW },
-                  { translateY: (slot.cropY || 0) * photoH },
-                ],
+                width: photoSize,
+                height: photoSize,
+                transform: [{ scale: boxScale }, { translateX: boxTx }, { translateY: boxTy }],
               }}
               resizeMode="cover"
             />
           ) : (
-            <Text style={{ color: 'rgba(255,255,255,0.45)', fontWeight: '800', fontSize: 12 }}>
-              {`0${idx + 1}`}
+            <Text style={{ color: 'rgba(255,255,255,0.45)', fontWeight: '800', fontSize: 16 }}>
+              0{idx + 1}
             </Text>
           )}
         </View>
@@ -573,35 +577,29 @@ function NativeStripRenderer({
     );
   };
 
+  const renderPhotoGrid = () => (
+    <View style={{ flexDirection: 'row', gap: cols > 1 ? 14 : 0, justifyContent: 'center' }}>
+      {Array.from({ length: cols }).map((_, cIdx) => (
+        <View key={cIdx} style={{ gap: 11 }}>
+          {Array.from({ length: rows }).map((__, rIdx) => {
+            const slotIdx = cIdx === 0 ? rIdx : rows + rIdx;
+            return renderSlotBox(slotIdx);
+          })}
+        </View>
+      ))}
+    </View>
+  );
+
   return (
     <View
       style={{
-        width: isStrip ? 186 : 254,
-        aspectRatio: canvasWidth / canvasHeight,
-        backgroundColor: template.bgColor || '#FAFAFA',
-        borderWidth: 1.5,
-        borderColor: template.borderColor || LUXURY_GOLD,
-        paddingHorizontal: 8,
-        paddingVertical: 10,
-        justifyContent: 'center',
+        backgroundColor: '#FAFAFA',
+        paddingHorizontal: 18,
+        paddingVertical: 18,
         alignItems: 'center',
       }}
     >
-      <View style={{ gap: 5, justifyContent: 'center', alignItems: 'center' }}>
-        {Array.from({ length: rows }).map((_, rIdx) => {
-          const indicesInRow: number[] = [];
-          for (let cIdx = 0; cIdx < cols; cIdx++) {
-            const flatIdx = cols === 2 ? cIdx * rows + rIdx : rIdx * cols + cIdx;
-            if (flatIdx < total) indicesInRow.push(flatIdx);
-          }
-          if (indicesInRow.length === 0) return null;
-          return (
-            <View key={rIdx} style={{ flexDirection: 'row', gap: 6, justifyContent: 'center' }}>
-              {indicesInRow.map((flatIdx) => renderSlotBox(flatIdx))}
-            </View>
-          );
-        })}
-      </View>
+      {renderPhotoGrid()}
     </View>
   );
 }
@@ -614,12 +612,11 @@ const TAB_KEYS: ('home' | 'gallery' | 'menu' | 'profile')[] = [
 ];
 
 const LAYOUT_OPTIONS: { id: LayoutMode; title: string; sub: string; count: number }[] = [
-  { id: '2_foto_strip', title: '2 Foto • Bawah', sub: '600×1800 • 530×745', count: 2 },
-  { id: '3_foto_strip', title: '3 Foto • Bawah', sub: '600×1800 • 520×515', count: 3 },
-  { id: '4_foto_strip', title: '4 Foto • Bawah', sub: '600×1800 • 510×385', count: 4 },
-  { id: '4_foto_4r', title: '4 Foto • 2 Ki-Ka', sub: '1200×1800 • 540×750', count: 4 },
-  { id: '6_foto_4r', title: '6 Foto • 3 Ki-Ka', sub: '1200×1800 • 540×515', count: 6 },
-  { id: '8_foto_4r', title: '8 Foto • 4 Ki-Ka', sub: '1200×1800 • 540×385', count: 8 },
+  { id: '2_foto', title: '2 Foto', sub: '1 Kolom', count: 2 },
+  { id: '3_foto', title: '3 Foto', sub: '1 Kolom', count: 3 },
+  { id: '4_foto', title: '4 Foto', sub: '1 Kolom', count: 4 },
+  { id: '6_foto', title: '6 Foto', sub: '2 Kolom', count: 6 },
+  { id: '8_foto', title: '8 Foto', sub: '2 Kolom', count: 8 },
 ];
 
 type BinaryFlashState = 'off' | 'on';
@@ -666,6 +663,10 @@ function VelvetBoothContent() {
   const cameraContainerRef = useRef<View | null>(null);
   const cameraVideoWrapRef = useRef<View | null>(null);
   const nativeStripViewRef = useRef<View | null>(null);
+  const multiGalleryInputRef = useRef<HTMLInputElement | null>(null);
+
+  const webBackTorchStreamRef = useRef<MediaStream | null>(null);
+  const webBackTorchTrackRef = useRef<MediaStreamTrack | null>(null);
 
   const [facing, setFacing] = useState<'front' | 'back'>('front');
   const [isMirrored, setIsMirrored] = useState<boolean>(false);
@@ -682,10 +683,16 @@ function VelvetBoothContent() {
   const [countdown, setCountdown] = useState<number | null>(null);
   const [capturing, setCapturing] = useState<boolean>(false);
 
-  const [layoutMode, setLayoutMode] = useState<LayoutMode>('4_foto_4r');
+  const [layoutMode, setLayoutMode] = useState<LayoutMode>('3_foto');
   const [selectedTemplate, setSelectedTemplate] = useState<StripTemplate>(STRIP_TEMPLATES[0]);
   const [slots, setSlots] = useState<PhotoSlot[]>(
-    Array.from({ length: 8 }, () => ({ uri: null, cropX: 0, cropY: 0, zoom: 1 }))
+    Array.from({ length: 8 }, () => ({
+      uri: null,
+      cropX: 0,
+      cropY: 0,
+      zoom: 1,
+      cropBox: { ...DEFAULT_CROP_BOX },
+    }))
   );
   const [activeSlotIdx, setActiveSlotIdx] = useState<number>(0);
   const activeSlotRef = useRef<number>(0);
@@ -694,9 +701,17 @@ function VelvetBoothContent() {
 
   const [cropModalIndex, setCropModalIndex] = useState<number | null>(null);
   const cropModalIndexRef = useRef<number | null>(null);
-  const dragStartRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
-  const isPointerDownRef = useRef<boolean>(false);
-  const pointerOriginRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
+  const [draftCropBox, setDraftCropBox] = useState<CropBox>({ ...DEFAULT_CROP_BOX });
+  const [cropStageSize, setCropStageSize] = useState<{ width: number; height: number }>({
+    width: 260,
+    height: 260,
+  });
+  const cropDragRef = useRef<{
+    handle: CropHandle;
+    startX: number;
+    startY: number;
+    initial: CropBox;
+  } | null>(null);
 
   const [finalStripUrl, setFinalStripUrl] = useState<string | null>(null);
   const [qrCodeDataUrl, setQrCodeDataUrl] = useState<string | null>(null);
@@ -709,9 +724,46 @@ function VelvetBoothContent() {
   const [adminUsers, setAdminUsers] = useState<BoothUser[]>([]);
   const [adminLoading, setAdminLoading] = useState<boolean>(false);
 
-  const activeSpec = getFrameSpec(layoutMode);
-  const totalSlotsNeeded = activeSpec.photoCount;
+  const { total: totalSlotsNeeded } = getGridConfig(layoutMode);
+  const isSingleCol = totalSlotsNeeded <= 4;
   const filledCount = slots.slice(0, totalSlotsNeeded).filter((s) => s.uri !== null).length;
+
+  const stopWebBackTorch = async () => {
+    try {
+      const track = webBackTorchTrackRef.current;
+      if (track) {
+        try {
+          await track.applyConstraints({ advanced: [{ torch: false }] } as any);
+        } catch {
+          // Abaikan jika tidak mendukung mematikan torch via constraint
+        }
+        try {
+          track.stop();
+        } catch {
+          // Abaikan
+        }
+      }
+      const stream = webBackTorchStreamRef.current;
+      if (stream) {
+        stream.getTracks().forEach((t) => {
+          try {
+            t.stop();
+          } catch {
+            // Abaikan
+          }
+        });
+      }
+    } finally {
+      webBackTorchTrackRef.current = null;
+      webBackTorchStreamRef.current = null;
+    }
+  };
+
+  useEffect(() => {
+    return () => {
+      stopWebBackTorch();
+    };
+  }, []);
 
   useEffect(() => {
     if (Platform.OS === 'web' && typeof document !== 'undefined') {
@@ -732,8 +784,8 @@ function VelvetBoothContent() {
           textarea:-webkit-autofill,
           select:-webkit-autofill {
             -webkit-box-shadow: 0 0 0px 1000px #280209 inset !important;
-            -webkit-text-fill-color: #ECCB88 !important;
-            caret-color: #D8AE63 !important;
+            -webkit-text-fill-color: #F7E7B4 !important;
+            caret-color: #E5C185 !important;
             transition: background-color 5000s ease-in-out 0s;
           }
         `;
@@ -810,46 +862,46 @@ function VelvetBoothContent() {
     };
   }, []);
 
-  const applyWebBackTorchConstraint = async (torchOn: boolean): Promise<boolean> => {
-    if (Platform.OS !== 'web' || typeof document === 'undefined') return true;
-    const hostEl = cameraContainerRef.current as unknown as HTMLElement | null;
-    const videoEl =
-      (hostEl?.querySelector?.('video') as HTMLVideoElement | null) ||
-      (document.querySelector('video') as HTMLVideoElement | null);
-    const stream = (videoEl?.srcObject as MediaStream | null) || null;
-    const videoTrack = stream?.getVideoTracks?.()?.[0] || null;
-
-    if (videoTrack && typeof videoTrack.applyConstraints === 'function') {
-      const caps = (typeof videoTrack.getCapabilities === 'function'
-        ? videoTrack.getCapabilities()
-        : {}) as any;
-      if (caps && 'torch' in caps && caps.torch) {
-        await videoTrack.applyConstraints({ advanced: [{ torch: torchOn }] } as any);
-        return true;
-      }
-      if (!torchOn) {
-        try {
-          await videoTrack.applyConstraints({ advanced: [{ torch: false }] } as any);
-        } catch {
-          // Abaikan jika torch tidak didukung track
-        }
-        return true;
-      }
-      return false;
-    }
-
-    return !torchOn;
-  };
-
   useEffect(() => {
     if (flashState === 'off' || screen !== 'studio' || studioTab !== 'home') {
       setFullScreenFrontFlash(false);
       shutterFlashAnim.setValue(0);
-      applyWebBackTorchConstraint(false).catch(() => {});
-    } else if (facing === 'back' && flashState === 'on') {
-      applyWebBackTorchConstraint(true).catch(() => {});
     }
-  }, [flashState, facing, screen, studioTab]);
+  }, [flashState, screen, studioTab]);
+
+  useEffect(() => {
+    const shouldBackTorchBeOn =
+      screen === 'studio' && studioTab === 'home' && facing === 'back' && flashState === 'on';
+
+    if (!shouldBackTorchBeOn) {
+      stopWebBackTorch();
+      return;
+    }
+
+    if (Platform.OS === 'web') {
+      (async () => {
+        try {
+          const navAny = typeof navigator !== 'undefined' ? (navigator as any) : null;
+          const mediaDevices = navAny?.mediaDevices;
+          if (!mediaDevices?.getUserMedia || webBackTorchTrackRef.current) return;
+          const stream: MediaStream = await mediaDevices.getUserMedia({
+            video: { facingMode: { ideal: 'environment' } },
+          });
+          const track = stream.getVideoTracks?.()[0];
+          const caps = track?.getCapabilities?.() as any;
+          if (track && caps && 'torch' in caps && caps.torch) {
+            await track.applyConstraints({ advanced: [{ torch: true }] } as any);
+            webBackTorchStreamRef.current = stream;
+            webBackTorchTrackRef.current = track;
+          } else {
+            stream.getTracks().forEach((t) => t.stop());
+          }
+        } catch {
+          // Abaikan jika browser menolak torch langsung
+        }
+      })();
+    }
+  }, [facing, flashState, screen, studioTab]);
 
   useEffect(() => {
     (async () => {
@@ -1000,10 +1052,8 @@ function VelvetBoothContent() {
   useEffect(() => {
     if (Platform.OS !== 'web') return;
     let active = true;
-    const spec = getFrameSpec(layoutMode);
-    const scale = spec.canvasWidth > 800 ? 0.22 : 0.36;
 
-    renderFinalStripCanvas(slots, layoutMode, selectedTemplate, scale).then((url) => {
+    renderFinalStripCanvas(slots, layoutMode, selectedTemplate, 0.55).then((url) => {
       if (active && url) {
         setLivePreviewDataUrl(url);
       }
@@ -1013,37 +1063,93 @@ function VelvetBoothContent() {
     };
   }, [slots, layoutMode, selectedTemplate]);
 
-  const cropPanResponder = useRef(
-    PanResponder.create({
-      onStartShouldSetPanResponder: () => true,
-      onMoveShouldSetPanResponder: () => true,
-      onPanResponderGrant: () => {
-        const targetIdx = cropModalIndexRef.current;
-        if (targetIdx === null) return;
-        setSlots((prev) => {
-          if (prev[targetIdx]) {
-            dragStartRef.current = {
-              x: prev[targetIdx].cropX,
-              y: prev[targetIdx].cropY,
-            };
-          }
-          return prev;
-        });
-      },
-      onPanResponderMove: (_, gestureState) => {
-        const targetIdx = cropModalIndexRef.current;
-        if (targetIdx === null) return;
-        setSlots((prev) =>
-          prev.map((s, idx) => {
-            if (idx !== targetIdx) return s;
-            const nextX = Math.max(-0.4, Math.min(0.4, dragStartRef.current.x + gestureState.dx / 220));
-            const nextY = Math.max(-0.4, Math.min(0.4, dragStartRef.current.y + gestureState.dy / 220));
-            return { ...s, cropX: nextX, cropY: nextY };
-          })
-        );
-      },
-    })
-  ).current;
+  const applyCropPointerMove = (clientX: number, clientY: number) => {
+    const drag = cropDragRef.current;
+    if (!drag) return;
+
+    const dx = (clientX - drag.startX) / Math.max(1, cropStageSize.width);
+    const dy = (clientY - drag.startY) / Math.max(1, cropStageSize.height);
+    const minDim = 0.16;
+    const init = drag.initial;
+    const next: CropBox = { ...init };
+
+    if (drag.handle === 'move') {
+      next.x = Math.max(0, Math.min(1 - init.width, init.x + dx));
+      next.y = Math.max(0, Math.min(1 - init.height, init.y + dy));
+    } else if (drag.handle === 'br') {
+      next.width = Math.max(minDim, Math.min(1 - init.x, init.width + dx));
+      next.height = Math.max(minDim, Math.min(1 - init.y, init.height + dy));
+    } else if (drag.handle === 'bl') {
+      const newX = Math.max(0, Math.min(init.x + init.width - minDim, init.x + dx));
+      next.width = init.x + init.width - newX;
+      next.x = newX;
+      next.height = Math.max(minDim, Math.min(1 - init.y, init.height + dy));
+    } else if (drag.handle === 'tr') {
+      next.width = Math.max(minDim, Math.min(1 - init.x, init.width + dx));
+      const newY = Math.max(0, Math.min(init.y + init.height - minDim, init.y + dy));
+      next.height = init.y + init.height - newY;
+      next.y = newY;
+    } else if (drag.handle === 'tl') {
+      const newX = Math.max(0, Math.min(init.x + init.width - minDim, init.x + dx));
+      const newY = Math.max(0, Math.min(init.y + init.height - minDim, init.y + dy));
+      next.width = init.x + init.width - newX;
+      next.height = init.y + init.height - newY;
+      next.x = newX;
+      next.y = newY;
+    }
+
+    setDraftCropBox(next);
+  };
+
+  useEffect(() => {
+    if (Platform.OS !== 'web' || cropModalIndex === null) return;
+    const onMouseMove = (e: MouseEvent) => {
+      if (cropDragRef.current) applyCropPointerMove(e.clientX, e.clientY);
+    };
+    const onTouchMove = (e: TouchEvent) => {
+      const touch = e.touches[0];
+      if (cropDragRef.current && touch) applyCropPointerMove(touch.clientX, touch.clientY);
+    };
+    const onEnd = () => {
+      cropDragRef.current = null;
+    };
+    window.addEventListener('mousemove', onMouseMove);
+    window.addEventListener('mouseup', onEnd);
+    window.addEventListener('touchmove', onTouchMove, { passive: false });
+    window.addEventListener('touchend', onEnd);
+    return () => {
+      window.removeEventListener('mousemove', onMouseMove);
+      window.removeEventListener('mouseup', onEnd);
+      window.removeEventListener('touchmove', onTouchMove);
+      window.removeEventListener('touchend', onEnd);
+    };
+  }, [cropModalIndex, cropStageSize, draftCropBox]);
+
+  const openCropBoxForSlot = (idx: number) => {
+    setActiveSlotIdx(idx);
+    const slot = slots[idx];
+    if (!slot?.uri) return;
+    setCropModalIndex(idx);
+    setDraftCropBox(slot.cropBox ? { ...slot.cropBox } : { ...DEFAULT_CROP_BOX });
+  };
+
+  const startCropDrag = (handle: CropHandle, clientX: number, clientY: number) => {
+    cropDragRef.current = {
+      handle,
+      startX: clientX,
+      startY: clientY,
+      initial: { ...draftCropBox },
+    };
+  };
+
+  const saveDraftCropBox = () => {
+    if (cropModalIndex === null) return;
+    const idx = cropModalIndex;
+    setSlots((prev) =>
+      prev.map((s, i) => (i === idx ? { ...s, cropBox: { ...draftCropBox } } : s))
+    );
+    setCropModalIndex(null);
+  };
 
   const handleAuthSubmit = async () => {
     const cleanEmail = emailInput.trim().toLowerCase();
@@ -1132,9 +1238,9 @@ function VelvetBoothContent() {
   };
 
   const handleLogout = async () => {
+    await stopWebBackTorch();
     setFullScreenFrontFlash(false);
     shutterFlashAnim.setValue(0);
-    await applyWebBackTorchConstraint(false).catch(() => {});
     await AsyncStorage.removeItem(USER_SESSION_KEY);
     setCurrentUser(null);
     setMyPrints([]);
@@ -1165,7 +1271,7 @@ function VelvetBoothContent() {
   const handleSwitchCamera = async () => {
     setFullScreenFrontFlash(false);
     shutterFlashAnim.setValue(0);
-    await applyWebBackTorchConstraint(false).catch(() => {});
+    await stopWebBackTorch();
     if (!permission?.granted) {
       await requestPermission();
     }
@@ -1189,7 +1295,7 @@ function VelvetBoothContent() {
       if (!mediaPerm.granted) {
         Alert.alert(
           'Izin Perangkat Diperlukan',
-          'Izinkan akses perangkat agar kontrol flash kamera belakang dapat menyala.'
+          'Izinkan akses perangkat agar lampu flash kamera belakang dapat menyala.'
         );
         return false;
       }
@@ -1198,15 +1304,10 @@ function VelvetBoothContent() {
       if (camAny && typeof camAny.getAvailableFlashModesAsync === 'function') {
         try {
           const modes: string[] = await camAny.getAvailableFlashModesAsync();
-          if (
-            Array.isArray(modes) &&
-            modes.length > 0 &&
-            !modes.includes('on') &&
-            !modes.includes('torch')
-          ) {
+          if (Array.isArray(modes) && modes.length > 0 && !modes.includes('on') && !modes.includes('torch')) {
             Alert.alert(
               'Flash Belakang Tidak Tersedia',
-              'Perangkat ini tidak memiliki lampu flash/torch di kamera belakang.'
+              'Kamera belakang pada perangkat ini tidak mendukung lampu flash/torch.'
             );
             return false;
           }
@@ -1218,43 +1319,32 @@ function VelvetBoothContent() {
     }
 
     try {
-      const torchApplied = await applyWebBackTorchConstraint(true);
-      if (torchApplied) return true;
-
-      const mediaDevices =
-        typeof navigator !== 'undefined' ? (navigator as any)?.mediaDevices : null;
+      const navAny = typeof navigator !== 'undefined' ? (navigator as any) : null;
+      const mediaDevices = navAny?.mediaDevices;
       if (mediaDevices?.getUserMedia) {
-        const tempStream = await mediaDevices.getUserMedia({
+        await stopWebBackTorch();
+        const stream: MediaStream = await mediaDevices.getUserMedia({
           video: { facingMode: { ideal: 'environment' } },
         });
-        const tempTrack = tempStream.getVideoTracks?.()?.[0];
-        const caps = tempTrack?.getCapabilities?.() as any;
-        if (tempTrack && caps && 'torch' in caps && caps.torch) {
-          await tempTrack.applyConstraints({ advanced: [{ torch: true }] } as any);
-          setTimeout(() => {
-            try {
-              tempTrack.stop();
-            } catch {
-              // Abaikan
-            }
-          }, 1500);
+        const videoTrack = stream.getVideoTracks?.()[0];
+        const caps = videoTrack?.getCapabilities?.() as any;
+        if (videoTrack && caps && 'torch' in caps && caps.torch) {
+          await videoTrack.applyConstraints({ advanced: [{ torch: true }] } as any);
+          webBackTorchStreamRef.current = stream;
+          webBackTorchTrackRef.current = videoTrack;
           return true;
         }
-        try {
-          tempTrack?.stop?.();
-        } catch {
-          // Abaikan
-        }
+        stream.getTracks().forEach((t) => t.stop());
         Alert.alert(
           'Flash Belakang Tidak Tersedia',
-          'Browser atau perangkat ini tidak mendukung nyala lampu flash belakang secara langsung.'
+          'Browser atau perangkat ini tidak menyediakan kontrol lampu flash kamera belakang.'
         );
         return false;
       }
     } catch {
       Alert.alert(
         'Izin Flash / Kamera Ditolak',
-        'Aktifkan izin kamera & flash pada perangkat/browser agar flash belakang dapat dinyalakan.'
+        'Aktifkan izin kamera & flash di pengaturan browser atau HP agar flash kamera belakang bisa menyala.'
       );
       return false;
     }
@@ -1270,9 +1360,9 @@ function VelvetBoothContent() {
       }
       setFlashState('on');
     } else {
+      await stopWebBackTorch();
       setFullScreenFrontFlash(false);
       shutterFlashAnim.setValue(0);
-      await applyWebBackTorchConstraint(false).catch(() => {});
       setFlashState('off');
     }
   };
@@ -1320,36 +1410,22 @@ function VelvetBoothContent() {
 
     const vw = videoEl.videoWidth;
     const vh = videoEl.videoHeight;
-    const targetRatio = 3 / 4;
-    const srcRatio = vw / vh;
+    const side = Math.min(vw, vh);
+    const sx = (vw - side) / 2;
+    const sy = (vh - side) / 2;
 
-    let sw = vw;
-    let sh = vh;
-    let sx = 0;
-    let sy = 0;
-
-    if (srcRatio > targetRatio) {
-      sw = vh * targetRatio;
-      sx = (vw - sw) / 2;
-    } else if (srcRatio < targetRatio) {
-      sh = vw / targetRatio;
-      sy = (vh - sh) / 2;
-    }
-
-    const outW = 900;
-    const outH = 1200;
     const canvas = document.createElement('canvas');
-    canvas.width = outW;
-    canvas.height = outH;
+    canvas.width = side;
+    canvas.height = side;
     const ctx = canvas.getContext('2d');
     if (!ctx) return null;
 
     if (mirrorOn) {
-      ctx.translate(outW, 0);
+      ctx.translate(side, 0);
       ctx.scale(-1, 1);
     }
 
-    ctx.drawImage(videoEl, sx, sy, sw, sh, 0, 0, outW, outH);
+    ctx.drawImage(videoEl, sx, sy, side, side, 0, 0, side, side);
     return canvas.toDataURL('image/png', 0.94);
   };
 
@@ -1417,6 +1493,7 @@ function VelvetBoothContent() {
             cropX: 0,
             cropY: 0,
             zoom: 1,
+            cropBox: { ...DEFAULT_CROP_BOX },
           };
 
           const nextEmpty = updated.findIndex(
@@ -1444,30 +1521,83 @@ function VelvetBoothContent() {
     }
   };
 
+  // Foto dari galeri selalu tampil apa adanya tanpa dipengaruhi toggle Mirror kamera
+  const applyMultiplePhotosToSlots = async (rawUris: string[]) => {
+    if (!rawUris.length) return;
+    const processedList = await Promise.all(
+      rawUris.map((u) => processCapturedPhoto(u, selectedFilter, false))
+    );
+
+    setSlots((prev) => {
+      const updated = prev.map((s) => ({ ...s }));
+      let pIdx = 0;
+
+      for (let i = 0; i < totalSlotsNeeded && pIdx < processedList.length; i++) {
+        if (!updated[i].uri) {
+          updated[i] = {
+            uri: processedList[pIdx],
+            cropX: 0,
+            cropY: 0,
+            zoom: 1,
+            cropBox: updated[i].cropBox ? { ...updated[i].cropBox! } : { ...DEFAULT_CROP_BOX },
+          };
+          pIdx++;
+        }
+      }
+
+      let cursor = activeSlotIdx < totalSlotsNeeded ? activeSlotIdx : 0;
+      while (pIdx < processedList.length && cursor < totalSlotsNeeded) {
+        updated[cursor] = {
+          uri: processedList[pIdx],
+          cropX: 0,
+          cropY: 0,
+          zoom: 1,
+          cropBox: updated[cursor].cropBox ? { ...updated[cursor].cropBox! } : { ...DEFAULT_CROP_BOX },
+        };
+        pIdx++;
+        cursor++;
+      }
+
+      return updated;
+    });
+  };
+
   const pickFromGalleryToSlot = async () => {
+    if (Platform.OS === 'web' && multiGalleryInputRef.current) {
+      multiGalleryInputRef.current.value = '';
+      multiGalleryInputRef.current.click();
+      return;
+    }
+
     const res = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ['images'],
       allowsEditing: false,
+      allowsMultipleSelection: true,
+      selectionLimit: totalSlotsNeeded,
       quality: 0.92,
     });
     if (!res.canceled && res.assets.length > 0) {
-      const targetIdx = activeSlotIdx;
-      const processedUri = await processCapturedPhoto(
-        res.assets[0].uri,
-        selectedFilter,
-        isMirrored
-      );
-      setSlots((prev) => {
-        const updated = [...prev];
-        updated[targetIdx] = { uri: processedUri, cropX: 0, cropY: 0, zoom: 1 };
-        return updated;
-      });
-      setCropModalIndex(targetIdx);
+      await applyMultiplePhotosToSlots(res.assets.map((a) => a.uri));
     }
   };
 
+  const handleWebMultiGalleryChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files;
+    if (!files || files.length === 0) return;
+    const urls = Array.from(files).map((f) => URL.createObjectURL(f));
+    await applyMultiplePhotosToSlots(urls);
+  };
+
   const resetAllPhotos = () => {
-    setSlots(Array.from({ length: 8 }, () => ({ uri: null, cropX: 0, cropY: 0, zoom: 1 })));
+    setSlots(
+      Array.from({ length: 8 }, () => ({
+        uri: null,
+        cropX: 0,
+        cropY: 0,
+        zoom: 1,
+        cropBox: { ...DEFAULT_CROP_BOX },
+      }))
+    );
     setActiveSlotIdx(0);
     setFinalStripUrl(null);
     setQrCodeDataUrl(null);
@@ -1478,7 +1608,7 @@ function VelvetBoothContent() {
     if (filledCount < totalSlotsNeeded) {
       Alert.alert(
         'Foto Belum Lengkap',
-        `Lengkapi ${totalSlotsNeeded} foto terlebih dahulu sebelum mencetak strip.`
+        `Lengkapi ${totalSlotsNeeded} foto sebelum mencetak strip.`
       );
       return;
     }
@@ -1488,7 +1618,12 @@ function VelvetBoothContent() {
       let stripOutputUri = '';
 
       if (Platform.OS === 'web') {
-        stripOutputUri = await renderFinalStripCanvas(slots, layoutMode, selectedTemplate, 1);
+        stripOutputUri = await renderFinalStripCanvas(
+          slots,
+          layoutMode,
+          selectedTemplate,
+          1
+        );
         if (!stripOutputUri) {
           throw new Error('Pratinjau strip tidak tersedia.');
         }
@@ -1502,8 +1637,6 @@ function VelvetBoothContent() {
         stripOutputUri = await captureRef(nativeStripViewRef.current, {
           format: 'png',
           quality: 0.96,
-          width: activeSpec.canvasWidth,
-          height: activeSpec.canvasHeight,
           result: 'tmpfile',
         });
       }
@@ -1527,7 +1660,7 @@ function VelvetBoothContent() {
             user_id: currentUser.id,
             user_name: currentUser.name,
             image_url: targetQrLink,
-            layout_mode: `${activeSpec.shortLabel} (${activeSpec.canvasWidth}x${activeSpec.canvasHeight})`,
+            layout_mode: layoutMode,
             strip_theme: selectedTemplate.name,
             filter_name: selectedFilter.name,
           },
@@ -1549,7 +1682,7 @@ function VelvetBoothContent() {
     if (Platform.OS === 'web') {
       const link = document.createElement('a');
       link.href = target;
-      link.download = `VelvetBooth_${layoutMode}_${activeSpec.canvasWidth}x${activeSpec.canvasHeight}_${Date.now()}.png`;
+      link.download = `VelvetBooth_${Date.now()}.png`;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
@@ -1603,15 +1736,15 @@ function VelvetBoothContent() {
     outputRange: ['0deg', '360deg'],
   });
 
-  const expoFlashProp: FlashMode = facing === 'back' && flashState === 'on' ? 'on' : 'off';
   const backTorchEnabled = facing === 'back' && flashState === 'on';
+  const expoFlashProp: FlashMode = backTorchEnabled ? 'torch' : 'off';
 
   if (!sessionReady) {
     return (
       <SafeAreaView style={styles.maroonBg}>
         <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', padding: 20 }}>
           <VelvetBrandLogo size="md" isDesktop={isDesktopLayout} />
-          <ActivityIndicator size="large" color={LUXURY_GOLD} style={{ marginTop: 18 }} />
+          <ActivityIndicator size="large" color="#E5C185" style={{ marginTop: 18 }} />
         </View>
       </SafeAreaView>
     );
@@ -1649,6 +1782,9 @@ function VelvetBoothContent() {
             <Text numberOfLines={1} adjustsFontSizeToFit style={styles.heroHeading}>
               {authMode === 'login' ? 'Masuk ke Studio' : 'Buat Akun Baru'}
             </Text>
+            <Text style={styles.heroSub}>
+              Akses kamera 1:1, pilihan frame, dan galeri cetak pribadi.
+            </Text>
 
             {authMode === 'register' && (
               <>
@@ -1658,7 +1794,7 @@ function VelvetBoothContent() {
                 <TextInput
                   style={styles.glassInput}
                   placeholder="Nama lengkap..."
-                  placeholderTextColor="rgba(216,174,99,0.45)"
+                  placeholderTextColor="rgba(229,193,133,0.45)"
                   value={nameInput}
                   onChangeText={(val) => {
                     setNameInput(val);
@@ -1674,7 +1810,7 @@ function VelvetBoothContent() {
             <TextInput
               style={styles.glassInput}
               placeholder="nama@email.com"
-              placeholderTextColor="rgba(216,174,99,0.45)"
+              placeholderTextColor="rgba(229,193,133,0.45)"
               autoCapitalize="none"
               value={emailInput}
               onChangeText={(val) => {
@@ -1689,7 +1825,7 @@ function VelvetBoothContent() {
             <TextInput
               style={styles.glassInput}
               placeholder="Masukkan kata sandi..."
-              placeholderTextColor="rgba(216,174,99,0.45)"
+              placeholderTextColor="rgba(229,193,133,0.45)"
               secureTextEntry
               value={passwordInput}
               onChangeText={(val) => {
@@ -1753,7 +1889,7 @@ function VelvetBoothContent() {
               style={[styles.glassPillBtn, goldAccentGlassBtn]}
               onPress={() => setScreen('studio')}
             >
-              <Ionicons name="camera" size={15} color={MAROON_INK} />
+              <Ionicons name="camera" size={15} color="#2C020A" />
               <Text numberOfLines={1} style={styles.goldBtnText}>
                 Studio
               </Text>
@@ -1797,7 +1933,7 @@ function VelvetBoothContent() {
               numberOfLines={1}
               style={[
                 styles.adminTabText,
-                adminTab === 'gallery' && { color: MAROON_INK, fontWeight: '800' },
+                adminTab === 'gallery' && { color: '#2C020A', fontWeight: '800' },
               ]}
             >
               Galeri ({adminPrints.length})
@@ -1816,7 +1952,7 @@ function VelvetBoothContent() {
               numberOfLines={1}
               style={[
                 styles.adminTabText,
-                adminTab === 'users' && { color: MAROON_INK, fontWeight: '800' },
+                adminTab === 'users' && { color: '#2C020A', fontWeight: '800' },
               ]}
             >
               Akun ({adminUsers.length})
@@ -1825,7 +1961,7 @@ function VelvetBoothContent() {
         </View>
 
         {adminLoading ? (
-          <ActivityIndicator size="large" color={LUXURY_GOLD} style={{ marginTop: 40 }} />
+          <ActivityIndicator size="large" color="#E5C185" style={{ marginTop: 40 }} />
         ) : adminTab === 'gallery' ? (
           <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40 }}>
             {adminPrints.map((item) => (
@@ -1911,13 +2047,24 @@ function VelvetBoothContent() {
 
   return (
     <SafeAreaView style={styles.maroonBg}>
+      {Platform.OS === 'web' && (
+        <input
+          ref={multiGalleryInputRef}
+          type="file"
+          accept="image/*"
+          multiple
+          onChange={handleWebMultiGalleryChange}
+          style={{ display: 'none' }}
+        />
+      )}
+
       <View style={[styles.mainShell, isDesktopLayout && styles.mainShellDesktop]}>
         {isDesktopLayout && (
           <View style={[styles.desktopSidebar, fullMaroonLiquidGoldEdge]}>
             <VelvetBrandLogo size="md" isDesktop={true} />
 
             <View style={[styles.sidebarUserBadge, fullMaroonBubbleGoldEdge]}>
-              <Ionicons name="sparkles" size={15} color={LUXURY_GOLD} />
+              <Ionicons name="sparkles" size={15} color="#E5C185" />
               <Text numberOfLines={1} style={styles.sidebarUserText}>
                 {currentUser.name} • Slot {filledCount}/{totalSlotsNeeded}
               </Text>
@@ -1935,13 +2082,13 @@ function VelvetBoothContent() {
                 <Ionicons
                   name={studioTab === 'home' ? 'home' : 'home-outline'}
                   size={20}
-                  color={studioTab === 'home' ? MAROON_INK : LUXURY_GOLD}
+                  color={studioTab === 'home' ? '#2C020A' : '#E5C185'}
                 />
                 <Text
                   numberOfLines={1}
                   style={[
                     styles.sidebarNavText,
-                    studioTab === 'home' && { color: MAROON_INK, fontWeight: '800' },
+                    studioTab === 'home' && { color: '#2C020A', fontWeight: '800' },
                   ]}
                 >
                   Home Studio
@@ -1959,13 +2106,13 @@ function VelvetBoothContent() {
                 <Ionicons
                   name={studioTab === 'gallery' ? 'images' : 'images-outline'}
                   size={20}
-                  color={studioTab === 'gallery' ? MAROON_INK : LUXURY_GOLD}
+                  color={studioTab === 'gallery' ? '#2C020A' : '#E5C185'}
                 />
                 <Text
                   numberOfLines={1}
                   style={[
                     styles.sidebarNavText,
-                    studioTab === 'gallery' && { color: MAROON_INK, fontWeight: '800' },
+                    studioTab === 'gallery' && { color: '#2C020A', fontWeight: '800' },
                   ]}
                 >
                   Galeri ({myPrints.length})
@@ -1983,13 +2130,13 @@ function VelvetBoothContent() {
                 <Ionicons
                   name={studioTab === 'menu' ? 'grid' : 'grid-outline'}
                   size={20}
-                  color={studioTab === 'menu' ? MAROON_INK : LUXURY_GOLD}
+                  color={studioTab === 'menu' ? '#2C020A' : '#E5C185'}
                 />
                 <Text
                   numberOfLines={1}
                   style={[
                     styles.sidebarNavText,
-                    studioTab === 'menu' && { color: MAROON_INK, fontWeight: '800' },
+                    studioTab === 'menu' && { color: '#2C020A', fontWeight: '800' },
                   ]}
                 >
                   Menu Kontrol
@@ -2007,13 +2154,13 @@ function VelvetBoothContent() {
                 <Ionicons
                   name={studioTab === 'profile' ? 'person' : 'person-outline'}
                   size={20}
-                  color={studioTab === 'profile' ? MAROON_INK : LUXURY_GOLD}
+                  color={studioTab === 'profile' ? '#2C020A' : '#E5C185'}
                 />
                 <Text
                   numberOfLines={1}
                   style={[
                     styles.sidebarNavText,
-                    studioTab === 'profile' && { color: MAROON_INK, fontWeight: '800' },
+                    studioTab === 'profile' && { color: '#2C020A', fontWeight: '800' },
                   ]}
                 >
                   Profil
@@ -2028,7 +2175,7 @@ function VelvetBoothContent() {
                   style={[styles.glassPillBtn, maroonGlassActionBtn, { justifyContent: 'center' }]}
                   onPress={() => setScreen('admin')}
                 >
-                  <Ionicons name="shield-checkmark" size={16} color={LUXURY_GOLD} />
+                  <Ionicons name="shield-checkmark" size={16} color="#E5C185" />
                   <Text numberOfLines={1} style={styles.glassPillText}>
                     Panel Admin
                   </Text>
@@ -2039,7 +2186,7 @@ function VelvetBoothContent() {
                 style={[styles.glassPillBtn, goldAccentGlassBtn, { justifyContent: 'center' }]}
                 onPress={resetAllPhotos}
               >
-                <Ionicons name="refresh" size={16} color={MAROON_INK} />
+                <Ionicons name="refresh" size={16} color="#2C020A" />
                 <Text numberOfLines={1} style={styles.goldBtnText}>
                   Reset Slot
                 </Text>
@@ -2064,7 +2211,7 @@ function VelvetBoothContent() {
                     style={[styles.headerActionBtn, maroonGlassActionBtn]}
                     onPress={() => setScreen('admin')}
                   >
-                    <Ionicons name="shield-checkmark" size={14} color={LUXURY_GOLD} />
+                    <Ionicons name="shield-checkmark" size={14} color="#E5C185" />
                     <Text numberOfLines={1} style={styles.headerActionBtnText}>
                       Admin
                     </Text>
@@ -2075,7 +2222,7 @@ function VelvetBoothContent() {
                   style={[styles.headerActionBtn, goldAccentGlassBtn]}
                   onPress={resetAllPhotos}
                 >
-                  <Ionicons name="refresh" size={14} color={MAROON_INK} />
+                  <Ionicons name="refresh" size={14} color="#2C020A" />
                   <Text numberOfLines={1} style={styles.goldBtnText}>
                     Reset
                   </Text>
@@ -2115,7 +2262,7 @@ function VelvetBoothContent() {
                           value={isMirrored}
                           onValueChange={handleSwitchMirror}
                           trackColor={{ false: 'rgba(255,255,255,0.2)', true: '#7A0B22' }}
-                          thumbColor={isMirrored ? LUXURY_GOLD : '#E4E4E7'}
+                          thumbColor={isMirrored ? '#E5C185' : '#E4E4E7'}
                         />
                       </View>
 
@@ -2124,7 +2271,7 @@ function VelvetBoothContent() {
                         style={[styles.controlChip, fullMaroonBubbleGoldEdge]}
                         onPress={handleSwitchCamera}
                       >
-                        <Ionicons name="camera-reverse-outline" size={14} color={LUXURY_GOLD} />
+                        <Ionicons name="camera-reverse-outline" size={14} color="#E5C185" />
                         <Text numberOfLines={1} style={styles.controlChipText}>
                           {facing === 'front' ? 'Depan' : 'Belakang'}
                         </Text>
@@ -2142,13 +2289,13 @@ function VelvetBoothContent() {
                         <Ionicons
                           name={flashState === 'on' ? 'flash' : 'flash-off-outline'}
                           size={14}
-                          color={flashState === 'on' ? MAROON_INK : LUXURY_GOLD}
+                          color={flashState === 'on' ? '#2C020A' : '#E5C185'}
                         />
                         <Text
                           numberOfLines={1}
                           style={[
                             styles.controlChipText,
-                            flashState === 'on' && { color: MAROON_INK, fontWeight: '800' },
+                            flashState === 'on' && { color: '#2C020A', fontWeight: '800' },
                           ]}
                         >
                           {flashState.toUpperCase()}
@@ -2160,9 +2307,9 @@ function VelvetBoothContent() {
                         style={[styles.controlChip, fullMaroonBubbleGoldEdge]}
                         onPress={pickFromGalleryToSlot}
                       >
-                        <Ionicons name="images-outline" size={14} color={LUXURY_GOLD} />
+                        <Ionicons name="images-outline" size={14} color="#E5C185" />
                         <Text numberOfLines={1} style={styles.controlChipText}>
-                          Galeri
+                          Multi Foto
                         </Text>
                       </JellyPressBtn>
                     </View>
@@ -2171,15 +2318,15 @@ function VelvetBoothContent() {
                       ref={cameraContainerRef}
                       nativeID="velvet-cam-host"
                       style={[
-                        styles.cameraFrame34,
-                        !isDesktopLayout && styles.mobileCameraFrame34,
+                        styles.cameraFrame11,
+                        !isDesktopLayout && styles.mobileCameraFrame11,
                       ]}
                     >
                       {!permission?.granted ? (
                         <View style={styles.permissionCenter}>
-                          <Ionicons name="camera-outline" size={38} color={LUXURY_GOLD} />
+                          <Ionicons name="camera-outline" size={38} color="#E5C185" />
                           <Text style={styles.heroSub}>
-                            Izinkan akses kamera untuk memulai sesi foto 3:4
+                            Izinkan akses kamera untuk memulai sesi foto 1:1
                           </Text>
                           <JellyPressBtn
                             motion="bounce"
@@ -2215,7 +2362,7 @@ function VelvetBoothContent() {
                           ]}
                         >
                           <CameraView
-                            key={`velvet-cam-${facing}`}
+                            key={`velvet-cam-${facing}-${backTorchEnabled ? 'torch' : 'notorch'}`}
                             ref={cameraRef}
                             style={StyleSheet.absoluteFill}
                             facing={facing}
@@ -2257,7 +2404,7 @@ function VelvetBoothContent() {
 
                       <View style={[styles.filterTagOverlay, fullMaroonBubbleGoldEdge]}>
                         <Text numberOfLines={1} style={styles.filterTagText}>
-                          3:4 • {selectedFilter.name} • Flash {flashState.toUpperCase()}
+                          1:1 • {selectedFilter.name} • Flash {flashState.toUpperCase()}
                         </Text>
                       </View>
 
@@ -2293,7 +2440,7 @@ function VelvetBoothContent() {
                               numberOfLines={1}
                               style={[
                                 styles.filterPillText,
-                                active && { color: MAROON_INK, fontWeight: '800' },
+                                active && { color: '#2C020A', fontWeight: '800' },
                               ]}
                             >
                               {flt.name}
@@ -2315,7 +2462,7 @@ function VelvetBoothContent() {
                         disabled={capturing || countdown !== null}
                         onPress={triggerCaptureWithTimer}
                       >
-                        <Ionicons name="timer-outline" size={19} color={LUXURY_GOLD} />
+                        <Ionicons name="timer-outline" size={19} color="#E5C185" />
                         <Text numberOfLines={1} style={styles.timerBtnText}>
                           7s
                         </Text>
@@ -2359,10 +2506,7 @@ function VelvetBoothContent() {
                       </View>
 
                       <View style={[styles.timerBtn, fullMaroonBubbleGoldEdge]}>
-                        <Text
-                          numberOfLines={1}
-                          style={{ color: LUXURY_GOLD, fontWeight: '800', fontSize: 13.5 }}
-                        >
+                        <Text numberOfLines={1} style={{ color: '#E5C185', fontWeight: '800', fontSize: 13.5 }}>
                           #{activeSlotIdx + 1}
                         </Text>
                         <Text numberOfLines={1} style={{ color: '#E2B6BF', fontSize: 11 }}>
@@ -2381,7 +2525,7 @@ function VelvetBoothContent() {
                     ]}
                   >
                     <Text numberOfLines={1} style={styles.sectionMiniLabel}>
-                      Pilih Layout (Ke Bawah & Kiri-Kanan)
+                      Jumlah Foto di Strip
                     </Text>
                     <ScrollView
                       horizontal
@@ -2408,7 +2552,7 @@ function VelvetBoothContent() {
                               numberOfLines={1}
                               style={[
                                 styles.layoutOptionTitle,
-                                active && { color: MAROON_INK, fontWeight: '800' },
+                                active && { color: '#2C020A', fontWeight: '800' },
                               ]}
                             >
                               {opt.title}
@@ -2417,7 +2561,7 @@ function VelvetBoothContent() {
                               numberOfLines={1}
                               style={[
                                 styles.layoutOptionSub,
-                                active && { color: 'rgba(41,3,11,0.82)' },
+                                active && { color: 'rgba(44,2,10,0.82)' },
                               ]}
                             >
                               {opt.sub}
@@ -2439,7 +2583,7 @@ function VelvetBoothContent() {
                         const active = selectedTemplate.id === tpl.id;
                         const pillLabelColor =
                           tpl.frameStyle === 'theater_ticket_maroon'
-                            ? LUXURY_GOLD_CREAM
+                            ? '#F7E7B4'
                             : tpl.frameStyle === 'song_lany_xxl_navy'
                             ? '#93C5FD'
                             : tpl.frameStyle === 'song_about_you_bw'
@@ -2453,7 +2597,7 @@ function VelvetBoothContent() {
                               styles.templateCardBtn,
                               {
                                 backgroundColor: tpl.bgColor,
-                                borderColor: active ? LUXURY_GOLD : tpl.borderColor,
+                                borderColor: active ? '#E5C185' : tpl.borderColor,
                                 borderStyle:
                                   tpl.frameStyle === 'movie_theatre_stamp' ||
                                   tpl.frameStyle === 'airmail_postcard'
@@ -2467,10 +2611,7 @@ function VelvetBoothContent() {
                               setActiveSlotIdx(0);
                             }}
                           >
-                            <Text
-                              numberOfLines={1}
-                              style={[styles.templateCardName, { color: pillLabelColor }]}
-                            >
+                            <Text numberOfLines={1} style={[styles.templateCardName, { color: pillLabelColor }]}>
                               {tpl.name}
                             </Text>
                           </JellyPressBtn>
@@ -2479,8 +2620,7 @@ function VelvetBoothContent() {
                     </ScrollView>
 
                     <Text numberOfLines={1} style={styles.sectionMiniLabel}>
-                      Pratinjau ({activeSpec.canvasWidth}×{activeSpec.canvasHeight} • Slot{' '}
-                      {activeSpec.photoWidth}×{activeSpec.photoHeight})
+                      Pratinjau Real-Time
                     </Text>
 
                     <View
@@ -2493,9 +2633,9 @@ function VelvetBoothContent() {
                         <Image
                           source={{ uri: livePreviewDataUrl }}
                           style={{
-                            width: activeSpec.canvasWidth === 600 ? 186 : 254,
-                            aspectRatio: activeSpec.canvasWidth / activeSpec.canvasHeight,
-                            borderRadius: 14,
+                            width: '100%',
+                            height: isDesktopLayout ? (isSingleCol ? 420 : 450) : 340,
+                            borderRadius: 16,
                           }}
                           resizeMode="contain"
                         />
@@ -2511,7 +2651,7 @@ function VelvetBoothContent() {
                     </View>
 
                     <Text numberOfLines={1} style={[styles.sectionMiniLabel, { marginTop: 12 }]}>
-                      Ketuk Foto untuk Crop ({totalSlotsNeeded} Slot)
+                      Ketuk Foto untuk Crop Kotak
                     </Text>
                     <ScrollView
                       horizontal
@@ -2528,12 +2668,9 @@ function VelvetBoothContent() {
                             style={[
                               styles.slotMiniThumb,
                               fullMaroonBubbleGoldEdge,
-                              isTarget && { borderColor: LUXURY_GOLD, borderWidth: 2.2 },
+                              isTarget && { borderColor: '#E5C185', borderWidth: 2.2 },
                             ]}
-                            onPress={() => {
-                              setActiveSlotIdx(idx);
-                              if (slot?.uri) setCropModalIndex(idx);
-                            }}
+                            onPress={() => openCropBoxForSlot(idx)}
                           >
                             {slot?.uri ? (
                               <>
@@ -2543,15 +2680,12 @@ function VelvetBoothContent() {
                                   resizeMode="cover"
                                 />
                                 <View style={styles.cropBadge}>
-                                  <Ionicons name="hand-left-outline" size={10} color="#FFF" />
+                                  <Ionicons name="crop-outline" size={10} color="#FFF" />
                                 </View>
                               </>
                             ) : (
-                              <Text
-                                numberOfLines={1}
-                                style={{ color: LUXURY_GOLD, fontSize: 13, fontWeight: '800' }}
-                              >
-                                {`0${idx + 1}`}
+                              <Text numberOfLines={1} style={{ color: '#E5C185', fontSize: 13, fontWeight: '800' }}>
+                                0{idx + 1}
                               </Text>
                             )}
                           </JellyPressBtn>
@@ -2565,7 +2699,7 @@ function VelvetBoothContent() {
                       disabled={printing}
                       onPress={handlePrintAndSync}
                     >
-                      <Ionicons name="sparkles" size={18} color={MAROON_INK} />
+                      <Ionicons name="sparkles" size={18} color="#2C020A" />
                       <Text numberOfLines={1} style={styles.goldBtnText}>
                         {printing
                           ? 'Memproses...'
@@ -2591,7 +2725,7 @@ function VelvetBoothContent() {
                 </Text>
 
                 {loadingMyPrints ? (
-                  <ActivityIndicator size="large" color={LUXURY_GOLD} style={{ marginTop: 30 }} />
+                  <ActivityIndicator size="large" color="#E5C185" style={{ marginTop: 30 }} />
                 ) : myPrints.length === 0 ? (
                   <View style={[styles.glassCard, fullMaroonLiquidGoldEdge]}>
                     <Text style={styles.heroSub}>
@@ -2626,7 +2760,7 @@ function VelvetBoothContent() {
                           ]}
                           onPress={() => handleDownloadToDevice(item.image_url)}
                         >
-                          <Ionicons name="download-outline" size={15} color={MAROON_INK} />
+                          <Ionicons name="download-outline" size={15} color="#2C020A" />
                           <Text numberOfLines={1} style={styles.goldBtnText}>
                             Unduh
                           </Text>
@@ -2658,7 +2792,7 @@ function VelvetBoothContent() {
 
                   <View style={[styles.menuRowBtn, fullMaroonBubbleGoldEdge]}>
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 }}>
-                      <Ionicons name="swap-horizontal" size={19} color={LUXURY_GOLD} />
+                      <Ionicons name="swap-horizontal" size={19} color="#E5C185" />
                       <Text numberOfLines={1} style={styles.glassPillText}>
                         Mirror Kamera
                       </Text>
@@ -2667,7 +2801,7 @@ function VelvetBoothContent() {
                       value={isMirrored}
                       onValueChange={handleSwitchMirror}
                       trackColor={{ false: 'rgba(255,255,255,0.2)', true: '#7A0B22' }}
-                      thumbColor={isMirrored ? LUXURY_GOLD : '#E4E4E7'}
+                      thumbColor={isMirrored ? '#E5C185' : '#E4E4E7'}
                     />
                   </View>
 
@@ -2680,7 +2814,7 @@ function VelvetBoothContent() {
                       <Ionicons
                         name={flashState === 'on' ? 'flash' : 'flash-off-outline'}
                         size={19}
-                        color={LUXURY_GOLD}
+                        color="#E5C185"
                       />
                       <Text numberOfLines={1} style={styles.glassPillText}>
                         Flash Kamera
@@ -2700,7 +2834,7 @@ function VelvetBoothContent() {
                     }}
                   >
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                      <Ionicons name="timer-outline" size={19} color={LUXURY_GOLD} />
+                      <Ionicons name="timer-outline" size={19} color="#E5C185" />
                       <Text numberOfLines={1} style={styles.glassPillText}>
                         Timer Otomatis
                       </Text>
@@ -2724,7 +2858,7 @@ function VelvetBoothContent() {
                         Bersihkan Slot
                       </Text>
                     </View>
-                    <Ionicons name="chevron-forward" size={18} color={LUXURY_GOLD} />
+                    <Ionicons name="chevron-forward" size={18} color="#E5C185" />
                   </JellyPressBtn>
                 </View>
 
@@ -2737,7 +2871,7 @@ function VelvetBoothContent() {
                       const active = selectedTemplate.id === tpl.id;
                       const pillLabelColor =
                         tpl.frameStyle === 'theater_ticket_maroon'
-                          ? LUXURY_GOLD_CREAM
+                          ? '#F7E7B4'
                           : tpl.frameStyle === 'song_lany_xxl_navy'
                           ? '#93C5FD'
                           : tpl.frameStyle === 'song_about_you_bw'
@@ -2751,7 +2885,7 @@ function VelvetBoothContent() {
                             styles.menuTemplateBadge,
                             {
                               backgroundColor: tpl.bgColor,
-                              borderColor: active ? LUXURY_GOLD : tpl.borderColor,
+                              borderColor: active ? '#E5C185' : tpl.borderColor,
                             },
                           ]}
                           onPress={() => {
@@ -2782,7 +2916,7 @@ function VelvetBoothContent() {
                 <View style={[styles.glassCard, fullMaroonLiquidGoldEdge]}>
                   <View style={{ alignItems: 'center', marginBottom: 14 }}>
                     <View style={[styles.profileAvatarCircle, goldAccentGlassBtn]}>
-                      <Ionicons name="person" size={34} color={MAROON_INK} />
+                      <Ionicons name="person" size={34} color="#2C020A" />
                     </View>
                     <Text numberOfLines={1} adjustsFontSizeToFit style={styles.heroHeading}>
                       {currentUser.name}
@@ -2869,7 +3003,7 @@ function VelvetBoothContent() {
               <Ionicons
                 name={studioTab === 'home' ? 'home' : 'home-outline'}
                 size={20}
-                color={studioTab === 'home' ? MAROON_INK : LUXURY_GOLD}
+                color={studioTab === 'home' ? '#2C020A' : '#E5C185'}
               />
               <Text
                 numberOfLines={1}
@@ -2887,7 +3021,7 @@ function VelvetBoothContent() {
               <Ionicons
                 name={studioTab === 'gallery' ? 'images' : 'images-outline'}
                 size={20}
-                color={studioTab === 'gallery' ? MAROON_INK : LUXURY_GOLD}
+                color={studioTab === 'gallery' ? '#2C020A' : '#E5C185'}
               />
               <Text
                 numberOfLines={1}
@@ -2905,7 +3039,7 @@ function VelvetBoothContent() {
               <Ionicons
                 name={studioTab === 'menu' ? 'grid' : 'grid-outline'}
                 size={20}
-                color={studioTab === 'menu' ? MAROON_INK : LUXURY_GOLD}
+                color={studioTab === 'menu' ? '#2C020A' : '#E5C185'}
               />
               <Text
                 numberOfLines={1}
@@ -2923,7 +3057,7 @@ function VelvetBoothContent() {
               <Ionicons
                 name={studioTab === 'profile' ? 'person' : 'person-outline'}
                 size={20}
-                color={studioTab === 'profile' ? MAROON_INK : LUXURY_GOLD}
+                color={studioTab === 'profile' ? '#2C020A' : '#E5C185'}
               />
               <Text
                 numberOfLines={1}
@@ -2953,146 +3087,91 @@ function VelvetBoothContent() {
         <View style={styles.modalBackdrop}>
           <View style={[styles.glassModalCard, fullMaroonLiquidGoldEdge]}>
             <Text numberOfLines={1} adjustsFontSizeToFit style={styles.pageScriptHeading}>
-              Edit & Geser Foto
+              Crop Kotak Foto
             </Text>
-            <Text style={styles.navSub}>Seret foto di dalam bingkai 3:4 atau atur ukuran.</Text>
+            <Text style={styles.navSub}>Geser kotak atau tarik sudut untuk memilih area foto.</Text>
 
             {cropModalIndex !== null && slots[cropModalIndex]?.uri && (
               <>
                 <View
-                  {...cropPanResponder.panHandlers}
-                  {...(Platform.OS === 'web'
-                    ? ({
-                        onPointerDown: (e: any) => {
-                          isPointerDownRef.current = true;
-                          pointerOriginRef.current = { x: e.clientX, y: e.clientY };
-                          const idx = cropModalIndexRef.current;
-                          if (idx !== null && slots[idx]) {
-                            dragStartRef.current = {
-                              x: slots[idx].cropX,
-                              y: slots[idx].cropY,
-                            };
-                          }
-                        },
-                        onPointerMove: (e: any) => {
-                          if (!isPointerDownRef.current) return;
-                          const idx = cropModalIndexRef.current;
-                          if (idx === null) return;
-                          const dx = e.clientX - pointerOriginRef.current.x;
-                          const dy = e.clientY - pointerOriginRef.current.y;
-                          setSlots((prev) =>
-                            prev.map((s, i) => {
-                              if (i !== idx) return s;
-                              const nextX = Math.max(
-                                -0.4,
-                                Math.min(0.4, dragStartRef.current.x + dx / 220)
-                              );
-                              const nextY = Math.max(
-                                -0.4,
-                                Math.min(0.4, dragStartRef.current.y + dy / 220)
-                              );
-                              return { ...s, cropX: nextX, cropY: nextY };
-                            })
-                          );
-                        },
-                        onPointerUp: () => {
-                          isPointerDownRef.current = false;
-                        },
-                        style: [styles.cropPreviewFrame34, { cursor: 'grab', touchAction: 'none' }],
-                      } as any)
-                    : { style: styles.cropPreviewFrame34 })}
+                  style={styles.cropPreviewFrame11}
+                  onLayout={(e) => {
+                    const { width, height } = e.nativeEvent.layout;
+                    if (width > 0 && height > 0) setCropStageSize({ width, height });
+                  }}
                 >
                   <Image
                     source={{ uri: slots[cropModalIndex].uri! }}
-                    style={[
-                      StyleSheet.absoluteFill,
-                      {
-                        transform: [
-                          { scale: slots[cropModalIndex].zoom },
-                          { translateX: slots[cropModalIndex].cropX * 210 },
-                          { translateY: slots[cropModalIndex].cropY * 280 },
-                        ],
-                      },
-                    ]}
+                    style={StyleSheet.absoluteFill}
                     resizeMode="cover"
                   />
-                </View>
 
-                <View style={styles.cropToolbarGrid}>
-                  <JellyPressBtn
-                    motion="bounce"
-                    style={[styles.cropControlBtn, fullMaroonBubbleGoldEdge]}
-                    onPress={() =>
-                      setSlots((prev) =>
-                        prev.map((s, i) =>
-                          i === cropModalIndex
-                            ? { ...s, zoom: Math.max(1, +(s.zoom - 0.15).toFixed(2)) }
-                            : s
-                        )
-                      )
-                    }
+                  <View
+                    style={[
+                      styles.cropBoxOverlay,
+                      {
+                        left: `${draftCropBox.x * 100}%`,
+                        top: `${draftCropBox.y * 100}%`,
+                        width: `${draftCropBox.width * 100}%`,
+                        height: `${draftCropBox.height * 100}%`,
+                      },
+                    ]}
                   >
-                    <Ionicons name="remove-circle-outline" size={16} color={LUXURY_GOLD} />
-                    <Text numberOfLines={1} style={styles.cropControlBtnText}>
-                      Kecilkan
-                    </Text>
-                  </JellyPressBtn>
-
-                  <JellyPressBtn
-                    motion="bounce"
-                    style={[styles.cropControlBtn, fullMaroonBubbleGoldEdge]}
-                    onPress={() =>
-                      setSlots((prev) =>
-                        prev.map((s, i) =>
-                          i === cropModalIndex ? { ...s, cropX: 0, cropY: 0, zoom: 1 } : s
-                        )
-                      )
-                    }
-                  >
-                    <Ionicons name="refresh-outline" size={16} color={LUXURY_GOLD} />
-                    <Text numberOfLines={1} style={styles.cropControlBtnText}>
-                      Reset
-                    </Text>
-                  </JellyPressBtn>
-
-                  <JellyPressBtn
-                    motion="bounce"
-                    style={[styles.cropControlBtn, fullMaroonBubbleGoldEdge]}
-                    onPress={() =>
-                      setSlots((prev) =>
-                        prev.map((s, i) =>
-                          i === cropModalIndex
-                            ? { ...s, zoom: Math.min(2.2, +(s.zoom + 0.15).toFixed(2)) }
-                            : s
-                        )
-                      )
-                    }
-                  >
-                    <Ionicons name="add-circle-outline" size={16} color={LUXURY_GOLD} />
-                    <Text numberOfLines={1} style={styles.cropControlBtnText}>
-                      Besarkan
-                    </Text>
-                  </JellyPressBtn>
+                    <Pressable
+                      style={{ flex: 1 }}
+                      onPressIn={(e) =>
+                        startCropDrag('move', e.nativeEvent.pageX, e.nativeEvent.pageY)
+                      }
+                      // @ts-expect-error web mouse drag
+                      onMouseDown={(e) => startCropDrag('move', e.clientX, e.clientY)}
+                    />
+                    <Pressable
+                      style={[styles.cropCornerHandle, styles.handleTL]}
+                      onPressIn={(e) =>
+                        startCropDrag('tl', e.nativeEvent.pageX, e.nativeEvent.pageY)
+                      }
+                      // @ts-expect-error web mouse drag
+                      onMouseDown={(e) => startCropDrag('tl', e.clientX, e.clientY)}
+                    />
+                    <Pressable
+                      style={[styles.cropCornerHandle, styles.handleTR]}
+                      onPressIn={(e) =>
+                        startCropDrag('tr', e.nativeEvent.pageX, e.nativeEvent.pageY)
+                      }
+                      // @ts-expect-error web mouse drag
+                      onMouseDown={(e) => startCropDrag('tr', e.clientX, e.clientY)}
+                    />
+                    <Pressable
+                      style={[styles.cropCornerHandle, styles.handleBL]}
+                      onPressIn={(e) =>
+                        startCropDrag('bl', e.nativeEvent.pageX, e.nativeEvent.pageY)
+                      }
+                      // @ts-expect-error web mouse drag
+                      onMouseDown={(e) => startCropDrag('bl', e.clientX, e.clientY)}
+                    />
+                    <Pressable
+                      style={[styles.cropCornerHandle, styles.handleBR]}
+                      onPressIn={(e) =>
+                        startCropDrag('br', e.nativeEvent.pageX, e.nativeEvent.pageY)
+                      }
+                      // @ts-expect-error web mouse drag
+                      onMouseDown={(e) => startCropDrag('br', e.clientX, e.clientY)}
+                    />
+                  </View>
                 </View>
 
                 <View style={{ flexDirection: 'row', gap: 10, marginTop: 14 }}>
                   <JellyPressBtn
-                    motion="pulse"
+                    motion="bounce"
                     style={[
-                      styles.dangerSmallBtn,
-                      { flex: 1, paddingVertical: 11, alignItems: 'center' },
+                      styles.glassPillBtn,
+                      maroonGlassActionBtn,
+                      { flex: 1, justifyContent: 'center', paddingVertical: 11 },
                     ]}
-                    onPress={() => {
-                      setSlots((prev) =>
-                        prev.map((s, i) =>
-                          i === cropModalIndex ? { uri: null, cropX: 0, cropY: 0, zoom: 1 } : s
-                        )
-                      );
-                      setCropModalIndex(null);
-                    }}
+                    onPress={() => setDraftCropBox({ ...DEFAULT_CROP_BOX })}
                   >
-                    <Text numberOfLines={1} style={styles.dangerSmallBtnText}>
-                      Ulang
+                    <Text numberOfLines={1} style={styles.glassPillText}>
+                      Reset Kotak
                     </Text>
                   </JellyPressBtn>
                   <JellyPressBtn
@@ -3102,10 +3181,10 @@ function VelvetBoothContent() {
                       goldAccentGlassBtn,
                       { flex: 1, justifyContent: 'center', paddingVertical: 11 },
                     ]}
-                    onPress={() => setCropModalIndex(null)}
+                    onPress={saveDraftCropBox}
                   >
                     <Text numberOfLines={1} style={styles.goldBtnText}>
-                      Selesai
+                      Simpan Crop
                     </Text>
                   </JellyPressBtn>
                 </View>
@@ -3127,10 +3206,7 @@ function VelvetBoothContent() {
               {finalStripUrl && (
                 <Image
                   source={{ uri: finalStripUrl }}
-                  style={[
-                    styles.finalResultImg,
-                    { aspectRatio: activeSpec.canvasWidth / activeSpec.canvasHeight },
-                  ]}
+                  style={styles.finalResultImg}
                   resizeMode="contain"
                 />
               )}
@@ -3164,7 +3240,7 @@ function VelvetBoothContent() {
                 style={[styles.liquidActionBtn, goldAccentGlassBtn, { marginTop: 14 }]}
                 onPress={() => handleDownloadToDevice()}
               >
-                <Ionicons name="download-outline" size={18} color={MAROON_INK} />
+                <Ionicons name="download-outline" size={18} color="#2C020A" />
                 <Text numberOfLines={1} style={styles.goldBtnText}>
                   Download Strip
                 </Text>
@@ -3202,7 +3278,7 @@ export default function App() {
 const styles: any = StyleSheet.create({
   maroonBg: {
     flex: 1,
-    backgroundColor: MAROON_DARK,
+    backgroundColor: '#1E0107',
   },
   mainShell: {
     flex: 1,
@@ -3231,7 +3307,7 @@ const styles: any = StyleSheet.create({
     marginBottom: 8,
   },
   sidebarUserText: {
-    color: LUXURY_GOLD_BRIGHT,
+    color: '#F7E7B4',
     fontSize: 13.5,
     fontWeight: '700',
     fontFamily: STYLISH_BODY_FONT,
@@ -3282,7 +3358,7 @@ const styles: any = StyleSheet.create({
     alignItems: 'center',
   },
   logoMonogramText: {
-    color: MAROON_INK,
+    color: '#2C020A',
     fontSize: 18,
     lineHeight: 26,
     fontWeight: '700',
@@ -3290,7 +3366,7 @@ const styles: any = StyleSheet.create({
     fontStyle: 'italic',
   },
   logoBrandTitle: {
-    color: LUXURY_GOLD_BRIGHT,
+    color: '#F8E3B4',
     fontSize: 22,
     lineHeight: 34,
     paddingVertical: 2,
@@ -3299,7 +3375,7 @@ const styles: any = StyleSheet.create({
     fontStyle: 'italic',
   },
   logoBrandTagline: {
-    color: LUXURY_GOLD,
+    color: '#E5C185',
     fontSize: 10.5,
     fontWeight: '700',
     fontFamily: STYLISH_BODY_FONT,
@@ -3325,7 +3401,7 @@ const styles: any = StyleSheet.create({
     top: -80,
     bottom: -80,
     width: 85,
-    backgroundColor: 'rgba(236, 203, 136, 0.12)',
+    backgroundColor: 'rgba(248, 227, 180, 0.14)',
   },
   glassPanel: {
     borderRadius: 30,
@@ -3337,7 +3413,7 @@ const styles: any = StyleSheet.create({
     padding: 18,
   },
   heroHeading: {
-    color: LUXURY_GOLD_BRIGHT,
+    color: '#F8E3B4',
     fontSize: 34,
     lineHeight: 52,
     paddingVertical: 4,
@@ -3347,7 +3423,7 @@ const styles: any = StyleSheet.create({
     marginBottom: 6,
   },
   pageScriptHeading: {
-    color: LUXURY_GOLD_BRIGHT,
+    color: '#F8E3B4',
     fontSize: 33,
     lineHeight: 50,
     paddingVertical: 4,
@@ -3365,7 +3441,7 @@ const styles: any = StyleSheet.create({
     marginBottom: 16,
   },
   inputLabel: {
-    color: LUXURY_GOLD_CREAM,
+    color: '#F7E7B4',
     fontSize: 14,
     fontWeight: '700',
     fontFamily: STYLISH_BODY_FONT,
@@ -3374,7 +3450,7 @@ const styles: any = StyleSheet.create({
   glassInput: {
     backgroundColor: 'rgba(26, 2, 7, 0.78)',
     borderWidth: 1.25,
-    borderColor: 'rgba(216, 174, 99, 0.45)',
+    borderColor: 'rgba(229, 193, 133, 0.48)',
     borderRadius: 999,
     paddingHorizontal: 18,
     paddingVertical: 11,
@@ -3408,13 +3484,13 @@ const styles: any = StyleSheet.create({
     paddingHorizontal: 18,
   },
   goldBtnText: {
-    color: MAROON_INK,
+    color: '#2C020A',
     fontSize: 14.5,
     fontWeight: '800',
     fontFamily: STYLISH_BODY_FONT,
   },
   switchAuthText: {
-    color: LUXURY_GOLD,
+    color: '#E5C185',
     textAlign: 'center',
     fontSize: 14.5,
     fontWeight: '700',
@@ -3459,7 +3535,7 @@ const styles: any = StyleSheet.create({
     fontFamily: STYLISH_BODY_FONT,
   },
   badgeGoldLabel: {
-    color: LUXURY_GOLD,
+    color: '#E5C185',
     fontSize: 14,
     fontWeight: '800',
     fontFamily: STYLISH_BODY_FONT,
@@ -3521,20 +3597,20 @@ const styles: any = StyleSheet.create({
     fontWeight: '700',
     fontFamily: STYLISH_BODY_FONT,
   },
-  cameraFrame34: {
+  cameraFrame11: {
     width: '100%',
-    maxWidth: 300,
+    maxWidth: 340,
     alignSelf: 'center',
-    aspectRatio: 3 / 4,
+    aspectRatio: 1,
     borderRadius: 26,
     overflow: 'hidden',
     backgroundColor: '#000000',
     borderWidth: 1.5,
-    borderColor: 'rgba(216, 174, 99, 0.68)',
+    borderColor: 'rgba(229, 193, 133, 0.72)',
     marginBottom: 12,
   },
-  mobileCameraFrame34: {
-    maxWidth: 280,
+  mobileCameraFrame11: {
+    maxWidth: 320,
     borderRadius: 24,
     marginBottom: 16,
   },
@@ -3565,7 +3641,7 @@ const styles: any = StyleSheet.create({
     alignItems: 'center',
   },
   countdownText: {
-    color: LUXURY_GOLD_BRIGHT,
+    color: '#F8E3B4',
     fontSize: 76,
     lineHeight: 96,
     paddingVertical: 4,
@@ -3574,7 +3650,7 @@ const styles: any = StyleSheet.create({
     fontStyle: 'italic',
   },
   sectionMiniLabel: {
-    color: LUXURY_GOLD,
+    color: '#E5C185',
     fontSize: 14.5,
     fontWeight: '800',
     fontFamily: STYLISH_BODY_FONT,
@@ -3612,7 +3688,7 @@ const styles: any = StyleSheet.create({
     alignItems: 'center',
   },
   timerBtnText: {
-    color: LUXURY_GOLD,
+    color: '#E5C185',
     fontSize: 12.5,
     fontWeight: '700',
     fontFamily: STYLISH_BODY_FONT,
@@ -3629,8 +3705,8 @@ const styles: any = StyleSheet.create({
     height: 80,
     borderRadius: 999,
     borderWidth: 2,
-    borderColor: LUXURY_GOLD,
-    opacity: 0.42,
+    borderColor: '#E5C185',
+    opacity: 0.45,
   },
   shutterOuter: {
     width: 76,
@@ -3646,7 +3722,7 @@ const styles: any = StyleSheet.create({
     borderRadius: 999,
     backgroundColor: '#6B091E',
     borderWidth: 1.5,
-    borderColor: LUXURY_GOLD_BRIGHT,
+    borderColor: '#F8E3B4',
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -3655,7 +3731,7 @@ const styles: any = StyleSheet.create({
     paddingVertical: 9,
     borderRadius: 999,
     marginRight: 8,
-    minWidth: 132,
+    minWidth: 94,
     alignItems: 'center',
   },
   layoutOptionTitle: {
@@ -3666,7 +3742,7 @@ const styles: any = StyleSheet.create({
   },
   layoutOptionSub: {
     color: '#E2B6BF',
-    fontSize: 11,
+    fontSize: 11.5,
     fontFamily: STYLISH_BODY_FONT,
     fontStyle: 'italic',
     marginTop: 1,
@@ -3689,14 +3765,14 @@ const styles: any = StyleSheet.create({
     backgroundColor: '#180106',
     borderRadius: 22,
     borderWidth: 1.25,
-    borderColor: 'rgba(216, 174, 99, 0.42)',
-    padding: 14,
+    borderColor: 'rgba(229, 193, 133, 0.42)',
+    padding: 12,
     alignItems: 'center',
     justifyContent: 'center',
-    minHeight: 380,
+    minHeight: 280,
   },
   mobileRealtimeCanvasBox: {
-    minHeight: 368,
+    minHeight: 260,
     padding: 14,
     marginTop: 4,
   },
@@ -3736,7 +3812,7 @@ const styles: any = StyleSheet.create({
     paddingHorizontal: 16,
     paddingTop: 10,
     paddingBottom: 16,
-    backgroundColor: MAROON_DARK,
+    backgroundColor: '#1E0107',
   },
   bottomGlassBar: {
     flexDirection: 'row',
@@ -3769,7 +3845,7 @@ const styles: any = StyleSheet.create({
     fontFamily: STYLISH_BODY_FONT,
   },
   bottomBarTextActive: {
-    color: MAROON_INK,
+    color: '#2C020A',
     fontWeight: '800',
   },
   profileAvatarCircle: {
@@ -3786,7 +3862,7 @@ const styles: any = StyleSheet.create({
     alignItems: 'center',
     paddingVertical: 10,
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(216, 174, 99, 0.2)',
+    borderBottomColor: 'rgba(229, 193, 133, 0.2)',
   },
   modalBackdrop: {
     flex: 1,
@@ -3802,41 +3878,52 @@ const styles: any = StyleSheet.create({
     alignSelf: 'center',
     overflow: 'hidden',
   },
-  cropPreviewFrame34: {
-    width: 210,
-    aspectRatio: 3 / 4,
+  cropPreviewFrame11: {
+    width: 260,
+    aspectRatio: 1,
     alignSelf: 'center',
-    borderRadius: 24,
+    borderRadius: 20,
     overflow: 'hidden',
     borderWidth: 2,
-    borderColor: LUXURY_GOLD,
+    borderColor: '#E5C185',
     marginVertical: 14,
     backgroundColor: '#000',
+    position: 'relative',
   },
-  cropToolbarGrid: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    gap: 6,
+  cropBoxOverlay: {
+    position: 'absolute',
+    borderWidth: 2,
+    borderColor: '#F7E7B4',
+    backgroundColor: 'rgba(247, 231, 180, 0.1)',
   },
-  cropControlBtn: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 4,
-    paddingVertical: 10,
-    paddingHorizontal: 7,
-    borderRadius: 999,
+  cropCornerHandle: {
+    position: 'absolute',
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    backgroundColor: '#E5C185',
+    borderWidth: 2,
+    borderColor: '#2C020A',
   },
-  cropControlBtnText: {
-    color: '#FFF5F7',
-    fontSize: 12.5,
-    fontWeight: '700',
-    fontFamily: STYLISH_BODY_FONT,
+  handleTL: {
+    top: -10,
+    left: -10,
+  },
+  handleTR: {
+    top: -10,
+    right: -10,
+  },
+  handleBL: {
+    bottom: -10,
+    left: -10,
+  },
+  handleBR: {
+    bottom: -10,
+    right: -10,
   },
   finalResultImg: {
     width: '100%',
-    maxHeight: 420,
+    height: 360,
     borderRadius: 18,
     marginVertical: 12,
     backgroundColor: '#120104',
@@ -3868,7 +3955,7 @@ const styles: any = StyleSheet.create({
     alignItems: 'center',
   },
   statNum: {
-    color: LUXURY_GOLD,
+    color: '#E5C185',
     fontSize: 24,
     fontWeight: '900',
     fontFamily: STYLISH_BODY_FONT,
@@ -3906,13 +3993,13 @@ const styles: any = StyleSheet.create({
     marginBottom: 12,
   },
   adminStripThumb: {
-    width: 84,
-    height: 126,
+    width: 90,
+    height: 150,
     borderRadius: 14,
     backgroundColor: '#140307',
   },
   adminUserBadge: {
-    color: LUXURY_GOLD,
+    color: '#E5C185',
     fontSize: 12.5,
     fontWeight: '700',
     fontFamily: STYLISH_BODY_FONT,
