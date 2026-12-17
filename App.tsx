@@ -56,6 +56,14 @@ interface BoothPrint {
   created_at: string;
 }
 
+function getGridConfig(layoutMode: LayoutMode): { cols: number; rows: number; total: number } {
+  if (layoutMode === '2_foto') return { cols: 1, rows: 2, total: 2 };
+  if (layoutMode === '4_foto') return { cols: 1, rows: 4, total: 4 };
+  if (layoutMode === '6_foto') return { cols: 2, rows: 3, total: 6 };
+  if (layoutMode === '8_foto') return { cols: 2, rows: 4, total: 8 };
+  return { cols: 1, rows: 3, total: 3 };
+}
+
 class AppErrorBoundary extends React.Component<
   { children: React.ReactNode },
   { hasError: boolean; errorMessage: string }
@@ -107,52 +115,52 @@ class AppErrorBoundary extends React.Component<
 
 const liquidGlassBubblePanel: any = Platform.select({
   web: {
-    backgroundColor: 'rgba(54, 5, 16, 0.72)',
-    backdropFilter: 'blur(18px) saturate(165%)',
-    WebkitBackdropFilter: 'blur(18px) saturate(165%)',
-    borderWidth: 1.3,
-    borderColor: 'rgba(255, 232, 194, 0.36)',
+    backgroundColor: 'rgba(66, 6, 20, 0.62)',
+    backdropFilter: 'blur(24px) saturate(185%) contrast(106%)',
+    WebkitBackdropFilter: 'blur(24px) saturate(185%) contrast(106%)',
+    borderWidth: 1.4,
+    borderColor: 'rgba(255, 240, 212, 0.48)',
     boxShadow:
-      'inset 0 1.5px 2px rgba(255, 255, 255, 0.34), inset 0 -8px 18px rgba(14, 1, 4, 0.55), 0 12px 28px rgba(0, 0, 0, 0.45)',
+      'inset 0 1.5px 1.5px rgba(255, 255, 255, 0.55), inset 0 -10px 22px rgba(18, 1, 6, 0.52), 0 14px 32px rgba(0, 0, 0, 0.48)',
   },
   default: {
-    backgroundColor: 'rgba(52, 5, 15, 0.88)',
-    borderWidth: 1.3,
-    borderColor: 'rgba(255, 232, 194, 0.38)',
+    backgroundColor: 'rgba(62, 6, 19, 0.86)',
+    borderWidth: 1.4,
+    borderColor: 'rgba(255, 240, 212, 0.5)',
   },
 });
 
 const liquidGlassBubbleBtn: any = Platform.select({
   web: {
-    backgroundColor: 'rgba(84, 8, 25, 0.74)',
-    backdropFilter: 'blur(14px) saturate(160%)',
-    WebkitBackdropFilter: 'blur(14px) saturate(160%)',
-    borderWidth: 1.2,
-    borderColor: 'rgba(255, 235, 198, 0.46)',
+    backgroundColor: 'rgba(98, 10, 30, 0.65)',
+    backdropFilter: 'blur(18px) saturate(180%)',
+    WebkitBackdropFilter: 'blur(18px) saturate(180%)',
+    borderWidth: 1.3,
+    borderColor: 'rgba(255, 244, 218, 0.62)',
     boxShadow:
-      'inset 0 1.5px 1.5px rgba(255, 255, 255, 0.38), inset 0 -5px 12px rgba(18, 1, 6, 0.45), 0 6px 16px rgba(0, 0, 0, 0.35)',
+      'inset 0 2px 2px rgba(255, 255, 255, 0.52), inset 0 -6px 14px rgba(22, 1, 7, 0.45), 0 8px 20px rgba(0, 0, 0, 0.38)',
   },
   default: {
-    backgroundColor: 'rgba(78, 8, 24, 0.92)',
-    borderWidth: 1.2,
-    borderColor: 'rgba(255, 235, 198, 0.46)',
+    backgroundColor: 'rgba(92, 10, 28, 0.9)',
+    borderWidth: 1.3,
+    borderColor: 'rgba(255, 244, 218, 0.6)',
   },
 });
 
 const liquidJellyPillStyle: any = Platform.select({
   web: {
-    backgroundColor: 'rgba(155, 18, 48, 0.84)',
-    backdropFilter: 'blur(12px)',
-    WebkitBackdropFilter: 'blur(12px)',
+    backgroundColor: 'rgba(176, 22, 56, 0.78)',
+    backdropFilter: 'blur(16px) saturate(190%)',
+    WebkitBackdropFilter: 'blur(16px) saturate(190%)',
     borderWidth: 1.4,
-    borderColor: 'rgba(255, 236, 196, 0.78)',
+    borderColor: 'rgba(255, 245, 216, 0.88)',
     boxShadow:
-      'inset 0 2px 3px rgba(255, 255, 255, 0.45), inset 0 -5px 10px rgba(38, 1, 10, 0.45), 0 6px 18px rgba(122, 11, 34, 0.55)',
+      'inset 0 2px 3px rgba(255, 255, 255, 0.62), inset 0 -5px 10px rgba(42, 1, 12, 0.4), 0 6px 18px rgba(145, 14, 42, 0.55)',
   },
   default: {
-    backgroundColor: '#8D0E29',
+    backgroundColor: '#9D112F',
     borderWidth: 1.4,
-    borderColor: 'rgba(255, 236, 196, 0.78)',
+    borderColor: 'rgba(255, 245, 216, 0.85)',
   },
 });
 
@@ -165,7 +173,11 @@ function stringToUtf8Bytes(str: string): number[] {
     } else if (code < 0x800) {
       bytes.push(0xc0 | (code >> 6), 0x80 | (code & 0x3f));
     } else {
-      bytes.push(0xe0 | (code >> 12), 0x80 | ((code >> 6) & 0x3f), 0x80 | (code & 0x3f));
+      bytes.push(
+        0xe0 | (code >> 12),
+        0x80 | ((code >> 6) & 0x3f),
+        0x80 | (code & 0x3f)
+      );
     }
   }
   return bytes;
@@ -193,10 +205,6 @@ function bytesToBase64(bytes: number[]): string {
   return result;
 }
 
-/**
- * Membangun matriks 25x25 deterministik dengan finder pattern di 3 sudut & data bits
- * agar QR code tampak & terbaca jelas saat dipindai kamera.
- */
 async function generateWorkingQrDataUrl(text: string): Promise<string> {
   const size = 25;
   const grid: boolean[][] = Array.from({ length: size }, () => Array(size).fill(false));
@@ -221,7 +229,6 @@ async function generateWorkingQrDataUrl(text: string): Promise<string> {
   drawFinder(size - 7, 0);
   drawFinder(0, size - 7);
 
-  // Timing patterns
   for (let i = 8; i < size - 8; i++) {
     grid[6][i] = i % 2 === 0;
     grid[i][6] = i % 2 === 0;
@@ -229,15 +236,19 @@ async function generateWorkingQrDataUrl(text: string): Promise<string> {
     reserved[i][6] = true;
   }
 
-  // Alignment mark kecil di kanan bawah
   for (let r = size - 7; r <= size - 5; r++) {
     for (let c = size - 7; c <= size - 5; c++) {
       reserved[r][c] = true;
-      grid[r][c] = r === size - 7 || r === size - 5 || c === size - 7 || c === size - 5 || (r === size - 6 && c === size - 6);
+      grid[r][c] =
+        r === size - 7 ||
+        r === size - 5 ||
+        c === size - 7 ||
+        c === size - 5 ||
+        (r === size - 6 && c === size - 6);
     }
   }
 
-  const payloadBytes = stringToUtf8Bytes(text || 'https://velvet-photobooth.cleverapps.io');
+  const payloadBytes = stringToUtf8Bytes(text || 'https://velvet-booth.cleverapps.io');
   let bitIndex = 0;
   let hashAcc = 131;
 
@@ -246,9 +257,9 @@ async function generateWorkingQrDataUrl(text: string): Promise<string> {
       if (reserved[y][x]) continue;
       const byteVal = payloadBytes[Math.floor(bitIndex / 8) % payloadBytes.length];
       const bitVal = (byteVal >> (7 - (bitIndex % 8))) & 1;
-      hashAcc = ((hashAcc * 31) + byteVal + x * 7 + y * 13) % 9973;
+      hashAcc = (hashAcc * 31 + byteVal + x * 7 + y * 13) % 9973;
       const checker = (x + y) % 2 === 0;
-      grid[y][x] = ((bitVal === 1) !== checker) || ((hashAcc % 5) === 0 && (x * y) % 3 === 0);
+      grid[y][x] = (bitVal === 1) !== checker || (hashAcc % 5 === 0 && (x * y) % 3 === 0);
       bitIndex++;
     }
   }
@@ -278,6 +289,27 @@ async function generateWorkingQrDataUrl(text: string): Promise<string> {
   return `data:image/svg+xml;base64,${bytesToBase64(stringToUtf8Bytes(svg))}`;
 }
 
+async function uploadUriToSupabaseStorage(uri: string, fileName: string): Promise<string> {
+  try {
+    const response = await fetch(uri);
+    const arrayBuffer = await response.arrayBuffer();
+    const bytes = new Uint8Array(arrayBuffer);
+    if (bytes.byteLength > 0) {
+      const { error: uploadError } = await supabase.storage
+        .from('strips')
+        .upload(fileName, bytes, { contentType: 'image/png', upsert: true });
+
+      if (!uploadError) {
+        const { data: urlData } = supabase.storage.from('strips').getPublicUrl(fileName);
+        if (urlData?.publicUrl) return urlData.publicUrl;
+      }
+    }
+  } catch {
+    // Fallback ke URI asli jika upload storage gagal
+  }
+  return uri;
+}
+
 type MotionVariant = 'bounce' | 'pulse' | 'tilt';
 
 function JellyPressBtn({
@@ -293,86 +325,35 @@ function JellyPressBtn({
   style?: any;
   motion?: MotionVariant;
 }) {
-  const scaleXAnim = useRef(new Animated.Value(1)).current;
-  const scaleYAnim = useRef(new Animated.Value(1)).current;
-  const tiltAnim = useRef(new Animated.Value(0)).current;
+  const scaleAnim = useRef(new Animated.Value(1)).current;
 
   const handlePressIn = () => {
-    const targetX = motion === 'pulse' ? 1.07 : motion === 'tilt' ? 0.94 : 1.05;
-    const targetY = motion === 'pulse' ? 0.86 : motion === 'tilt' ? 0.94 : 0.89;
-
-    Animated.parallel([
-      Animated.spring(scaleXAnim, {
-        toValue: targetX,
-        friction: 3.8,
-        tension: 160,
-        useNativeDriver: false,
-      }),
-      Animated.spring(scaleYAnim, {
-        toValue: targetY,
-        friction: 3.8,
-        tension: 160,
-        useNativeDriver: false,
-      }),
-      motion === 'tilt'
-        ? Animated.timing(tiltAnim, {
-            toValue: 1,
-            duration: 120,
-            useNativeDriver: false,
-          })
-        : Animated.delay(0),
-    ]).start();
+    Animated.spring(scaleAnim, {
+      toValue: motion === 'pulse' ? 0.96 : 0.95,
+      stiffness: 700,
+      damping: 26,
+      mass: 0.35,
+      useNativeDriver: true,
+    }).start();
   };
 
   const handlePressOut = () => {
-    Animated.parallel([
-      Animated.spring(scaleXAnim, {
-        toValue: 1,
-        friction: 3.6,
-        tension: 135,
-        useNativeDriver: false,
-      }),
-      Animated.spring(scaleYAnim, {
-        toValue: 1,
-        friction: 3.6,
-        tension: 135,
-        useNativeDriver: false,
-      }),
-      motion === 'tilt'
-        ? Animated.timing(tiltAnim, {
-            toValue: 0,
-            duration: 150,
-            useNativeDriver: false,
-          })
-        : Animated.delay(0),
-    ]).start();
+    Animated.timing(scaleAnim, {
+      toValue: 1,
+      duration: 90,
+      useNativeDriver: true,
+    }).start();
   };
-
-  const rotateDeg = tiltAnim.interpolate({
-    inputRange: [0, 1],
-    outputRange: ['0deg', '-3deg'],
-  });
 
   return (
     <TouchableOpacity
-      activeOpacity={0.92}
+      activeOpacity={0.94}
       disabled={disabled}
       onPressIn={handlePressIn}
       onPressOut={handlePressOut}
       onPress={onPress}
     >
-      <Animated.View
-        style={[
-          style,
-          {
-            transform: [
-              { scaleX: scaleXAnim },
-              { scaleY: scaleYAnim },
-              { rotate: rotateDeg },
-            ],
-          },
-        ]}
-      >
+      <Animated.View style={[style, { transform: [{ scale: scaleAnim }] }]}>
         {children}
       </Animated.View>
     </TouchableOpacity>
@@ -410,43 +391,6 @@ function VelvetBrandLogo({ size = 'md' }: { size?: 'sm' | 'md' }) {
   );
 }
 
-function TicketSerratedEdge({
-  count = 14,
-  color,
-  bgColor,
-}: {
-  count?: number;
-  color: string;
-  bgColor: string;
-}) {
-  return (
-    <View
-      style={{
-        flexDirection: 'row',
-        justifyContent: 'space-between',
-        alignItems: 'center',
-        width: '100%',
-        overflow: 'hidden',
-        height: 10,
-      }}
-    >
-      {Array.from({ length: count }).map((_, idx) => (
-        <View
-          key={idx}
-          style={{
-            width: 10,
-            height: 10,
-            borderRadius: 5,
-            backgroundColor: bgColor,
-            borderWidth: 1,
-            borderColor: color,
-          }}
-        />
-      ))}
-    </View>
-  );
-}
-
 function NativeStripRenderer({
   slots,
   layoutMode,
@@ -456,17 +400,9 @@ function NativeStripRenderer({
   layoutMode: LayoutMode;
   template: StripTemplate;
 }) {
-  const isSingleCol = layoutMode === '2_foto' || layoutMode === '3_foto' || layoutMode === '4_foto';
-  const cols = isSingleCol ? 1 : 2;
-  const rows =
-    layoutMode === '2_foto'
-      ? 2
-      : layoutMode === '3_foto' || layoutMode === '6_foto'
-      ? 3
-      : 4;
-
-  const photoSize = isSingleCol ? 196 : 128;
-  const styleId = template.frameStyle;
+  const { cols, rows } = getGridConfig(layoutMode);
+  const photoSize = cols === 1 ? 196 : 128;
+  const styleId = template.frameStyle as string;
 
   const renderSlotBox = (idx: number) => {
     const slot = slots[idx];
@@ -517,19 +453,6 @@ function NativeStripRenderer({
             </Text>
           )}
         </View>
-        {isFilm90s && (
-          <Text
-            style={{
-              color: '#141414',
-              fontSize: 8.5,
-              fontWeight: '800',
-              fontFamily: Platform.OS === 'ios' ? 'Courier' : 'monospace',
-              marginTop: 4,
-            }}
-          >
-            FRAME 0{idx + 1} • 1997
-          </Text>
-        )}
       </View>
     );
   };
@@ -537,7 +460,7 @@ function NativeStripRenderer({
   const renderPhotoGrid = () => (
     <View style={{ flexDirection: 'row', gap: cols > 1 ? 14 : 0, justifyContent: 'center' }}>
       {Array.from({ length: cols }).map((_, cIdx) => (
-        <View key={cIdx} style={{ gap: styleId === 'film_90s_iso400' ? 14 : 11 }}>
+        <View key={cIdx} style={{ gap: 11 }}>
           {Array.from({ length: rows }).map((__, rIdx) => {
             const slotIdx = cIdx === 0 ? rIdx : rows + rIdx;
             return renderSlotBox(slotIdx);
@@ -547,534 +470,15 @@ function NativeStripRenderer({
     </View>
   );
 
-  if (
-    styleId === 'theater_ticket_maroon' ||
-    styleId === 'song_lany_xxl_navy' ||
-    styleId === 'song_about_you_bw'
-  ) {
-    const outerBg =
-      styleId === 'song_lany_xxl_navy'
-        ? '#0B1D3A'
-        : styleId === 'song_about_you_bw'
-        ? '#121214'
-        : '#690B1A';
-    const cardBg =
-      styleId === 'song_lany_xxl_navy'
-        ? '#DCE8FA'
-        : styleId === 'song_about_you_bw'
-        ? '#F5F5F5'
-        : '#F7E7B4';
-    const borderCol =
-      styleId === 'song_lany_xxl_navy'
-        ? '#0B1D3A'
-        : styleId === 'song_about_you_bw'
-        ? '#121214'
-        : '#690B1A';
-    const titleTxt =
-      styleId === 'song_lany_xxl_navy'
-        ? template.songTitle || 'XXL'
-        : styleId === 'song_about_you_bw'
-        ? template.songTitle || 'About You'
-        : 'THEATER';
-    const subTxt =
-      styleId === 'song_lany_xxl_navy'
-        ? template.songArtist || 'LANY'
-        : styleId === 'song_about_you_bw'
-        ? template.songArtist || 'The 1975'
-        : 'TICKET';
-    const noteTxt =
-      styleId === 'song_lany_xxl_navy'
-        ? template.songSubtitle || '1:13  •  3:26'
-        : styleId === 'song_about_you_bw'
-        ? template.songSubtitle || '2:14  •  5:26'
-        : 'Seat no. 12 Row 3';
-
-    return (
-      <View style={{ backgroundColor: outerBg, padding: 10, alignItems: 'center' }}>
-        <TicketSerratedEdge count={isSingleCol ? 12 : 16} color={borderCol} bgColor={outerBg} />
-
-        <View
-          style={{
-            backgroundColor: cardBg,
-            borderRadius: 16,
-            padding: 6,
-            width: '100%',
-            marginVertical: 4,
-          }}
-        >
-          <View
-            style={{
-              borderWidth: 2,
-              borderColor: borderCol,
-              borderRadius: 12,
-              paddingHorizontal: 14,
-              paddingTop: 14,
-              paddingBottom: 12,
-              alignItems: 'center',
-            }}
-          >
-            {renderPhotoGrid()}
-
-            <View
-              style={{
-                width: '100%',
-                borderTopWidth: 1.8,
-                borderStyle: 'dashed',
-                borderColor: borderCol,
-                marginTop: 12,
-                paddingTop: 8,
-                alignItems: 'center',
-              }}
-            >
-              <Text style={{ color: borderCol, fontSize: 10, fontWeight: '800', marginBottom: 2 }}>
-                ❧  ✦  ❧
-              </Text>
-              <Text
-                style={{
-                  color: borderCol,
-                  fontSize: 18,
-                  fontWeight: '900',
-                  fontFamily: Platform.OS === 'ios' ? 'Georgia' : 'serif',
-                }}
-              >
-                {titleTxt}
-              </Text>
-              <Text
-                style={{
-                  color: borderCol,
-                  fontSize: 12,
-                  fontWeight: '800',
-                  fontFamily: Platform.OS === 'ios' ? 'Georgia' : 'serif',
-                }}
-              >
-                {subTxt}
-              </Text>
-              <Text style={{ color: borderCol, fontSize: 9.5, fontStyle: 'italic', marginTop: 2 }}>
-                {noteTxt}
-              </Text>
-            </View>
-          </View>
-        </View>
-
-        <TicketSerratedEdge count={isSingleCol ? 12 : 16} color={borderCol} bgColor={outerBg} />
-      </View>
-    );
-  }
-
-  if (styleId === 'film_90s_iso400') {
-    const holeCount = rows * 5 + 2;
-    return (
-      <View style={{ backgroundColor: '#E5E3DC', paddingHorizontal: 18, paddingVertical: 16, alignItems: 'center' }}>
-        <Text
-          style={{
-            color: '#141414',
-            fontSize: 10.5,
-            fontWeight: '900',
-            fontStyle: 'italic',
-            fontFamily: Platform.OS === 'ios' ? 'Courier' : 'monospace',
-            marginBottom: 8,
-          }}
-        >
-          PHOTO TEMPLATE • 90s • ISO 400
-        </Text>
-
-        <View
-          style={{
-            backgroundColor: '#141414',
-            flexDirection: 'row',
-            paddingVertical: 12,
-            paddingHorizontal: 7,
-            alignItems: 'center',
-            gap: 8,
-          }}
-        >
-          <View style={{ justifyContent: 'space-between', alignSelf: 'stretch', paddingVertical: 2 }}>
-            {Array.from({ length: holeCount }).map((_, i) => (
-              <View key={i} style={{ width: 9, height: 6, borderRadius: 2, backgroundColor: '#E5E3DC' }} />
-            ))}
-          </View>
-
-          {renderPhotoGrid()}
-
-          <View style={{ justifyContent: 'space-between', alignSelf: 'stretch', paddingVertical: 2 }}>
-            {Array.from({ length: holeCount }).map((_, i) => (
-              <View key={i} style={{ width: 9, height: 6, borderRadius: 2, backgroundColor: '#E5E3DC' }} />
-            ))}
-          </View>
-        </View>
-
-        <View
-          style={{
-            marginTop: 10,
-            borderTopWidth: 1,
-            borderBottomWidth: 1,
-            borderStyle: 'dashed',
-            borderColor: '#141414',
-            paddingVertical: 4,
-            paddingHorizontal: 10,
-          }}
-        >
-          <Text
-            style={{
-              color: '#141414',
-              fontSize: 7.5,
-              fontWeight: '800',
-              fontFamily: Platform.OS === 'ios' ? 'Courier' : 'monospace',
-            }}
-          >
-            DEVELOP • CONTACT SHEET • LOAD YOUR PHOTOS HERE
-          </Text>
-        </View>
-      </View>
-    );
-  }
-
-  if (styleId === 'vintage_cassette_cam') {
-    return (
-      <View
-        style={{
-          backgroundColor: '#CBB494',
-          paddingTop: 28,
-          paddingBottom: 42,
-          paddingLeft: 32,
-          paddingRight: 14,
-          position: 'relative',
-        }}
-      >
-        <View
-          style={{
-            position: 'absolute',
-            top: 10,
-            left: 10,
-            zIndex: 10,
-            backgroundColor: '#1E1E1E',
-            borderWidth: 1.5,
-            borderColor: '#F5EFE6',
-            borderRadius: 12,
-            paddingHorizontal: 8,
-            paddingVertical: 4,
-            transform: [{ rotate: '-14deg' }],
-          }}
-        >
-          <View style={{ backgroundColor: '#EDE6D6', paddingHorizontal: 6, paddingVertical: 2 }}>
-            <Text style={{ color: '#181818', fontSize: 8, fontWeight: '900' }}>2 PLAYLIST</Text>
-          </View>
-          <Text style={{ color: '#EDE6D6', fontSize: 6.5, fontWeight: '700', marginTop: 2 }}>
-            BLACKWOOD ORIGINAL
-          </Text>
-        </View>
-
-        <View style={{ backgroundColor: '#231710', paddingHorizontal: 10, paddingTop: 8, paddingBottom: 14 }}>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 4 }}>
-            <Text style={{ color: '#D9B382', fontSize: 9, fontWeight: '800' }}>11A ►</Text>
-            <Text style={{ color: '#D9B382', fontSize: 9, fontWeight: '800' }}>12</Text>
-          </View>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 8 }}>
-            {Array.from({ length: 8 }).map((_, i) => (
-              <View key={i} style={{ width: 7, height: 6, backgroundColor: '#F5EFE6' }} />
-            ))}
-          </View>
-
-          {renderPhotoGrid()}
-
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 8 }}>
-            {Array.from({ length: 8 }).map((_, i) => (
-              <View key={i} style={{ width: 7, height: 6, backgroundColor: '#F5EFE6' }} />
-            ))}
-          </View>
-        </View>
-
-        <View
-          style={{
-            position: 'absolute',
-            bottom: 10,
-            left: 14,
-            backgroundColor: '#FFFFFF',
-            padding: 3,
-            borderRadius: 14,
-          }}
-        >
-          <View
-            style={{
-              width: 78,
-              height: 36,
-              backgroundColor: '#18181B',
-              borderRadius: 12,
-              justifyContent: 'center',
-              alignItems: 'center',
-            }}
-          >
-            <View
-              style={{
-                width: 24,
-                height: 24,
-                borderRadius: 12,
-                backgroundColor: '#E4E4E7',
-                justifyContent: 'center',
-                alignItems: 'center',
-              }}
-            >
-              <View style={{ width: 16, height: 16, borderRadius: 8, backgroundColor: '#09090B' }} />
-            </View>
-          </View>
-        </View>
-      </View>
-    );
-  }
-
-  if (styleId === 'capturing_moments_oval') {
-    const barPattern = [3, 1, 4, 1, 2, 3, 1, 4, 2, 1, 4, 1, 3, 2, 1, 4, 2, 1, 2, 4, 1, 3, 2, 1, 4];
-    return (
-      <View style={{ backgroundColor: '#6E0A16', paddingHorizontal: 18, paddingVertical: 18, alignItems: 'center' }}>
-        <Text
-          style={{
-            color: '#FFFFFF',
-            fontSize: 18,
-            fontWeight: '800',
-            fontStyle: 'italic',
-            fontFamily: Platform.OS === 'ios' ? 'Georgia' : 'serif',
-            lineHeight: 21,
-          }}
-        >
-          Capturing
-        </Text>
-        <Text
-          style={{
-            color: '#FFFFFF',
-            fontSize: 21,
-            fontWeight: '900',
-            fontStyle: 'italic',
-            fontFamily: Platform.OS === 'ios' ? 'Georgia' : 'serif',
-            marginBottom: 12,
-          }}
-        >
-          Moments
-        </Text>
-
-        <View
-          style={{
-            backgroundColor: '#FAF5EE',
-            borderRadius: 20,
-            paddingHorizontal: 14,
-            paddingTop: 16,
-            paddingBottom: 14,
-            alignItems: 'center',
-          }}
-        >
-          {renderPhotoGrid()}
-
-          <View
-            style={{
-              width: '100%',
-              borderTopWidth: 1.5,
-              borderStyle: 'dashed',
-              borderColor: '#6E0A16',
-              marginTop: 14,
-              marginBottom: 10,
-            }}
-          />
-
-          <View style={{ flexDirection: 'row', alignItems: 'center', height: 28, gap: 1.5 }}>
-            {barPattern.map((w, idx) => (
-              <View
-                key={idx}
-                style={{
-                  width: w,
-                  height: 28,
-                  backgroundColor: idx % 2 === 0 ? '#111111' : 'transparent',
-                }}
-              />
-            ))}
-          </View>
-        </View>
-      </View>
-    );
-  }
-
-  if (styleId === 'photolookup_retro') {
-    return (
-      <View style={{ backgroundColor: '#F3D299', borderWidth: 8, borderColor: '#13313D', padding: 4 }}>
-        <View
-          style={{
-            borderWidth: 1.5,
-            borderColor: '#991B1B',
-            paddingHorizontal: 14,
-            paddingTop: 14,
-            paddingBottom: 12,
-            alignItems: 'center',
-          }}
-        >
-          {renderPhotoGrid()}
-
-          <View
-            style={{
-              width: '100%',
-              borderTopWidth: 2,
-              borderStyle: 'dashed',
-              borderColor: '#13313D',
-              marginTop: 12,
-              paddingTop: 8,
-              alignItems: 'center',
-            }}
-          >
-            <Text style={{ color: '#991B1B', fontSize: 16, fontWeight: '900', letterSpacing: 1 }}>
-              PHOTOLOOKUP 2026
-            </Text>
-            <Text style={{ color: '#13313D', fontSize: 10, fontWeight: '800', marginTop: 2 }}>
-              ★ ★ ★ ★ ★ ★ ★ ★ ★
-            </Text>
-          </View>
-        </View>
-      </View>
-    );
-  }
-
-  if (styleId === 'movie_theatre_stamp') {
-    return (
-      <View
-        style={{
-          backgroundColor: '#F4EFE6',
-          borderLeftWidth: 4,
-          borderRightWidth: 4,
-          borderStyle: 'dashed',
-          borderColor: '#292020',
-          paddingHorizontal: 16,
-          paddingVertical: 14,
-          alignItems: 'center',
-        }}
-      >
-        <View
-          style={{
-            width: '100%',
-            borderWidth: 1.5,
-            borderColor: '#3B2F2F',
-            paddingVertical: 8,
-            paddingHorizontal: 10,
-            alignItems: 'center',
-            marginBottom: 12,
-          }}
-        >
-          <Text
-            style={{
-              color: '#292020',
-              fontSize: 16,
-              fontWeight: '900',
-              fontStyle: 'italic',
-              fontFamily: Platform.OS === 'ios' ? 'Georgia' : 'serif',
-            }}
-          >
-            Movie Theatre
-          </Text>
-          <View style={{ width: '100%', height: 1, backgroundColor: '#3B2F2F', marginVertical: 4 }} />
-          <Text style={{ color: '#292020', fontSize: 9.5, fontWeight: '900' }}>
-            15¢  |  ADMIT ONE  |  ONE DAY
-          </Text>
-        </View>
-
-        {renderPhotoGrid()}
-
-        <View
-          style={{
-            width: '100%',
-            flexDirection: 'row',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            marginTop: 12,
-          }}
-        >
-          <View style={{ backgroundColor: '#881337', paddingHorizontal: 8, paddingVertical: 5, borderRadius: 999 }}>
-            <Text style={{ color: '#FFFFFF', fontSize: 8, fontWeight: '900' }}>TICKET MOVIE</Text>
-          </View>
-          <View style={{ alignItems: 'flex-end' }}>
-            <Text style={{ color: '#292020', fontSize: 7.5, fontWeight: '800' }}>VW.COFFEE</Text>
-            <Text style={{ color: '#292020', fontSize: 7.5, fontWeight: '800' }}>LESUNPIPI.STUDIO</Text>
-          </View>
-        </View>
-      </View>
-    );
-  }
-
-  if (styleId === 'denim_1989') {
-    return (
-      <View style={{ backgroundColor: '#2B4870', paddingHorizontal: 18, paddingTop: 18, paddingBottom: 16, alignItems: 'center' }}>
-        <View style={{ width: '100%', flexDirection: 'row', justifyContent: 'space-between', marginBottom: 6 }}>
-          <Text style={{ color: '#93C5FD', fontSize: 16 }}>★</Text>
-          <Text style={{ color: '#93C5FD', fontSize: 16 }}>★</Text>
-        </View>
-
-        {renderPhotoGrid()}
-
-        <Text style={{ color: '#FFFFFF', fontSize: 32, fontWeight: '900', letterSpacing: 2, marginTop: 10 }}>
-          1989
-        </Text>
-        <Text style={{ color: '#DBEAFE', fontSize: 12, fontWeight: '900', letterSpacing: 1.5 }}>
-          TAYLOR'S VERSION
-        </Text>
-      </View>
-    );
-  }
-
-  if (styleId === 'underground_ug') {
-    return (
-      <View style={{ backgroundColor: '#0A0A0A', paddingHorizontal: 18, paddingTop: 18, paddingBottom: 16 }}>
-        {renderPhotoGrid()}
-
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 12 }}>
-          <Text style={{ color: '#FFFFFF', fontSize: 11, fontWeight: '800' }}>HDTV</Text>
-          <Text style={{ color: '#FFFFFF', fontSize: 11, fontWeight: '800' }}>8.5</Text>
-        </View>
-        <Text style={{ color: '#FFFFFF', fontSize: 15, fontWeight: '900', marginTop: 4 }}>UNDERGROUND</Text>
-        <Text style={{ color: '#FFFFFF', fontSize: 15, fontWeight: '900' }}>LEVEL (UG) ▲</Text>
-        <View style={{ backgroundColor: '#FFFFFF', alignSelf: 'center', paddingHorizontal: 12, paddingVertical: 3, borderRadius: 999, marginTop: 8 }}>
-          <Text style={{ color: '#0A0A0A', fontSize: 8.5, fontWeight: '900' }}>PHOTOSTRIP</Text>
-        </View>
-      </View>
-    );
-  }
-
-  if (styleId === 'ourbox_film') {
-    return (
-      <View style={{ backgroundColor: '#09090B', paddingHorizontal: 18, paddingTop: 14, paddingBottom: 18 }}>
-        <Text style={{ color: '#FFFFFF', fontSize: 18, fontWeight: '900', marginBottom: 8 }}>ourbox</Text>
-        {renderPhotoGrid()}
-      </View>
-    );
-  }
-
-  if (styleId === 'airmail_postcard') {
-    return (
-      <View
-        style={{
-          backgroundColor: '#DFC7A7',
-          borderLeftWidth: 7,
-          borderRightWidth: 7,
-          borderColor: '#1E3A8A',
-          paddingHorizontal: 16,
-          paddingTop: 16,
-          paddingBottom: 16,
-          alignItems: 'center',
-        }}
-      >
-        {renderPhotoGrid()}
-
-        <Text style={{ color: '#1E3A8A', fontSize: 17, fontWeight: '900', marginTop: 12 }}>KATE & JACKSON</Text>
-        <Text style={{ color: '#991B1B', fontSize: 12, fontWeight: '800', fontStyle: 'italic' }}>got hitched!</Text>
-        <Text style={{ color: '#1E3A8A', fontSize: 12, fontWeight: '900', marginTop: 2 }}>1.10.14</Text>
-      </View>
-    );
-  }
-
-  if (styleId === 'ticket_anywhere_tape') {
-    return (
-      <View style={{ backgroundColor: '#F7F6F2', paddingHorizontal: 18, paddingTop: 22, paddingBottom: 18, alignItems: 'center' }}>
-        <View style={{ position: 'absolute', top: 4, width: 72, height: 15, backgroundColor: 'rgba(226, 217, 198, 0.92)' }} />
-        {renderPhotoGrid()}
-      </View>
-    );
-  }
-
   return (
-    <View style={{ backgroundColor: '#FAFAFA', paddingHorizontal: 18, paddingVertical: 18, alignItems: 'center' }}>
+    <View
+      style={{
+        backgroundColor: '#FAFAFA',
+        paddingHorizontal: 18,
+        paddingVertical: 18,
+        alignItems: 'center',
+      }}
+    >
       {renderPhotoGrid()}
     </View>
   );
@@ -1109,9 +513,8 @@ function VelvetBoothContent() {
   const [authLoading, setAuthLoading] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
 
-  // Animasi masuk halaman login
   const loginEntranceOpacity = useRef(new Animated.Value(0)).current;
-  const loginEntranceTranslateY = useRef(new Animated.Value(28)).current;
+  const loginEntranceTranslateY = useRef(new Animated.Value(20)).current;
 
   const shutterBtnPressScale = useRef(new Animated.Value(1)).current;
   const shutterIconRotate = useRef(new Animated.Value(0)).current;
@@ -1137,13 +540,13 @@ function VelvetBoothContent() {
   const nativeStripViewRef = useRef<View | null>(null);
 
   const [facing, setFacing] = useState<'front' | 'back'>('front');
-  const [isMirrored, setIsMirrored] = useState<boolean>(true);
-  const mirrorRef = useRef<boolean>(true);
+  const [isMirrored, setIsMirrored] = useState<boolean>(false);
+  const mirrorRef = useRef<boolean>(false);
+
+  const nativePreviewNeedsFlip = isMirrored !== (facing === 'front');
 
   const [flashMode, setFlashMode] = useState<FlashMode>('off');
-  const [livePhotoEnabled, setLivePhotoEnabled] = useState<boolean>(true);
-  const [liveFramesMap, setLiveFramesMap] = useState<Record<number, string[]>>({});
-  const [livePreviewUri, setLivePreviewUri] = useState<string | null>(null);
+  const [frontScreenFlashActive, setFrontScreenFlashActive] = useState<boolean>(false);
 
   const [selectedFilter, setSelectedFilter] = useState<FilterPreset>(CAMERA_FILTERS[0]);
   const filterRef = useRef<FilterPreset>(CAMERA_FILTERS[0]);
@@ -1178,14 +581,8 @@ function VelvetBoothContent() {
   const [adminUsers, setAdminUsers] = useState<BoothUser[]>([]);
   const [adminLoading, setAdminLoading] = useState<boolean>(false);
 
-  const isSingleCol = layoutMode === '2_foto' || layoutMode === '3_foto' || layoutMode === '4_foto';
-  const rowsCount =
-    layoutMode === '2_foto'
-      ? 2
-      : layoutMode === '3_foto' || layoutMode === '6_foto'
-      ? 3
-      : 4;
-  const totalSlotsNeeded = isSingleCol ? rowsCount : rowsCount * 2;
+  const { total: totalSlotsNeeded } = getGridConfig(layoutMode);
+  const isSingleCol = totalSlotsNeeded <= 4;
   const filledCount = slots.slice(0, totalSlotsNeeded).filter((s) => s.uri !== null).length;
 
   useEffect(() => {
@@ -1214,47 +611,55 @@ function VelvetBoothContent() {
   useEffect(() => {
     if (screen === 'auth' || !currentUser) {
       loginEntranceOpacity.setValue(0);
-      loginEntranceTranslateY.setValue(28);
+      loginEntranceTranslateY.setValue(18);
       Animated.parallel([
         Animated.timing(loginEntranceOpacity, {
           toValue: 1,
-          duration: 460,
-          useNativeDriver: false,
+          duration: 240,
+          useNativeDriver: true,
         }),
-        Animated.spring(loginEntranceTranslateY, {
+        Animated.timing(loginEntranceTranslateY, {
           toValue: 0,
-          friction: 6.5,
-          tension: 110,
-          useNativeDriver: false,
+          duration: 240,
+          useNativeDriver: true,
         }),
       ]).start();
     }
   }, [screen, currentUser, authMode]);
 
   useEffect(() => {
-    if (Platform.OS !== 'web') return;
+    if (Platform.OS !== 'web' || typeof document === 'undefined') return;
 
-    const syncWebVideoMirror = () => {
-      const hostEl = cameraContainerRef.current as unknown as HTMLElement | null;
-      const videoEl =
-        (hostEl?.querySelector?.('video') as HTMLVideoElement | null) ||
-        (typeof document !== 'undefined'
-          ? (document.querySelector('video') as HTMLVideoElement | null)
-          : null);
+    const styleTagId = 'velvet-live-mirror-style';
+    let styleTag = document.getElementById(styleTagId) as HTMLStyleElement | null;
+    if (!styleTag) {
+      styleTag = document.createElement('style');
+      styleTag.id = styleTagId;
+      document.head.appendChild(styleTag);
+    }
 
-      if (!videoEl) return;
+    styleTag.textContent = `
+      #velvet-cam-host video {
+        transform: scaleX(${isMirrored ? -1 : 1}) !important;
+        -webkit-transform: scaleX(${isMirrored ? -1 : 1}) !important;
+        transform-origin: center center !important;
+        transition: none !important;
+      }
+    `;
+  }, [isMirrored]);
 
-      const mirrorValue = isMirrored ? 'scaleX(-1)' : 'scaleX(1)';
-      videoEl.style.setProperty('transform', mirrorValue, 'important');
-      videoEl.style.setProperty('-webkit-transform', mirrorValue, 'important');
-      videoEl.style.setProperty('transform-origin', 'center center', 'important');
-      videoEl.style.setProperty('transition', 'transform 140ms ease', 'important');
+  useEffect(() => {
+    return () => {
+      if (Platform.OS !== 'web' || typeof document === 'undefined') return;
+      document.getElementById('velvet-live-mirror-style')?.remove();
     };
+  }, []);
 
-    syncWebVideoMirror();
-    const timer = setInterval(syncWebVideoMirror, 120);
-    return () => clearInterval(timer);
-  }, [isMirrored, screen, studioTab, permission?.granted]);
+  useEffect(() => {
+    const shouldLightFront =
+      facing === 'front' && flashMode === 'on' && screen === 'studio' && studioTab === 'home';
+    setFrontScreenFlashActive(shouldLightFront);
+  }, [facing, flashMode, screen, studioTab]);
 
   useEffect(() => {
     (async () => {
@@ -1267,6 +672,10 @@ function VelvetBoothContent() {
             if (parsedUser.role === 'admin') {
               setScreen('admin');
             } else {
+              currentTabIdxRef.current = 0;
+              setStudioTab('home');
+              setIsMirrored(false);
+              mirrorRef.current = false;
               setScreen('studio');
               loadUserPrints(parsedUser.id);
             }
@@ -1286,45 +695,28 @@ function VelvetBoothContent() {
     tabAnimX.setValue(currentTabIdxRef.current * w);
   }, [barWidth]);
 
-  const animateJellyTabTo = (idx: number) => {
+  const moveLiquidPillDirect = (idx: number) => {
     const w = Math.max(60, (barWidthRef.current - 16) / 4);
+    tabAnimX.stopAnimation();
+    tabScaleX.stopAnimation();
+    tabScaleY.stopAnimation();
+
     Animated.parallel([
-      Animated.spring(tabAnimX, {
+      Animated.timing(tabAnimX, {
         toValue: idx * w,
-        friction: 4.2,
-        tension: 145,
-        useNativeDriver: false,
+        duration: 110,
+        useNativeDriver: true,
       }),
-      Animated.sequence([
-        Animated.parallel([
-          Animated.spring(tabScaleX, {
-            toValue: 1.12,
-            friction: 3.5,
-            tension: 180,
-            useNativeDriver: false,
-          }),
-          Animated.spring(tabScaleY, {
-            toValue: 0.84,
-            friction: 3.5,
-            tension: 180,
-            useNativeDriver: false,
-          }),
-        ]),
-        Animated.parallel([
-          Animated.spring(tabScaleX, {
-            toValue: 1,
-            friction: 3.8,
-            tension: 140,
-            useNativeDriver: false,
-          }),
-          Animated.spring(tabScaleY, {
-            toValue: 1,
-            friction: 3.8,
-            tension: 140,
-            useNativeDriver: false,
-          }),
-        ]),
-      ]),
+      Animated.timing(tabScaleX, {
+        toValue: 1,
+        duration: 100,
+        useNativeDriver: true,
+      }),
+      Animated.timing(tabScaleY, {
+        toValue: 1,
+        duration: 100,
+        useNativeDriver: true,
+      }),
     ]).start();
   };
 
@@ -1335,26 +727,41 @@ function VelvetBoothContent() {
     if (nextTab === 'gallery' && currentUser) {
       loadUserPrints(currentUser.id);
     }
-    animateJellyTabTo(idx);
+    moveLiquidPillDirect(idx);
+  };
+
+  const snapBottomBarOnRelease = (dx: number) => {
+    const w = Math.max(60, (barWidthRef.current - 16) / 4);
+    const maxOffset = w * 3;
+    const baseOffset = currentTabIdxRef.current * w;
+    const finalX = Math.max(0, Math.min(maxOffset, baseOffset + dx));
+    const targetIdx = Math.round(finalX / w);
+    const targetTab = TAB_KEYS[targetIdx] || 'home';
+    currentTabIdxRef.current = targetIdx;
+    setStudioTab(targetTab);
+    if (targetTab === 'gallery' && currentUser) {
+      loadUserPrints(currentUser.id);
+    }
+    moveLiquidPillDirect(targetIdx);
   };
 
   const bottomBarPanResponder = useRef(
     PanResponder.create({
       onStartShouldSetPanResponder: () => false,
-      onMoveShouldSetPanResponder: (_, gesture) => Math.abs(gesture.dx) > 4,
+      onMoveShouldSetPanResponder: (_, gesture) => Math.abs(gesture.dx) > 3,
       onPanResponderGrant: () => {
+        tabScaleX.stopAnimation();
+        tabScaleY.stopAnimation();
         Animated.parallel([
-          Animated.spring(tabScaleX, {
-            toValue: 1.14,
-            friction: 3.5,
-            tension: 170,
-            useNativeDriver: false,
+          Animated.timing(tabScaleX, {
+            toValue: 1.06,
+            duration: 90,
+            useNativeDriver: true,
           }),
-          Animated.spring(tabScaleY, {
-            toValue: 0.86,
-            friction: 3.5,
-            tension: 170,
-            useNativeDriver: false,
+          Animated.timing(tabScaleY, {
+            toValue: 0.94,
+            duration: 90,
+            useNativeDriver: true,
           }),
         ]).start();
       },
@@ -1372,18 +779,10 @@ function VelvetBoothContent() {
         }
       },
       onPanResponderRelease: (_, gesture) => {
-        const w = Math.max(60, (barWidthRef.current - 16) / 4);
-        const maxOffset = w * 3;
-        const baseOffset = currentTabIdxRef.current * w;
-        const finalX = Math.max(0, Math.min(maxOffset, baseOffset + gesture.dx));
-        const targetIdx = Math.round(finalX / w);
-        const targetTab = TAB_KEYS[targetIdx] || 'home';
-        currentTabIdxRef.current = targetIdx;
-        setStudioTab(targetTab);
-        if (targetTab === 'gallery' && currentUser) {
-          loadUserPrints(currentUser.id);
-        }
-        animateJellyTabTo(targetIdx);
+        snapBottomBarOnRelease(gesture.dx);
+      },
+      onPanResponderTerminate: (_, gesture) => {
+        snapBottomBarOnRelease(gesture.dx);
       },
     })
   ).current;
@@ -1407,6 +806,7 @@ function VelvetBoothContent() {
   useEffect(() => {
     if (Platform.OS !== 'web') return;
     let active = true;
+
     renderFinalStripCanvas(slots, layoutMode, selectedTemplate, 0.55).then((url) => {
       if (active && url) {
         setLivePreviewDataUrl(url);
@@ -1494,6 +894,8 @@ function VelvetBoothContent() {
         await AsyncStorage.setItem(USER_SESSION_KEY, JSON.stringify(newUser));
         setCurrentUser(newUser);
         setMyPrints([]);
+        setIsMirrored(false);
+        mirrorRef.current = false;
         switchStudioTabSmooth('home');
         setScreen('studio');
       } else {
@@ -1523,6 +925,8 @@ function VelvetBoothContent() {
           setScreen('admin');
           loadAdminData();
         } else {
+          setIsMirrored(false);
+          mirrorRef.current = false;
           switchStudioTabSmooth('home');
           setScreen('studio');
           loadUserPrints(typedUser.id);
@@ -1574,42 +978,48 @@ function VelvetBoothContent() {
     });
   };
 
-  const playShutterAnimations = () => {
-    shutterFlashAnim.setValue(flashMode === 'on' ? 1 : 0.88);
-    Animated.timing(shutterFlashAnim, {
-      toValue: 0,
-      duration: 360,
-      useNativeDriver: false,
-    }).start();
+  const playShutterAnimations = (isFrontFlashShot: boolean) => {
+    if (isFrontFlashShot) {
+      setFrontScreenFlashActive(true);
+      shutterFlashAnim.setValue(1);
+      Animated.timing(shutterFlashAnim, {
+        toValue: 0.78,
+        duration: 380,
+        useNativeDriver: true,
+      }).start(() => {
+        if (flashMode !== 'on') {
+          setFrontScreenFlashActive(false);
+          shutterFlashAnim.setValue(0);
+        }
+      });
+    } else {
+      shutterFlashAnim.setValue(flashMode === 'auto' ? 0.55 : 0.22);
+      Animated.timing(shutterFlashAnim, {
+        toValue: 0,
+        duration: 200,
+        useNativeDriver: true,
+      }).start();
+    }
 
     shutterIconRotate.setValue(0);
     Animated.sequence([
-      Animated.spring(shutterBtnPressScale, {
-        toValue: 0.8,
-        friction: 4,
-        tension: 210,
-        useNativeDriver: false,
+      Animated.timing(shutterBtnPressScale, {
+        toValue: 0.88,
+        duration: 90,
+        useNativeDriver: true,
       }),
-      Animated.spring(shutterBtnPressScale, {
+      Animated.timing(shutterBtnPressScale, {
         toValue: 1,
-        friction: 3.6,
-        tension: 140,
-        useNativeDriver: false,
+        duration: 110,
+        useNativeDriver: true,
       }),
     ]).start();
 
     Animated.timing(shutterIconRotate, {
       toValue: 1,
-      duration: 420,
-      useNativeDriver: false,
+      duration: 280,
+      useNativeDriver: true,
     }).start();
-  };
-
-  const playLiveBurstPreview = (frames: string[]) => {
-    if (frames.length < 2) return;
-    setLivePreviewUri(frames[0]);
-    setTimeout(() => setLivePreviewUri(frames[1]), 220);
-    setTimeout(() => setLivePreviewUri(null), 540);
   };
 
   const triggerCaptureWithTimer = () => {
@@ -1628,56 +1038,78 @@ function VelvetBoothContent() {
     }, 950);
   };
 
+  const captureWebVideoFrame = (mirrorOn: boolean): string | null => {
+    if (Platform.OS !== 'web' || typeof document === 'undefined') return null;
+    const hostEl = cameraContainerRef.current as unknown as HTMLElement | null;
+    const videoEl =
+      (hostEl?.querySelector?.('video') as HTMLVideoElement | null) ||
+      (document.querySelector('video') as HTMLVideoElement | null);
+    if (!videoEl || videoEl.readyState < 2 || !videoEl.videoWidth || !videoEl.videoHeight) {
+      return null;
+    }
+
+    const vw = videoEl.videoWidth;
+    const vh = videoEl.videoHeight;
+    const side = Math.min(vw, vh);
+    const sx = (vw - side) / 2;
+    const sy = (vh - side) / 2;
+
+    const canvas = document.createElement('canvas');
+    canvas.width = side;
+    canvas.height = side;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return null;
+
+    if (mirrorOn) {
+      ctx.translate(side, 0);
+      ctx.scale(-1, 1);
+    }
+
+    ctx.drawImage(videoEl, sx, sy, side, side, 0, 0, side, side);
+    return canvas.toDataURL('image/png', 0.94);
+  };
+
   const captureNow = async () => {
     if (!cameraRef.current) return;
     setCapturing(true);
-    playShutterAnimations();
+
+    const isFrontActive = facing === 'front';
+    const isFrontFlash = isFrontActive && (flashMode === 'on' || flashMode === 'auto');
+    playShutterAnimations(isFrontFlash);
+
+    if (isFrontFlash) {
+      await new Promise((resolve) => setTimeout(resolve, 140));
+    }
+
     try {
-      const shouldMirrorOutput = mirrorRef.current;
+      const isMirrorOn = mirrorRef.current;
       const currentFilter = filterRef.current;
       const targetSlot = activeSlotRef.current;
 
-      const photo = await cameraRef.current.takePictureAsync({
-        quality: 0.9,
-        skipProcessing: true,
-      });
+      let finalUri: string | null = null;
 
-      if (photo?.uri) {
-        const processedUri = await processCapturedPhoto(
-          photo.uri,
-          currentFilter,
-          shouldMirrorOutput
-        );
-
-        let burstList = [processedUri];
-        if (livePhotoEnabled) {
-          try {
-            const secondShot = await cameraRef.current.takePictureAsync({
-              quality: 0.72,
-              skipProcessing: true,
-            });
-            if (secondShot?.uri) {
-              const processedSecond = await processCapturedPhoto(
-                secondShot.uri,
-                currentFilter,
-                shouldMirrorOutput
-              );
-              burstList = [processedUri, processedSecond];
-            }
-          } catch {
-            // Abaikan jika kamera sedang sibuk mengambil frame kedua
-          }
+      if (Platform.OS === 'web') {
+        const webFrameUri = captureWebVideoFrame(isMirrorOn);
+        if (webFrameUri) {
+          finalUri = await processCapturedPhoto(webFrameUri, currentFilter, false);
         }
+      }
 
-        setLiveFramesMap((prev) => ({ ...prev, [targetSlot]: burstList }));
-        if (livePhotoEnabled && burstList.length > 1) {
-          playLiveBurstPreview(burstList);
+      if (!finalUri) {
+        const photo = await cameraRef.current.takePictureAsync({
+          quality: 0.9,
+          skipProcessing: true,
+        });
+        if (photo?.uri) {
+          finalUri = await processCapturedPhoto(photo.uri, currentFilter, isMirrorOn);
         }
+      }
 
+      if (finalUri) {
         setSlots((prev) => {
           const updated = [...prev];
           updated[targetSlot] = {
-            uri: processedUri,
+            uri: finalUri,
             cropX: 0,
             cropY: 0,
             zoom: 1,
@@ -1699,6 +1131,10 @@ function VelvetBoothContent() {
       Alert.alert('Kamera Error', 'Gagal mengambil gambar, coba lagi.');
     } finally {
       setCapturing(false);
+      if (!(facing === 'front' && flashMode === 'on')) {
+        setFrontScreenFlashActive(false);
+        shutterFlashAnim.setValue(0);
+      }
     }
   };
 
@@ -1725,7 +1161,6 @@ function VelvetBoothContent() {
 
   const resetAllPhotos = () => {
     setSlots(Array.from({ length: 8 }, () => ({ uri: null, cropX: 0, cropY: 0, zoom: 1 })));
-    setLiveFramesMap({});
     setActiveSlotIdx(0);
     setFinalStripUrl(null);
     setQrCodeDataUrl(null);
@@ -1755,7 +1190,9 @@ function VelvetBoothContent() {
         if (!stripOutputUri) {
           throw new Error('Pratinjau strip tidak tersedia.');
         }
-      } else {
+      }
+
+      if (!stripOutputUri) {
         await new Promise((resolve) => setTimeout(resolve, 140));
         if (!nativeStripViewRef.current) {
           throw new Error('Komponen strip belum siap.');
@@ -1769,28 +1206,12 @@ function VelvetBoothContent() {
 
       setFinalStripUrl(stripOutputUri);
 
-      let targetQrLink = `https://velvet-booth.cleverapps.io/strip?u=${encodeURIComponent(
+      const fallbackLink = `https://velvet-booth.cleverapps.io/strip?u=${encodeURIComponent(
         currentUser?.id || 'guest'
       )}&t=${Date.now()}`;
-
-      try {
-        const fileName = `strip_${currentUser?.id || 'guest'}_${Date.now()}.png`;
-        const response = await fetch(stripOutputUri);
-        const blob = await response.blob();
-
-        const { error: uploadError } = await supabase.storage
-          .from('strips')
-          .upload(fileName, blob, { contentType: 'image/png', upsert: true });
-
-        if (!uploadError) {
-          const { data: urlData } = supabase.storage.from('strips').getPublicUrl(fileName);
-          if (urlData?.publicUrl) {
-            targetQrLink = urlData.publicUrl;
-          }
-        }
-      } catch {
-        // Tetap lanjutkan proses cetak dan QR walaupun unggah storage gagal
-      }
+      const fileName = `strip_${currentUser?.id || 'guest'}_${Date.now()}.png`;
+      const uploadedUrl = await uploadUriToSupabaseStorage(stripOutputUri, fileName);
+      const targetQrLink = uploadedUrl.startsWith('http') ? uploadedUrl : fallbackLink;
 
       setQrTargetUrl(targetQrLink);
       const qrPng = await generateWorkingQrDataUrl(targetQrLink);
@@ -2042,17 +1463,25 @@ function VelvetBoothContent() {
         <View style={styles.adminTabRow}>
           <JellyPressBtn
             motion="bounce"
-            style={[styles.adminTab, liquidGlassBubbleBtn, adminTab === 'gallery' && styles.adminTabActive]}
+            style={[
+              styles.adminTab,
+              liquidGlassBubbleBtn,
+              adminTab === 'gallery' && styles.adminTabActive,
+            ]}
             onPress={() => setAdminTab('gallery')}
           >
-            <Text style={styles.adminTabText}>Galeri Cetak ({adminPrints.length})</Text>
+            <Text style={styles.adminTabText}>Galeri ({adminPrints.length})</Text>
           </JellyPressBtn>
           <JellyPressBtn
             motion="bounce"
-            style={[styles.adminTab, liquidGlassBubbleBtn, adminTab === 'users' && styles.adminTabActive]}
+            style={[
+              styles.adminTab,
+              liquidGlassBubbleBtn,
+              adminTab === 'users' && styles.adminTabActive,
+            ]}
             onPress={() => setAdminTab('users')}
           >
-            <Text style={styles.adminTabText}>Kelola Akun ({adminUsers.length})</Text>
+            <Text style={styles.adminTabText}>Akun ({adminUsers.length})</Text>
           </JellyPressBtn>
         </View>
 
@@ -2185,17 +1614,6 @@ function VelvetBoothContent() {
 
                   <JellyPressBtn
                     motion="bounce"
-                    style={[styles.controlChip, liquidGlassBubbleBtn]}
-                    onPress={pickFromGalleryToSlot}
-                  >
-                    <Ionicons name="images-outline" size={16} color="#FCE8C5" />
-                    <Text style={styles.controlChipText}>Unggah</Text>
-                  </JellyPressBtn>
-                </View>
-
-                <View style={[styles.cameraControlsTop, { marginBottom: 12 }]}>
-                  <JellyPressBtn
-                    motion="bounce"
                     style={[
                       styles.controlChip,
                       liquidGlassBubbleBtn,
@@ -2208,34 +1626,26 @@ function VelvetBoothContent() {
                       size={15}
                       color={flashMode !== 'off' ? '#E5C185' : '#FCE8C5'}
                     />
-                    <Text style={styles.controlChipText}>Flash: {flashMode.toUpperCase()}</Text>
+                    <Text style={styles.controlChipText}>Flash {flashMode.toUpperCase()}</Text>
                   </JellyPressBtn>
 
                   <JellyPressBtn
-                    motion="pulse"
-                    style={[
-                      styles.controlChip,
-                      liquidGlassBubbleBtn,
-                      livePhotoEnabled && styles.filterPillActive,
-                    ]}
-                    onPress={() => setLivePhotoEnabled((prev) => !prev)}
+                    motion="bounce"
+                    style={[styles.controlChip, liquidGlassBubbleBtn]}
+                    onPress={pickFromGalleryToSlot}
                   >
-                    <Ionicons
-                      name="radio-button-on"
-                      size={15}
-                      color={livePhotoEnabled ? '#4ADE80' : '#E2B6BF'}
-                    />
-                    <Text style={styles.controlChipText}>
-                      Live Photo {livePhotoEnabled ? 'ON' : 'OFF'}
-                    </Text>
+                    <Ionicons name="images-outline" size={16} color="#FCE8C5" />
+                    <Text style={styles.controlChipText}>Unggah</Text>
                   </JellyPressBtn>
                 </View>
 
-                <View ref={cameraContainerRef} style={styles.cameraFrame11}>
+                <View ref={cameraContainerRef} nativeID="velvet-cam-host" style={styles.cameraFrame11}>
                   {!permission?.granted ? (
                     <View style={styles.permissionCenter}>
                       <Ionicons name="camera-outline" size={38} color="#E5C185" />
-                      <Text style={styles.heroSub}>Izinkan akses kamera untuk memulai sesi foto 1:1</Text>
+                      <Text style={styles.heroSub}>
+                        Izinkan akses kamera untuk memulai sesi foto 1:1
+                      </Text>
                       <JellyPressBtn
                         motion="bounce"
                         style={[styles.glassPillBtn, liquidGlassBubbleBtn]}
@@ -2254,7 +1664,6 @@ function VelvetBoothContent() {
                           ? ({
                               filter: selectedFilter.cssFilter,
                               transform: [
-                                ...(isMirrored ? [{ scaleX: -1 }] : []),
                                 ...(selectedFilter.isFisheye
                                   ? [{ perspective: 190 }, { scale: 1.52 }]
                                   : []),
@@ -2262,19 +1671,19 @@ function VelvetBoothContent() {
                             } as any)
                           : {
                               transform: [
-                                ...(isMirrored && facing === 'back' ? [{ scaleX: -1 }] : []),
+                                ...(nativePreviewNeedsFlip ? [{ scaleX: -1 }] : []),
                                 ...(selectedFilter.isFisheye ? [{ scale: 1.45 }] : []),
                               ],
                             },
                       ]}
                     >
                       <CameraView
-                        key={`velvet-cam-${facing}-${isMirrored ? 'm' : 'n'}-${flashMode}`}
+                        key={`velvet-cam-${facing}`}
                         ref={cameraRef}
                         style={StyleSheet.absoluteFill}
                         facing={facing}
-                        mirror={isMirrored}
-                        flash={flashMode}
+                        flash={facing === 'back' ? flashMode : 'off'}
+                        enableTorch={facing === 'back' && flashMode === 'on'}
                       />
                       {selectedFilter.overlayColor && (
                         <View
@@ -2286,14 +1695,6 @@ function VelvetBoothContent() {
                         />
                       )}
                     </View>
-                  )}
-
-                  {livePreviewUri && (
-                    <Image
-                      source={{ uri: livePreviewUri }}
-                      style={[StyleSheet.absoluteFill, { opacity: 0.72 }]}
-                      resizeMode="cover"
-                    />
                   )}
 
                   {selectedFilter.isFisheye && (
@@ -2317,6 +1718,19 @@ function VelvetBoothContent() {
                     />
                   )}
 
+                  {frontScreenFlashActive && (
+                    <View
+                      pointerEvents="none"
+                      style={[
+                        StyleSheet.absoluteFill,
+                        {
+                          backgroundColor: '#FFFDF7',
+                          opacity: 0.78,
+                        },
+                      ]}
+                    />
+                  )}
+
                   <Animated.View
                     pointerEvents="none"
                     style={[
@@ -2331,7 +1745,7 @@ function VelvetBoothContent() {
                   <View style={[styles.filterTagOverlay, liquidGlassBubbleBtn]}>
                     <Text style={styles.filterTagText}>
                       ✨ 1:1 • {selectedFilter.name} • Mirror {isMirrored ? 'ON' : 'OFF'} •{' '}
-                      {livePhotoEnabled ? 'LIVE' : 'FOTO'}
+                      {facing === 'front' ? 'Flash Depan' : 'Flash Belakang'}
                     </Text>
                   </View>
 
@@ -2379,22 +1793,20 @@ function VelvetBoothContent() {
                   <View style={styles.shutterWrapper}>
                     <View pointerEvents="none" style={styles.shutterSonarRing} />
                     <TouchableOpacity
-                      activeOpacity={0.9}
+                      activeOpacity={0.94}
                       disabled={capturing || countdown !== null}
                       onPressIn={() => {
-                        Animated.spring(shutterBtnPressScale, {
-                          toValue: 0.78,
-                          friction: 4,
-                          tension: 210,
-                          useNativeDriver: false,
+                        Animated.timing(shutterBtnPressScale, {
+                          toValue: 0.88,
+                          duration: 85,
+                          useNativeDriver: true,
                         }).start();
                       }}
                       onPressOut={() => {
-                        Animated.spring(shutterBtnPressScale, {
+                        Animated.timing(shutterBtnPressScale, {
                           toValue: 1,
-                          friction: 3.5,
-                          tension: 140,
-                          useNativeDriver: false,
+                          duration: 100,
+                          useNativeDriver: true,
                         }).start();
                       }}
                       onPress={captureNow}
@@ -2451,9 +1863,9 @@ function VelvetBoothContent() {
                 </ScrollView>
 
                 <Text style={[styles.sectionMiniLabel, { marginTop: 14 }]}>
-                  PILIH TEMPLATE FRAME ({STRIP_TEMPLATES.length} DESAIN)
+                  PILIH TEMPLATE ({STRIP_TEMPLATES.length} DESAIN)
                 </Text>
-                <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 14 }}>
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 12 }}>
                   {STRIP_TEMPLATES.map((tpl) => {
                     const active = selectedTemplate.id === tpl.id;
                     const pillLabelColor =
@@ -2481,7 +1893,10 @@ function VelvetBoothContent() {
                           },
                           active && { borderWidth: 2.5 },
                         ]}
-                        onPress={() => setSelectedTemplate(tpl)}
+                        onPress={() => {
+                          setSelectedTemplate(tpl);
+                          setActiveSlotIdx(0);
+                        }}
                       >
                         <Text style={[styles.templateCardName, { color: pillLabelColor }]}>
                           {tpl.name}
@@ -2491,25 +1906,19 @@ function VelvetBoothContent() {
                   })}
                 </ScrollView>
 
-                <Text style={styles.sectionMiniLabel}>
-                  PRATINJAU REAL-TIME (100% SAMA DENGAN HASIL CETAK)
-                </Text>
+                <Text style={styles.sectionMiniLabel}>PRATINJAU REAL-TIME</Text>
 
                 <View style={styles.realtimeCanvasBox}>
-                  {Platform.OS === 'web' ? (
-                    livePreviewDataUrl ? (
-                      <Image
-                        source={{ uri: livePreviewDataUrl }}
-                        style={{
-                          width: '100%',
-                          height: isSingleCol ? 420 : 450,
-                          borderRadius: 16,
-                        }}
-                        resizeMode="contain"
-                      />
-                    ) : (
-                      <ActivityIndicator size="small" color="#E5C185" />
-                    )
+                  {Platform.OS === 'web' && livePreviewDataUrl ? (
+                    <Image
+                      source={{ uri: livePreviewDataUrl }}
+                      style={{
+                        width: '100%',
+                        height: isSingleCol ? 420 : 450,
+                        borderRadius: 16,
+                      }}
+                      resizeMode="contain"
+                    />
                   ) : (
                     <View ref={nativeStripViewRef} collapsable={false}>
                       <NativeStripRenderer
@@ -2528,7 +1937,6 @@ function VelvetBoothContent() {
                   {Array.from({ length: totalSlotsNeeded }).map((_, idx) => {
                     const slot = slots[idx];
                     const isTarget = activeSlotIdx === idx;
-                    const hasLive = Boolean(liveFramesMap[idx]?.length && liveFramesMap[idx].length > 1);
                     return (
                       <JellyPressBtn
                         key={idx}
@@ -2540,9 +1948,6 @@ function VelvetBoothContent() {
                         ]}
                         onPress={() => {
                           setActiveSlotIdx(idx);
-                          if (hasLive) {
-                            playLiveBurstPreview(liveFramesMap[idx]);
-                          }
                           if (slot?.uri) setCropModalIndex(idx);
                         }}
                       >
@@ -2554,11 +1959,7 @@ function VelvetBoothContent() {
                               resizeMode="cover"
                             />
                             <View style={styles.cropBadge}>
-                              <Ionicons
-                                name={hasLive ? 'radio-button-on' : 'hand-left-outline'}
-                                size={10}
-                                color={hasLive ? '#4ADE80' : '#FFF'}
-                              />
+                              <Ionicons name="hand-left-outline" size={10} color="#FFF" />
                             </View>
                           </>
                         ) : (
@@ -2601,7 +2002,9 @@ function VelvetBoothContent() {
                 <ActivityIndicator size="large" color="#E5C185" style={{ marginTop: 30 }} />
               ) : myPrints.length === 0 ? (
                 <View style={[styles.glassCard, liquidGlassBubblePanel]}>
-                  <Text style={styles.heroSub}>Galeri pribadimu masih kosong. Mulai sesi fotomu di menu Home!</Text>
+                  <Text style={styles.heroSub}>
+                    Galeri pribadimu masih kosong. Mulai sesi fotomu di menu Home!
+                  </Text>
                 </View>
               ) : (
                 myPrints.map((item) => (
@@ -2622,7 +2025,11 @@ function VelvetBoothContent() {
 
                       <JellyPressBtn
                         motion="bounce"
-                        style={[styles.glassPillBtn, liquidGlassBubbleBtn, { marginTop: 12, alignSelf: 'flex-start' }]}
+                        style={[
+                          styles.glassPillBtn,
+                          liquidGlassBubbleBtn,
+                          { marginTop: 12, alignSelf: 'flex-start' },
+                        ]}
                         onPress={() => handleDownloadToDevice(item.image_url)}
                       >
                         <Ionicons name="download-outline" size={15} color="#E5C185" />
@@ -2641,7 +2048,7 @@ function VelvetBoothContent() {
             <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 30 }}>
               <Text style={styles.navGoldTitle}>MENU KONTROL STUDIO</Text>
               <Text style={[styles.navSub, { marginBottom: 14 }]}>
-                Atur kamera, flash, live photo, dan pilihan frame favoritmu.
+                Atur kamera, flash, dan pilihan frame favoritmu.
               </Text>
 
               <View style={[styles.glassPanel, liquidGlassBubblePanel, { marginBottom: 14 }]}>
@@ -2657,19 +2064,6 @@ function VelvetBoothContent() {
                     onValueChange={handleSwitchMirror}
                     trackColor={{ false: 'rgba(255,255,255,0.18)', true: '#7A0B22' }}
                     thumbColor={isMirrored ? '#E5C185' : '#E4E4E7'}
-                  />
-                </View>
-
-                <View style={[styles.menuRowBtn, liquidGlassBubbleBtn]}>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                    <Ionicons name="radio-button-on" size={20} color="#4ADE80" />
-                    <Text style={styles.glassPillText}>Mode Live Photo (2 Frame)</Text>
-                  </View>
-                  <Switch
-                    value={livePhotoEnabled}
-                    onValueChange={setLivePhotoEnabled}
-                    trackColor={{ false: 'rgba(255,255,255,0.18)', true: '#7A0B22' }}
-                    thumbColor={livePhotoEnabled ? '#E5C185' : '#E4E4E7'}
                   />
                 </View>
 
@@ -2735,7 +2129,10 @@ function VelvetBoothContent() {
                         motion="tilt"
                         style={[
                           styles.menuTemplateBadge,
-                          { backgroundColor: tpl.bgColor, borderColor: active ? '#E5C185' : tpl.borderColor },
+                          {
+                            backgroundColor: tpl.bgColor,
+                            borderColor: active ? '#E5C185' : tpl.borderColor,
+                          },
                         ]}
                         onPress={() => {
                           setSelectedTemplate(tpl);
@@ -2779,7 +2176,11 @@ function VelvetBoothContent() {
 
                 <JellyPressBtn
                   motion="pulse"
-                  style={[styles.liquidActionBtn, liquidGlassBubbleBtn, { marginTop: 18, borderColor: '#F87171' }]}
+                  style={[
+                    styles.liquidActionBtn,
+                    liquidGlassBubbleBtn,
+                    { marginTop: 18, borderColor: '#F87171' },
+                  ]}
                   onPress={handleLogout}
                 >
                   <Ionicons name="log-out-outline" size={18} color="#FCA5A5" />
@@ -2820,7 +2221,7 @@ function VelvetBoothContent() {
 
             <TouchableOpacity
               style={styles.bottomBarItem}
-              activeOpacity={0.85}
+              activeOpacity={0.88}
               onPress={() => switchStudioTabSmooth('home')}
             >
               <Ionicons
@@ -2828,14 +2229,16 @@ function VelvetBoothContent() {
                 size={20}
                 color={studioTab === 'home' ? '#E5C185' : '#E2B6BF'}
               />
-              <Text style={[styles.bottomBarText, studioTab === 'home' && styles.bottomBarTextActive]}>
+              <Text
+                style={[styles.bottomBarText, studioTab === 'home' && styles.bottomBarTextActive]}
+              >
                 Home
               </Text>
             </TouchableOpacity>
 
             <TouchableOpacity
               style={styles.bottomBarItem}
-              activeOpacity={0.85}
+              activeOpacity={0.88}
               onPress={() => switchStudioTabSmooth('gallery')}
             >
               <Ionicons
@@ -2843,14 +2246,16 @@ function VelvetBoothContent() {
                 size={20}
                 color={studioTab === 'gallery' ? '#E5C185' : '#E2B6BF'}
               />
-              <Text style={[styles.bottomBarText, studioTab === 'gallery' && styles.bottomBarTextActive]}>
+              <Text
+                style={[styles.bottomBarText, studioTab === 'gallery' && styles.bottomBarTextActive]}
+              >
                 Galeri
               </Text>
             </TouchableOpacity>
 
             <TouchableOpacity
               style={styles.bottomBarItem}
-              activeOpacity={0.85}
+              activeOpacity={0.88}
               onPress={() => switchStudioTabSmooth('menu')}
             >
               <Ionicons
@@ -2858,14 +2263,16 @@ function VelvetBoothContent() {
                 size={20}
                 color={studioTab === 'menu' ? '#E5C185' : '#E2B6BF'}
               />
-              <Text style={[styles.bottomBarText, studioTab === 'menu' && styles.bottomBarTextActive]}>
+              <Text
+                style={[styles.bottomBarText, studioTab === 'menu' && styles.bottomBarTextActive]}
+              >
                 Menu
               </Text>
             </TouchableOpacity>
 
             <TouchableOpacity
               style={styles.bottomBarItem}
-              activeOpacity={0.85}
+              activeOpacity={0.88}
               onPress={() => switchStudioTabSmooth('profile')}
             >
               <Ionicons
@@ -2873,7 +2280,9 @@ function VelvetBoothContent() {
                 size={20}
                 color={studioTab === 'profile' ? '#E5C185' : '#E2B6BF'}
               />
-              <Text style={[styles.bottomBarText, studioTab === 'profile' && styles.bottomBarTextActive]}>
+              <Text
+                style={[styles.bottomBarText, studioTab === 'profile' && styles.bottomBarTextActive]}
+              >
                 Profil
               </Text>
             </TouchableOpacity>
@@ -2915,8 +2324,14 @@ function VelvetBoothContent() {
                           setSlots((prev) =>
                             prev.map((s, i) => {
                               if (i !== idx) return s;
-                              const nextX = Math.max(-0.4, Math.min(0.4, dragStartRef.current.x + dx / 220));
-                              const nextY = Math.max(-0.4, Math.min(0.4, dragStartRef.current.y + dy / 220));
+                              const nextX = Math.max(
+                                -0.4,
+                                Math.min(0.4, dragStartRef.current.x + dx / 220)
+                              );
+                              const nextY = Math.max(
+                                -0.4,
+                                Math.min(0.4, dragStartRef.current.y + dy / 220)
+                              );
                               return { ...s, cropX: nextX, cropY: nextY };
                             })
                           );
@@ -2951,7 +2366,9 @@ function VelvetBoothContent() {
                     onPress={() =>
                       setSlots((prev) =>
                         prev.map((s, i) =>
-                          i === cropModalIndex ? { ...s, zoom: Math.max(1, +(s.zoom - 0.15).toFixed(2)) } : s
+                          i === cropModalIndex
+                            ? { ...s, zoom: Math.max(1, +(s.zoom - 0.15).toFixed(2)) }
+                            : s
                         )
                       )
                     }
@@ -2981,7 +2398,9 @@ function VelvetBoothContent() {
                     onPress={() =>
                       setSlots((prev) =>
                         prev.map((s, i) =>
-                          i === cropModalIndex ? { ...s, zoom: Math.min(2.2, +(s.zoom + 0.15).toFixed(2)) } : s
+                          i === cropModalIndex
+                            ? { ...s, zoom: Math.min(2.2, +(s.zoom + 0.15).toFixed(2)) }
+                            : s
                         )
                       )
                     }
@@ -2994,7 +2413,10 @@ function VelvetBoothContent() {
                 <View style={{ flexDirection: 'row', gap: 10, marginTop: 14 }}>
                   <JellyPressBtn
                     motion="pulse"
-                    style={[styles.dangerSmallBtn, { flex: 1, paddingVertical: 12, alignItems: 'center' }]}
+                    style={[
+                      styles.dangerSmallBtn,
+                      { flex: 1, paddingVertical: 12, alignItems: 'center' },
+                    ]}
                     onPress={() => {
                       setSlots((prev) =>
                         prev.map((s, i) =>
@@ -3008,7 +2430,11 @@ function VelvetBoothContent() {
                   </JellyPressBtn>
                   <JellyPressBtn
                     motion="pulse"
-                    style={[styles.glassPillBtn, liquidGlassBubbleBtn, { flex: 1, justifyContent: 'center', paddingVertical: 12 }]}
+                    style={[
+                      styles.glassPillBtn,
+                      liquidGlassBubbleBtn,
+                      { flex: 1, justifyContent: 'center', paddingVertical: 12 },
+                    ]}
                     onPress={() => setCropModalIndex(null)}
                   >
                     <Text style={styles.glassPillText}>Selesai</Text>
@@ -3049,7 +2475,13 @@ function VelvetBoothContent() {
                   </Text>
                   {Boolean(qrTargetUrl) && (
                     <TouchableOpacity onPress={() => Linking.openURL(qrTargetUrl)}>
-                      <Text numberOfLines={1} style={[styles.qrCaption, { textDecorationLine: 'underline', marginTop: 4 }]}>
+                      <Text
+                        numberOfLines={1}
+                        style={[
+                          styles.qrCaption,
+                          { textDecorationLine: 'underline', marginTop: 4 },
+                        ]}
+                      >
                         {qrTargetUrl}
                       </Text>
                     </TouchableOpacity>
@@ -3068,7 +2500,11 @@ function VelvetBoothContent() {
 
               <JellyPressBtn
                 motion="bounce"
-                style={[styles.glassPillBtn, liquidGlassBubbleBtn, { marginTop: 10, justifyContent: 'center', paddingVertical: 12 }]}
+                style={[
+                  styles.glassPillBtn,
+                  liquidGlassBubbleBtn,
+                  { marginTop: 10, justifyContent: 'center', paddingVertical: 12 },
+                ]}
                 onPress={() => setResultModalVisible(false)}
               >
                 <Text style={styles.glassPillText}>Tutup & Kembali ke Studio</Text>
@@ -3138,6 +2574,9 @@ const styles: any = StyleSheet.create({
   glassCard: {
     borderRadius: 34,
     padding: 24,
+    width: '100%',
+    maxWidth: 460,
+    alignSelf: 'center',
   },
   glassPanel: {
     borderRadius: 32,
@@ -3269,16 +2708,16 @@ const styles: any = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 10,
-    gap: 8,
+    marginBottom: 12,
+    gap: 6,
   },
   switchPillBox: {
-    flex: 1.35,
+    flex: 1.2,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 12,
-    paddingVertical: 5,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
     borderRadius: 999,
   },
   controlChip: {
@@ -3286,14 +2725,14 @@ const styles: any = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 5,
-    paddingVertical: 10,
-    paddingHorizontal: 10,
+    gap: 4,
+    paddingVertical: 9,
+    paddingHorizontal: 8,
     borderRadius: 999,
   },
   controlChipText: {
     color: '#FFF5F7',
-    fontSize: 12,
+    fontSize: 11.5,
     fontWeight: '700',
   },
   cameraFrame11: {
@@ -3352,7 +2791,7 @@ const styles: any = StyleSheet.create({
     marginRight: 8,
   },
   filterPillActive: {
-    backgroundColor: 'rgba(145, 16, 44, 0.88)',
+    backgroundColor: 'rgba(155, 18, 48, 0.88)',
     borderColor: '#E5C185',
   },
   filterPillText: {
@@ -3424,7 +2863,7 @@ const styles: any = StyleSheet.create({
     alignItems: 'center',
   },
   layoutOptionActive: {
-    backgroundColor: 'rgba(145, 16, 44, 0.88)',
+    backgroundColor: 'rgba(155, 18, 48, 0.88)',
     borderColor: '#E5C185',
   },
   layoutOptionTitle: {
@@ -3509,8 +2948,8 @@ const styles: any = StyleSheet.create({
   slidingLiquidPill: {
     position: 'absolute',
     left: 8,
-    top: 6,
-    bottom: 6,
+    top: 7,
+    bottom: 7,
     borderRadius: 999,
   },
   bottomBarItem: {
@@ -3555,6 +2994,9 @@ const styles: any = StyleSheet.create({
   glassModalCard: {
     borderRadius: 32,
     padding: 18,
+    width: '100%',
+    maxWidth: 460,
+    alignSelf: 'center',
   },
   cropPreviewFrame11: {
     width: 240,
@@ -3633,7 +3075,7 @@ const styles: any = StyleSheet.create({
     flexDirection: 'row',
     paddingHorizontal: 16,
     marginTop: 12,
-    gap: 10,
+    gap: 8,
   },
   adminTab: {
     flex: 1,
@@ -3642,11 +3084,11 @@ const styles: any = StyleSheet.create({
     alignItems: 'center',
   },
   adminTabActive: {
-    backgroundColor: 'rgba(145, 16, 44, 0.88)',
+    backgroundColor: 'rgba(155, 18, 48, 0.88)',
   },
   adminTabText: {
     color: '#FFF5F7',
-    fontSize: 12,
+    fontSize: 11.5,
     fontWeight: '700',
   },
   adminPrintCard: {
