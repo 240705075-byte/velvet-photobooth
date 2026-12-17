@@ -516,7 +516,8 @@ function NativeStripRenderer({
   template: StripTemplate;
 }) {
   const { cols, rows } = getGridConfig(layoutMode);
-  const photoSize = cols === 1 ? 196 : 128;
+  const photoW = cols === 1 ? 196 : 128;
+  const photoH = cols === 1 ? Math.round(196 * (4 / 3)) : Math.round(128 * (4 / 3));
   const styleId = template.frameStyle as string;
 
   const renderSlotBox = (idx: number) => {
@@ -528,11 +529,11 @@ function NativeStripRenderer({
     const cb = slot?.cropBox;
     const boxScale = cb ? 1 / Math.max(0.16, Math.min(cb.width, cb.height)) : slot?.zoom || 1;
     const boxTx = cb
-      ? (0.5 - (cb.x + cb.width / 2)) * photoSize * boxScale
-      : (slot?.cropX || 0) * photoSize;
+      ? (0.5 - (cb.x + cb.width / 2)) * photoW * boxScale
+      : (slot?.cropX || 0) * photoW;
     const boxTy = cb
-      ? (0.5 - (cb.y + cb.height / 2)) * photoSize * boxScale
-      : (slot?.cropY || 0) * photoSize;
+      ? (0.5 - (cb.y + cb.height / 2)) * photoH * boxScale
+      : (slot?.cropY || 0) * photoH;
 
     return (
       <View
@@ -548,21 +549,21 @@ function NativeStripRenderer({
       >
         <View
           style={{
-            width: photoSize,
-            height: isOval ? photoSize * 0.94 : photoSize,
+            width: photoW,
+            height: isOval ? photoH * 0.94 : photoH,
             backgroundColor: '#140307',
             overflow: 'hidden',
             justifyContent: 'center',
             alignItems: 'center',
-            borderRadius: isOval ? photoSize / 2 : isDenim ? 18 : 0,
+            borderRadius: isOval ? photoW / 2 : isDenim ? 18 : 0,
           }}
         >
           {slot?.uri ? (
             <Image
               source={{ uri: slot.uri }}
               style={{
-                width: photoSize,
-                height: photoSize,
+                width: photoW,
+                height: photoH,
                 transform: [{ scale: boxScale }, { translateX: boxTx }, { translateY: boxTy }],
               }}
               resizeMode="cover"
@@ -703,8 +704,8 @@ function VelvetBoothContent() {
   const cropModalIndexRef = useRef<number | null>(null);
   const [draftCropBox, setDraftCropBox] = useState<CropBox>({ ...DEFAULT_CROP_BOX });
   const [cropStageSize, setCropStageSize] = useState<{ width: number; height: number }>({
-    width: 260,
-    height: 260,
+    width: 240,
+    height: 320,
   });
   const cropDragRef = useRef<{
     handle: CropHandle;
@@ -847,6 +848,9 @@ function VelvetBoothContent() {
 
     styleTag.textContent = `
       #velvet-cam-host video {
+        width: 100% !important;
+        height: 100% !important;
+        object-fit: cover !important;
         transform: scaleX(${isMirrored ? -1 : 1}) !important;
         -webkit-transform: scaleX(${isMirrored ? -1 : 1}) !important;
         transform-origin: center center !important;
@@ -1398,6 +1402,7 @@ function VelvetBoothContent() {
     }, 950);
   };
 
+  // Capture frame 3:4 agar selaras dengan pratinjau kamera 3:4 dan output 900x1200 tanpa gepeng
   const captureWebVideoFrame = (mirrorOn: boolean): string | null => {
     if (Platform.OS !== 'web' || typeof document === 'undefined') return null;
     const hostEl = cameraContainerRef.current as unknown as HTMLElement | null;
@@ -1410,22 +1415,36 @@ function VelvetBoothContent() {
 
     const vw = videoEl.videoWidth;
     const vh = videoEl.videoHeight;
-    const side = Math.min(vw, vh);
-    const sx = (vw - side) / 2;
-    const sy = (vh - side) / 2;
+    const targetRatio = 3 / 4;
+    const srcRatio = vw / vh;
 
+    let sw = vw;
+    let sh = vh;
+    let sx = 0;
+    let sy = 0;
+
+    if (srcRatio > targetRatio) {
+      sw = vh * targetRatio;
+      sx = (vw - sw) / 2;
+    } else if (srcRatio < targetRatio) {
+      sh = vw / targetRatio;
+      sy = (vh - sh) / 2;
+    }
+
+    const outW = 900;
+    const outH = 1200;
     const canvas = document.createElement('canvas');
-    canvas.width = side;
-    canvas.height = side;
+    canvas.width = outW;
+    canvas.height = outH;
     const ctx = canvas.getContext('2d');
     if (!ctx) return null;
 
     if (mirrorOn) {
-      ctx.translate(side, 0);
+      ctx.translate(outW, 0);
       ctx.scale(-1, 1);
     }
 
-    ctx.drawImage(videoEl, sx, sy, side, side, 0, 0, side, side);
+    ctx.drawImage(videoEl, sx, sy, sw, sh, 0, 0, outW, outH);
     return canvas.toDataURL('image/png', 0.94);
   };
 
@@ -1783,7 +1802,7 @@ function VelvetBoothContent() {
               {authMode === 'login' ? 'Masuk ke Studio' : 'Buat Akun Baru'}
             </Text>
             <Text style={styles.heroSub}>
-              Akses kamera 1:1, pilihan frame, dan galeri cetak pribadi.
+              Akses kamera 3:4, pilihan frame, dan galeri cetak pribadi.
             </Text>
 
             {authMode === 'register' && (
@@ -2318,15 +2337,15 @@ function VelvetBoothContent() {
                       ref={cameraContainerRef}
                       nativeID="velvet-cam-host"
                       style={[
-                        styles.cameraFrame11,
-                        !isDesktopLayout && styles.mobileCameraFrame11,
+                        styles.cameraFrame34,
+                        !isDesktopLayout && styles.mobileCameraFrame34,
                       ]}
                     >
                       {!permission?.granted ? (
                         <View style={styles.permissionCenter}>
                           <Ionicons name="camera-outline" size={38} color="#E5C185" />
                           <Text style={styles.heroSub}>
-                            Izinkan akses kamera untuk memulai sesi foto 1:1
+                            Izinkan akses kamera untuk memulai sesi foto 3:4
                           </Text>
                           <JellyPressBtn
                             motion="bounce"
@@ -2349,14 +2368,14 @@ function VelvetBoothContent() {
                                   filter: selectedFilter.cssFilter,
                                   transform: [
                                     ...(selectedFilter.isFisheye
-                                      ? [{ perspective: 190 }, { scale: 1.52 }]
+                                      ? [{ perspective: 190 }, { scale: 1.42 }]
                                       : []),
                                   ],
                                 } as any)
                               : {
                                   transform: [
                                     ...(nativePreviewNeedsFlip ? [{ scaleX: -1 }] : []),
-                                    ...(selectedFilter.isFisheye ? [{ scale: 1.45 }] : []),
+                                    ...(selectedFilter.isFisheye ? [{ scale: 1.38 }] : []),
                                   ],
                                 },
                           ]}
@@ -2404,7 +2423,7 @@ function VelvetBoothContent() {
 
                       <View style={[styles.filterTagOverlay, fullMaroonBubbleGoldEdge]}>
                         <Text numberOfLines={1} style={styles.filterTagText}>
-                          1:1 • {selectedFilter.name} • Flash {flashState.toUpperCase()}
+                          3:4 • {selectedFilter.name} • Flash {flashState.toUpperCase()}
                         </Text>
                       </View>
 
@@ -3094,7 +3113,7 @@ function VelvetBoothContent() {
             {cropModalIndex !== null && slots[cropModalIndex]?.uri && (
               <>
                 <View
-                  style={styles.cropPreviewFrame11}
+                  style={styles.cropPreviewFrame34}
                   onLayout={(e) => {
                     const { width, height } = e.nativeEvent.layout;
                     if (width > 0 && height > 0) setCropStageSize({ width, height });
@@ -3597,11 +3616,11 @@ const styles: any = StyleSheet.create({
     fontWeight: '700',
     fontFamily: STYLISH_BODY_FONT,
   },
-  cameraFrame11: {
+  cameraFrame34: {
     width: '100%',
-    maxWidth: 340,
+    maxWidth: 300,
     alignSelf: 'center',
-    aspectRatio: 1,
+    aspectRatio: 3 / 4,
     borderRadius: 26,
     overflow: 'hidden',
     backgroundColor: '#000000',
@@ -3609,8 +3628,8 @@ const styles: any = StyleSheet.create({
     borderColor: 'rgba(229, 193, 133, 0.72)',
     marginBottom: 12,
   },
-  mobileCameraFrame11: {
-    maxWidth: 320,
+  mobileCameraFrame34: {
+    maxWidth: 280,
     borderRadius: 24,
     marginBottom: 16,
   },
@@ -3878,9 +3897,9 @@ const styles: any = StyleSheet.create({
     alignSelf: 'center',
     overflow: 'hidden',
   },
-  cropPreviewFrame11: {
-    width: 260,
-    aspectRatio: 1,
+  cropPreviewFrame34: {
+    width: 240,
+    aspectRatio: 3 / 4,
     alignSelf: 'center',
     borderRadius: 20,
     overflow: 'hidden',

@@ -43,10 +43,10 @@ export interface StripTemplate {
 }
 
 export interface CropBox {
-  x: number; // 0..1 relatif lebar gambar
-  y: number; // 0..1 relatif tinggi gambar
-  width: number; // 0.16..1 relatif lebar gambar
-  height: number; // 0.16..1 relatif tinggi gambar
+  x: number;
+  y: number;
+  width: number;
+  height: number;
 }
 
 export interface PhotoSlot {
@@ -717,6 +717,66 @@ function drawTicketBottomBlock(
   ctx.restore();
 }
 
+// Gambar dengan proporsi cover yang tepat agar tidak gepeng
+function drawCoverImageInBox(
+  ctx: CanvasRenderingContext2D,
+  img: HTMLImageElement,
+  boxX: number,
+  boxY: number,
+  boxW: number,
+  boxH: number,
+  cropBox?: CropBox,
+  zoomVal = 1,
+  cropXVal = 0,
+  cropYVal = 0
+) {
+  let srcX = 0;
+  let srcY = 0;
+  let srcW = img.width;
+  let srcH = img.height;
+
+  if (cropBox) {
+    srcX = Math.max(0, Math.min(img.width - 1, cropBox.x * img.width));
+    srcY = Math.max(0, Math.min(img.height - 1, cropBox.y * img.height));
+    srcW = Math.max(1, Math.min(img.width - srcX, cropBox.width * img.width));
+    srcH = Math.max(1, Math.min(img.height - srcY, cropBox.height * img.height));
+  }
+
+  const targetRatio = boxW / boxH;
+  const subRatio = srcW / srcH;
+
+  let cropDrawW = srcW;
+  let cropDrawH = srcH;
+  let cropDrawX = srcX;
+  let cropDrawY = srcY;
+
+  if (subRatio > targetRatio) {
+    cropDrawW = srcH * targetRatio;
+    cropDrawX = srcX + (srcW - cropDrawW) / 2;
+  } else if (subRatio < targetRatio) {
+    cropDrawH = srcW / targetRatio;
+    cropDrawY = srcY + (srcH - cropDrawH) / 2;
+  }
+
+  if (!cropBox) {
+    const zoom = Math.max(1, zoomVal || 1);
+    const zoomedW = cropDrawW / zoom;
+    const zoomedH = cropDrawH / zoom;
+    cropDrawX = Math.max(
+      0,
+      Math.min(img.width - zoomedW, cropDrawX + (cropDrawW - zoomedW) / 2 - cropXVal * zoomedW)
+    );
+    cropDrawY = Math.max(
+      0,
+      Math.min(img.height - zoomedH, cropDrawY + (cropDrawH - zoomedH) / 2 - cropYVal * zoomedH)
+    );
+    cropDrawW = zoomedW;
+    cropDrawH = zoomedH;
+  }
+
+  ctx.drawImage(img, cropDrawX, cropDrawY, cropDrawW, cropDrawH, boxX, boxY, boxW, boxH);
+}
+
 export async function renderFinalStripCanvas(
   slots: PhotoSlot[],
   layoutMode: LayoutMode,
@@ -762,7 +822,6 @@ export async function renderFinalStripCanvas(
   const ctx = canvas.getContext('2d');
   if (!ctx) return '';
 
-  // Reset state penuh agar tidak ada sisa style/filter/dash dari render sebelumnya
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.globalAlpha = 1;
   ctx.globalCompositeOperation = 'source-over';
@@ -990,22 +1049,18 @@ export async function renderFinalStripCanvas(
     ctx.fillRect(x, y, photoW, photoH);
 
     if (img && slot) {
-      if (slot.cropBox) {
-        const cb = slot.cropBox;
-        const sx = Math.max(0, Math.min(img.width - 1, cb.x * img.width));
-        const sy = Math.max(0, Math.min(img.height - 1, cb.y * img.height));
-        const sw = Math.max(1, Math.min(img.width - sx, cb.width * img.width));
-        const sh = Math.max(1, Math.min(img.height - sy, cb.height * img.height));
-        ctx.drawImage(img, sx, sy, sw, sh, x, y, photoW, photoH);
-      } else {
-        const zoom = slot.zoom || 1;
-        const baseScale = Math.max(photoW / img.width, photoH / img.height);
-        const drawW = img.width * baseScale * zoom;
-        const drawH = img.height * baseScale * zoom;
-        const centerX = (photoW - drawW) / 2 + slot.cropX * photoW;
-        const centerY = (photoH - drawH) / 2 + slot.cropY * photoH;
-        ctx.drawImage(img, x + centerX, y + centerY, drawW, drawH);
-      }
+      drawCoverImageInBox(
+        ctx,
+        img,
+        x,
+        y,
+        photoW,
+        photoH,
+        slot.cropBox,
+        slot.zoom,
+        slot.cropX,
+        slot.cropY
+      );
     } else {
       ctx.fillStyle = 'rgba(255,255,255,0.45)';
       ctx.font = `bold ${s(20)}px sans-serif`;
