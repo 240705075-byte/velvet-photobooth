@@ -130,7 +130,6 @@ class AppErrorBoundary extends React.Component<
   }
 }
 
-// Liquid glass full maroon (tanpa gradasi warna) dengan sentuhan gold di bagian tepi/ujung
 const fullMaroonLiquidGoldEdge: any = Platform.select({
   web: {
     backgroundColor: 'rgba(62, 5, 18, 0.68)',
@@ -468,25 +467,25 @@ function VelvetBrandLogo({
           styles.logoEmblemBox,
           goldAccentGlassBtn,
           largeMode
-            ? { width: 54, height: 54, borderRadius: 999 }
-            : { width: 44, height: 44, borderRadius: 999 },
+            ? { width: 52, height: 52, borderRadius: 999 }
+            : { width: 42, height: 42, borderRadius: 999 },
         ]}
       >
         <Text
           numberOfLines={1}
-          style={[styles.logoMonogramText, largeMode && { fontSize: 20, lineHeight: 28 }]}
+          style={[styles.logoMonogramText, largeMode && { fontSize: 19, lineHeight: 28 }]}
         >
           VP
         </Text>
       </View>
-      <View style={{ flex: 1, paddingVertical: 4 }}>
+      <View style={{ flex: 1, paddingVertical: 3 }}>
         <Text
           numberOfLines={1}
           style={[
             styles.logoBrandTitle,
             largeMode
-              ? { fontSize: 24, lineHeight: 38, paddingVertical: 2 }
-              : { fontSize: 20, lineHeight: 34, paddingVertical: 2 },
+              ? { fontSize: 23, lineHeight: 37, paddingVertical: 2 }
+              : { fontSize: 19, lineHeight: 33, paddingVertical: 2 },
           ]}
         >
           Velvet Photobooth
@@ -798,13 +797,14 @@ function VelvetBoothContent() {
     };
   }, []);
 
+  // Pastikan layar flash depan mati otomatis saat flash dimatikan atau keluar dari tab kamera
   useEffect(() => {
-    const shouldLightFront =
-      facing === 'front' && flashMode === 'on' && screen === 'studio' && studioTab === 'home';
-    setFrontScreenFlashActive(shouldLightFront);
-  }, [facing, flashMode, screen, studioTab]);
+    if (flashMode === 'off' || screen !== 'studio' || studioTab !== 'home') {
+      setFrontScreenFlashActive(false);
+      shutterFlashAnim.setValue(0);
+    }
+  }, [flashMode, screen, studioTab]);
 
-  // Saat awal buka: selalu tampilkan halaman login/auth dulu, lalu setelah login langsung masuk ke studio
   useEffect(() => {
     (async () => {
       try {
@@ -1084,6 +1084,8 @@ function VelvetBoothContent() {
   };
 
   const handleLogout = async () => {
+    setFrontScreenFlashActive(false);
+    shutterFlashAnim.setValue(0);
     await AsyncStorage.removeItem(USER_SESSION_KEY);
     setCurrentUser(null);
     setMyPrints([]);
@@ -1112,13 +1114,20 @@ function VelvetBoothContent() {
   };
 
   const handleSwitchCamera = () => {
+    setFrontScreenFlashActive(false);
+    shutterFlashAnim.setValue(0);
     setFacing((prev) => (prev === 'front' ? 'back' : 'front'));
   };
 
   const cycleFlashMode = () => {
     setFlashMode((prev) => {
       const idx = FLASH_MODES.indexOf(prev);
-      return FLASH_MODES[(idx + 1) % FLASH_MODES.length];
+      const next = FLASH_MODES[(idx + 1) % FLASH_MODES.length];
+      if (next === 'off') {
+        setFrontScreenFlashActive(false);
+        shutterFlashAnim.setValue(0);
+      }
+      return next;
     });
   };
 
@@ -1127,20 +1136,15 @@ function VelvetBoothContent() {
       setFrontScreenFlashActive(true);
       shutterFlashAnim.setValue(1);
       Animated.timing(shutterFlashAnim, {
-        toValue: 0.78,
-        duration: 380,
+        toValue: 0.96,
+        duration: 120,
         useNativeDriver: true,
-      }).start(() => {
-        if (flashMode !== 'on') {
-          setFrontScreenFlashActive(false);
-          shutterFlashAnim.setValue(0);
-        }
-      });
+      }).start();
     } else {
-      shutterFlashAnim.setValue(flashMode === 'auto' ? 0.55 : 0.22);
+      shutterFlashAnim.setValue(flashMode === 'auto' ? 0.35 : 0.14);
       Animated.timing(shutterFlashAnim, {
         toValue: 0,
-        duration: 200,
+        duration: 180,
         useNativeDriver: true,
       }).start();
     }
@@ -1222,7 +1226,7 @@ function VelvetBoothContent() {
     playShutterAnimations(isFrontFlash);
 
     if (isFrontFlash) {
-      await new Promise((resolve) => setTimeout(resolve, 140));
+      await new Promise((resolve) => setTimeout(resolve, 260));
     }
 
     try {
@@ -1274,11 +1278,19 @@ function VelvetBoothContent() {
     } catch {
       Alert.alert('Kamera Error', 'Gagal mengambil gambar, coba lagi.');
     } finally {
-      setCapturing(false);
-      if (!(facing === 'front' && flashMode === 'on')) {
+      if (isFrontFlash) {
+        Animated.timing(shutterFlashAnim, {
+          toValue: 0,
+          duration: 180,
+          useNativeDriver: true,
+        }).start(() => {
+          setFrontScreenFlashActive(false);
+        });
+      } else {
         setFrontScreenFlashActive(false);
         shutterFlashAnim.setValue(0);
       }
+      setCapturing(false);
     }
   };
 
@@ -1926,16 +1938,27 @@ function VelvetBoothContent() {
 
           <View style={{ flex: 1 }}>
             {studioTab === 'home' && (
-              <ScrollView contentContainerStyle={styles.studioScrollContent}>
+              <ScrollView
+                contentContainerStyle={[
+                  styles.studioScrollContent,
+                  !isDesktopLayout && styles.mobileStudioScrollContent,
+                ]}
+              >
                 <View style={[styles.studioGrid, isDesktopLayout && styles.studioGridDesktop]}>
                   <View
                     style={[
                       styles.glassPanel,
                       fullMaroonLiquidGoldEdge,
+                      !isDesktopLayout && styles.mobileGlassPanel,
                       isDesktopLayout && { flex: 1.05 },
                     ]}
                   >
-                    <View style={styles.cameraControlsTop}>
+                    <View
+                      style={[
+                        styles.cameraControlsTop,
+                        !isDesktopLayout && styles.mobileCameraControlsTop,
+                      ]}
+                    >
                       <View style={[styles.switchPillBox, fullMaroonBubbleGoldEdge]}>
                         <Text numberOfLines={1} style={styles.controlChipText}>
                           Mirror
@@ -1996,7 +2019,14 @@ function VelvetBoothContent() {
                       </JellyPressBtn>
                     </View>
 
-                    <View ref={cameraContainerRef} nativeID="velvet-cam-host" style={styles.cameraFrame11}>
+                    <View
+                      ref={cameraContainerRef}
+                      nativeID="velvet-cam-host"
+                      style={[
+                        styles.cameraFrame11,
+                        !isDesktopLayout && styles.mobileCameraFrame11,
+                      ]}
+                    >
                       {!permission?.granted ? (
                         <View style={styles.permissionCenter}>
                           <Ionicons name="camera-outline" size={38} color="#E5C185" />
@@ -2078,32 +2108,21 @@ function VelvetBoothContent() {
                       )}
 
                       {frontScreenFlashActive && (
-                        <View
+                        <Animated.View
                           pointerEvents="none"
                           style={[
                             StyleSheet.absoluteFill,
                             {
-                              backgroundColor: '#FFFDF7',
-                              opacity: 0.78,
+                              backgroundColor: '#FFFFFF',
+                              opacity: shutterFlashAnim,
                             },
                           ]}
                         />
                       )}
 
-                      <Animated.View
-                        pointerEvents="none"
-                        style={[
-                          StyleSheet.absoluteFill,
-                          {
-                            backgroundColor: '#FFF4D6',
-                            opacity: shutterFlashAnim,
-                          },
-                        ]}
-                      />
-
                       <View style={[styles.filterTagOverlay, fullMaroonBubbleGoldEdge]}>
                         <Text numberOfLines={1} style={styles.filterTagText}>
-                          1:1 • {selectedFilter.name} • Mirror {isMirrored ? 'ON' : 'OFF'}
+                          1:1 • {selectedFilter.name} • Flash {flashMode.toUpperCase()}
                         </Text>
                       </View>
 
@@ -2120,7 +2139,7 @@ function VelvetBoothContent() {
                     <ScrollView
                       horizontal
                       showsHorizontalScrollIndicator={false}
-                      style={[horizontalScrollClipFix, { marginBottom: 8 }]}
+                      style={[horizontalScrollClipFix, { marginBottom: 10 }]}
                     >
                       {CAMERA_FILTERS.map((flt) => {
                         const active = selectedFilter.id === flt.id;
@@ -2149,7 +2168,12 @@ function VelvetBoothContent() {
                       })}
                     </ScrollView>
 
-                    <View style={styles.shutterRow}>
+                    <View
+                      style={[
+                        styles.shutterRow,
+                        !isDesktopLayout && styles.mobileShutterRow,
+                      ]}
+                    >
                       <JellyPressBtn
                         motion="pulse"
                         style={[styles.timerBtn, fullMaroonBubbleGoldEdge]}
@@ -2214,7 +2238,8 @@ function VelvetBoothContent() {
                     style={[
                       styles.glassPanel,
                       fullMaroonLiquidGoldEdge,
-                      isDesktopLayout ? { flex: 1.05 } : { marginTop: 14 },
+                      !isDesktopLayout && styles.mobileGlassPanel,
+                      isDesktopLayout ? { flex: 1.05 } : { marginTop: 18 },
                     ]}
                   >
                     <Text numberOfLines={1} style={styles.sectionMiniLabel}>
@@ -2264,13 +2289,13 @@ function VelvetBoothContent() {
                       })}
                     </ScrollView>
 
-                    <Text numberOfLines={1} style={[styles.sectionMiniLabel, { marginTop: 8 }]}>
+                    <Text numberOfLines={1} style={[styles.sectionMiniLabel, { marginTop: 10 }]}>
                       Pilih Template ({STRIP_TEMPLATES.length} Desain)
                     </Text>
                     <ScrollView
                       horizontal
                       showsHorizontalScrollIndicator={false}
-                      style={[horizontalScrollClipFix, { marginBottom: 6 }]}
+                      style={[horizontalScrollClipFix, { marginBottom: 8 }]}
                     >
                       {STRIP_TEMPLATES.map((tpl) => {
                         const active = selectedTemplate.id === tpl.id;
@@ -2316,13 +2341,18 @@ function VelvetBoothContent() {
                       Pratinjau Real-Time
                     </Text>
 
-                    <View style={styles.realtimeCanvasBox}>
+                    <View
+                      style={[
+                        styles.realtimeCanvasBox,
+                        !isDesktopLayout && styles.mobileRealtimeCanvasBox,
+                      ]}
+                    >
                       {Platform.OS === 'web' && livePreviewDataUrl ? (
                         <Image
                           source={{ uri: livePreviewDataUrl }}
                           style={{
                             width: '100%',
-                            height: isSingleCol ? 420 : 450,
+                            height: isDesktopLayout ? (isSingleCol ? 420 : 450) : 340,
                             borderRadius: 16,
                           }}
                           resizeMode="contain"
@@ -2338,7 +2368,7 @@ function VelvetBoothContent() {
                       )}
                     </View>
 
-                    <Text numberOfLines={1} style={[styles.sectionMiniLabel, { marginTop: 10 }]}>
+                    <Text numberOfLines={1} style={[styles.sectionMiniLabel, { marginTop: 12 }]}>
                       Ketuk Foto untuk Crop 1:1
                     </Text>
                     <ScrollView
@@ -2386,7 +2416,7 @@ function VelvetBoothContent() {
 
                     <JellyPressBtn
                       motion="pulse"
-                      style={[styles.liquidActionBtn, goldAccentGlassBtn, { marginTop: 10 }]}
+                      style={[styles.liquidActionBtn, goldAccentGlassBtn, { marginTop: 12 }]}
                       disabled={printing}
                       onPress={handlePrintAndSync}
                     >
@@ -3061,6 +3091,11 @@ const styles: any = StyleSheet.create({
     padding: 14,
     paddingBottom: 30,
   },
+  mobileStudioScrollContent: {
+    paddingHorizontal: 16,
+    paddingTop: 16,
+    paddingBottom: 34,
+  },
   studioGrid: {
     flexDirection: 'column',
   },
@@ -3131,6 +3166,10 @@ const styles: any = StyleSheet.create({
     borderRadius: 30,
     padding: 16,
     overflow: 'visible',
+  },
+  mobileGlassPanel: {
+    borderRadius: 28,
+    padding: 18,
   },
   heroHeading: {
     color: '#F8E3B4',
@@ -3232,9 +3271,9 @@ const styles: any = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingHorizontal: 12,
+    paddingHorizontal: 14,
     paddingTop: Platform.OS === 'android' ? 28 : 14,
-    paddingBottom: 12,
+    paddingBottom: 14,
     borderRadius: 0,
     borderTopWidth: 0,
     borderLeftWidth: 0,
@@ -3288,21 +3327,27 @@ const styles: any = StyleSheet.create({
     marginBottom: 12,
     gap: 5,
   },
+  mobileCameraControlsTop: {
+    flexWrap: 'wrap',
+    rowGap: 8,
+    columnGap: 7,
+    marginBottom: 14,
+  },
   switchPillBox: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
+    gap: 5,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
     borderRadius: 999,
   },
   controlChip: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 4,
-    paddingVertical: 7,
-    paddingHorizontal: 8,
+    gap: 5,
+    paddingVertical: 8,
+    paddingHorizontal: 11,
     borderRadius: 999,
   },
   controlChipText: {
@@ -3322,6 +3367,11 @@ const styles: any = StyleSheet.create({
     borderWidth: 1.5,
     borderColor: 'rgba(229, 193, 133, 0.72)',
     marginBottom: 12,
+  },
+  mobileCameraFrame11: {
+    maxWidth: 320,
+    borderRadius: 24,
+    marginBottom: 16,
   },
   permissionCenter: {
     flex: 1,
@@ -3383,6 +3433,11 @@ const styles: any = StyleSheet.create({
     justifyContent: 'space-around',
     alignItems: 'center',
     marginTop: 6,
+  },
+  mobileShutterRow: {
+    marginTop: 10,
+    marginBottom: 4,
+    paddingHorizontal: 8,
   },
   timerBtn: {
     width: 54,
@@ -3475,6 +3530,11 @@ const styles: any = StyleSheet.create({
     justifyContent: 'center',
     minHeight: 280,
   },
+  mobileRealtimeCanvasBox: {
+    minHeight: 260,
+    padding: 14,
+    marginTop: 4,
+  },
   slotMiniThumb: {
     width: 58,
     height: 58,
@@ -3508,9 +3568,9 @@ const styles: any = StyleSheet.create({
     borderWidth: 1.2,
   },
   bottomBarWrapper: {
-    paddingHorizontal: 14,
-    paddingTop: 8,
-    paddingBottom: 14,
+    paddingHorizontal: 16,
+    paddingTop: 10,
+    paddingBottom: 16,
     backgroundColor: '#1E0107',
   },
   bottomGlassBar: {
