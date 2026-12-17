@@ -10,7 +10,13 @@ export interface FilterPreset {
   glowStrength?: number;
 }
 
-export type LayoutMode = '2_foto' | '3_foto' | '4_foto' | '6_foto' | '8_foto';
+export type LayoutMode =
+  | '2_foto_strip'
+  | '3_foto_strip'
+  | '4_foto_strip'
+  | '4_foto_4r'
+  | '6_foto_4r'
+  | '8_foto_4r';
 
 export type StripFrameStyle =
   | 'film_90s_iso400'
@@ -47,6 +53,139 @@ export interface PhotoSlot {
   cropX: number;
   cropY: number;
   zoom: number;
+}
+
+export interface FrameLayoutSpec {
+  id: LayoutMode;
+  photoCount: number;
+  canvasWidth: number;
+  canvasHeight: number;
+  cols: number;
+  rows: number;
+  photoWidth: number;
+  photoHeight: number;
+  marginX: number;
+  marginTop: number;
+  gapX: number;
+  gapY: number;
+  footerHeight: number;
+  shortLabel: string;
+  canvasLabel: string;
+}
+
+export const FRAME_LAYOUT_SPECS: Record<LayoutMode, FrameLayoutSpec> = {
+  // 2 Foto ke bawah (600x1800) - dipadatkan agar tidak banyak ruang kosong
+  '2_foto_strip': {
+    id: '2_foto_strip',
+    photoCount: 2,
+    canvasWidth: 600,
+    canvasHeight: 1800,
+    cols: 1,
+    rows: 2,
+    photoWidth: 530,
+    photoHeight: 745,
+    marginX: 35,
+    marginTop: 40,
+    gapX: 0,
+    gapY: 28,
+    footerHeight: 142,
+    shortLabel: '2 Foto • Bawah',
+    canvasLabel: '600×1800 • 530×745',
+  },
+  // 3 Foto ke bawah (600x1800) - dipadatkan rapi
+  '3_foto_strip': {
+    id: '3_foto_strip',
+    photoCount: 3,
+    canvasWidth: 600,
+    canvasHeight: 1800,
+    cols: 1,
+    rows: 3,
+    photoWidth: 520,
+    photoHeight: 515,
+    marginX: 40,
+    marginTop: 36,
+    gapX: 0,
+    gapY: 22,
+    footerHeight: 175,
+    shortLabel: '3 Foto • Bawah',
+    canvasLabel: '600×1800 • 520×515',
+  },
+  // 4 Foto ke bawah (600x1800) - 4 slot vertikal rapat
+  '4_foto_strip': {
+    id: '4_foto_strip',
+    photoCount: 4,
+    canvasWidth: 600,
+    canvasHeight: 1800,
+    cols: 1,
+    rows: 4,
+    photoWidth: 510,
+    photoHeight: 385,
+    marginX: 45,
+    marginTop: 32,
+    gapX: 0,
+    gapY: 18,
+    footerHeight: 144,
+    shortLabel: '4 Foto • Bawah',
+    canvasLabel: '600×1800 • 510×385',
+  },
+  // 4 Foto 2 kiri 2 kanan (1200x1800) - presisi rapat
+  '4_foto_4r': {
+    id: '4_foto_4r',
+    photoCount: 4,
+    canvasWidth: 1200,
+    canvasHeight: 1800,
+    cols: 2,
+    rows: 2,
+    photoWidth: 540,
+    photoHeight: 750,
+    marginX: 45,
+    marginTop: 40,
+    gapX: 30,
+    gapY: 28,
+    footerHeight: 232,
+    shortLabel: '4 Foto • 2 Ki-Ka',
+    canvasLabel: '1200×1800 • 540×750',
+  },
+  // 6 Foto 3 kiri 3 kanan (1200x1800) - lebar & rapat
+  '6_foto_4r': {
+    id: '6_foto_4r',
+    photoCount: 6,
+    canvasWidth: 1200,
+    canvasHeight: 1800,
+    cols: 2,
+    rows: 3,
+    photoWidth: 540,
+    photoHeight: 515,
+    marginX: 45,
+    marginTop: 36,
+    gapX: 30,
+    gapY: 22,
+    footerHeight: 175,
+    shortLabel: '6 Foto • 3 Ki-Ka',
+    canvasLabel: '1200×1800 • 540×515',
+  },
+  // 8 Foto 4 kiri 4 kanan (1200x1800) - lebar & rapat
+  '8_foto_4r': {
+    id: '8_foto_4r',
+    photoCount: 8,
+    canvasWidth: 1200,
+    canvasHeight: 1800,
+    cols: 2,
+    rows: 4,
+    photoWidth: 540,
+    photoHeight: 385,
+    marginX: 45,
+    marginTop: 32,
+    gapX: 30,
+    gapY: 18,
+    footerHeight: 144,
+    shortLabel: '8 Foto • 4 Ki-Ka',
+    canvasLabel: '1200×1800 • 540×385',
+  },
+};
+
+export function getFrameSpec(layoutMode: LayoutMode): FrameLayoutSpec {
+  return FRAME_LAYOUT_SPECS[layoutMode] || FRAME_LAYOUT_SPECS['4_foto_4r'];
 }
 
 export const CAMERA_FILTERS: FilterPreset[] = [
@@ -269,13 +408,16 @@ export async function processCapturedPhoto(
   filter: FilterPreset,
   applyMirrorToOutput: boolean
 ): Promise<string> {
+  const outW = 900;
+  const outH = 1200;
+
   if (Platform.OS !== 'web') {
     try {
       const actions: ImageManipulator.Action[] = [];
       if (applyMirrorToOutput) {
         actions.push({ flip: ImageManipulator.FlipType.Horizontal });
       }
-      actions.push({ resize: { width: 720 } });
+      actions.push({ resize: { width: outW, height: outH } });
 
       const result = await ImageManipulator.manipulateAsync(rawUri, actions, {
         compress: 0.92,
@@ -292,25 +434,35 @@ export async function processCapturedPhoto(
     img.crossOrigin = 'anonymous';
     img.onload = () => {
       try {
-        const targetSize = 640;
         const canvas = document.createElement('canvas');
-        canvas.width = targetSize;
-        canvas.height = targetSize;
+        canvas.width = outW;
+        canvas.height = outH;
         const ctx = canvas.getContext('2d');
         if (!ctx) return resolve(rawUri);
 
-        const side = Math.min(img.width, img.height);
-        const sx = (img.width - side) / 2;
-        const sy = (img.height - side) / 2;
+        const targetRatio = outW / outH;
+        const srcRatio = img.width / img.height;
+        let sw = img.width;
+        let sh = img.height;
+        let sx = 0;
+        let sy = 0;
+
+        if (srcRatio > targetRatio) {
+          sw = img.height * targetRatio;
+          sx = (img.width - sw) / 2;
+        } else if (srcRatio < targetRatio) {
+          sh = img.width / targetRatio;
+          sy = (img.height - sh) / 2;
+        }
 
         ctx.save();
         if (applyMirrorToOutput) {
-          ctx.translate(targetSize, 0);
+          ctx.translate(outW, 0);
           ctx.scale(-1, 1);
         }
         const cleanFilter = (filter.cssFilter || 'none').trim() || 'none';
         ctx.filter = cleanFilter;
-        ctx.drawImage(img, sx, sy, side, side, 0, 0, targetSize, targetSize);
+        ctx.drawImage(img, sx, sy, sw, sh, 0, 0, outW, outH);
         ctx.restore();
 
         if (filter.glowStrength && filter.glowStrength > 0) {
@@ -329,12 +481,12 @@ export async function processCapturedPhoto(
         }
 
         if (filter.isFisheye) {
-          applyFullConvexMirrorFisheye(ctx, targetSize, targetSize);
+          applyFullConvexMirrorFisheye(ctx, outW, outH);
         }
 
         if (filter.overlayColor) {
           ctx.fillStyle = filter.overlayColor;
-          ctx.fillRect(0, 0, targetSize, targetSize);
+          ctx.fillRect(0, 0, outW, outH);
         }
 
         resolve(canvas.toDataURL('image/png', 0.94));
@@ -375,31 +527,13 @@ function drawStitchedStar(
   ctx.restore();
 }
 
-function drawSolidStar(
+function drawFourPointSparkle(
   ctx: CanvasRenderingContext2D,
   cx: number,
   cy: number,
-  outerR: number,
-  innerR: number,
-  fill: string
+  size: number,
+  color: string
 ) {
-  ctx.save();
-  ctx.beginPath();
-  for (let i = 0; i < 10; i++) {
-    const r = i % 2 === 0 ? outerR : innerR;
-    const angle = (Math.PI / 5) * i - Math.PI / 2;
-    const x = cx + Math.cos(angle) * r;
-    const y = cy + Math.sin(angle) * r;
-    if (i === 0) ctx.moveTo(x, y);
-    else ctx.lineTo(x, y);
-  }
-  ctx.closePath();
-  ctx.fillStyle = fill;
-  ctx.fill();
-  ctx.restore();
-}
-
-function drawFourPointSparkle(ctx: CanvasRenderingContext2D, cx: number, cy: number, size: number, color: string) {
   ctx.save();
   ctx.fillStyle = color;
   ctx.beginPath();
@@ -434,25 +568,6 @@ function drawBarcode(
     curX += barW + 2.5;
     i++;
   }
-  ctx.restore();
-}
-
-function drawVerticalText(
-  ctx: CanvasRenderingContext2D,
-  text: string,
-  x: number,
-  y: number,
-  angleRad: number,
-  color: string,
-  font: string
-) {
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.rotate(angleRad);
-  ctx.fillStyle = color;
-  ctx.font = font;
-  ctx.textAlign = 'center';
-  ctx.fillText(text, 0, 0);
   ctx.restore();
 }
 
@@ -501,26 +616,22 @@ function drawFlourishScroll(
   ctx.save();
   ctx.strokeStyle = color;
   ctx.fillStyle = color;
-  ctx.lineWidth = s(2.2);
+  ctx.lineWidth = s(2);
 
   ctx.beginPath();
-  ctx.moveTo(cx - s(56), cy + s(6));
-  ctx.quadraticCurveTo(cx - s(24), cy - s(8), cx, cy + s(2));
-  ctx.quadraticCurveTo(cx + s(24), cy - s(8), cx + s(56), cy + s(6));
+  ctx.moveTo(cx - s(48), cy + s(4));
+  ctx.quadraticCurveTo(cx - s(20), cy - s(6), cx, cy + s(2));
+  ctx.quadraticCurveTo(cx + s(20), cy - s(6), cx + s(48), cy + s(4));
   ctx.stroke();
 
   [-1, 1].forEach((dir) => {
     ctx.beginPath();
-    ctx.arc(cx + dir * s(28), cy - s(6), s(7), 0, Math.PI * 1.65);
-    ctx.stroke();
-
-    ctx.beginPath();
-    ctx.arc(cx + dir * s(46), cy - s(2), s(5), 0, Math.PI * 1.5);
+    ctx.arc(cx + dir * s(24), cy - s(4), s(5.5), 0, Math.PI * 1.65);
     ctx.stroke();
   });
 
   ctx.beginPath();
-  ctx.ellipse(cx, cy - s(9), s(7), s(3.5), 0, 0, Math.PI * 2);
+  ctx.ellipse(cx, cy - s(6), s(5.5), s(2.8), 0, 0, Math.PI * 2);
   ctx.fill();
   ctx.restore();
 }
@@ -529,6 +640,7 @@ function drawTicketBottomBlock(
   ctx: CanvasRenderingContext2D,
   canvasW: number,
   canvasH: number,
+  footerHeight: number,
   opts: {
     ticketBg: string;
     borderStroke: string;
@@ -541,95 +653,74 @@ function drawTicketBottomBlock(
   },
   s: (v: number) => number
 ) {
-  const tearY = canvasH - s(166);
+  const blockH = Math.max(118, footerHeight - 16);
+  const tearY = canvasH - s(blockH);
+
   ctx.save();
   ctx.fillStyle = opts.ticketBg;
   traceNotchedTicketPath(
     ctx,
-    s(22),
-    s(22),
-    canvasW - s(44),
-    canvasH - s(44),
-    s(18),
+    s(14),
+    s(14),
+    canvasW - s(28),
+    canvasH - s(28),
+    s(14),
     tearY,
-    s(16)
+    s(12)
   );
   ctx.fill();
 
   ctx.strokeStyle = opts.borderStroke;
-  ctx.lineWidth = s(2.5);
+  ctx.lineWidth = s(2.2);
   traceNotchedTicketPath(
     ctx,
-    s(32),
-    s(32),
-    canvasW - s(64),
-    canvasH - s(64),
-    s(14),
+    s(20),
+    s(20),
+    canvasW - s(40),
+    canvasH - s(40),
+    s(10),
     tearY,
-    s(16)
+    s(12)
   );
   ctx.stroke();
   ctx.restore();
 
   ctx.save();
-  ctx.setLineDash([s(6), s(5)]);
+  ctx.setLineDash([s(5), s(4)]);
   ctx.strokeStyle = opts.borderStroke;
-  ctx.lineWidth = s(1.8);
+  ctx.lineWidth = s(1.5);
   ctx.beginPath();
-  ctx.moveTo(s(44), tearY);
-  ctx.lineTo(canvasW - s(44), tearY);
+  ctx.moveTo(s(28), tearY);
+  ctx.lineTo(canvasW - s(28), tearY);
   ctx.stroke();
   ctx.restore();
 
+  drawFlourishScroll(ctx, canvasW / 2, tearY + s(18), opts.ornamentColor, s);
+
   ctx.fillStyle = opts.borderStroke;
-  ctx.font = `bold ${s(13)}px sans-serif`;
+  ctx.font = `900 ${s(22)}px Georgia, serif`;
   ctx.textAlign = 'center';
-  for (let sy = s(56); sy < tearY - s(16); sy += s(22)) {
-    ctx.fillText('★', s(44), sy);
-    ctx.fillText('★', canvasW - s(44), sy);
-  }
+  ctx.fillText(opts.mainTitle, canvasW / 2, tearY + s(48));
 
-  drawFlourishScroll(ctx, canvasW / 2, tearY + s(24), opts.ornamentColor, s);
+  ctx.font = `bold ${s(15)}px Georgia, serif`;
+  ctx.fillText(opts.subTitle, canvasW / 2, tearY + s(70));
 
-  ctx.fillStyle = opts.borderStroke;
-  ctx.font = `900 ${s(26)}px Georgia, serif`;
-  ctx.fillText(opts.mainTitle, canvasW / 2, tearY + s(64));
+  ctx.font = `italic ${s(12)}px Georgia, serif`;
+  ctx.fillText(opts.footerNote, canvasW / 2, tearY + s(92));
 
-  ctx.font = `bold ${s(18)}px Georgia, serif`;
-  ctx.fillText(opts.subTitle, canvasW / 2, tearY + s(90));
-
-  ctx.font = `italic ${s(14)}px Georgia, serif`;
-  ctx.fillText(opts.footerNote, canvasW / 2, tearY + s(116));
-
-  if (opts.showGreenCheck) {
-    const cx = canvasW - s(62);
-    const cy = tearY + s(78);
+  if (opts.showGreenCheck || opts.showWhiteCheck) {
+    const cx = canvasW - s(46);
+    const cy = tearY + s(62);
     ctx.beginPath();
-    ctx.arc(cx, cy, s(12), 0, Math.PI * 2);
-    ctx.fillStyle = '#22C55E';
-    ctx.fill();
-    ctx.strokeStyle = '#FFFFFF';
-    ctx.lineWidth = s(2.4);
-    ctx.beginPath();
-    ctx.moveTo(cx - s(5), cy);
-    ctx.lineTo(cx - s(1), cy + s(4.5));
-    ctx.lineTo(cx + s(6), cy - s(4.5));
-    ctx.stroke();
-  }
-
-  if (opts.showWhiteCheck) {
-    const cx = canvasW - s(62);
-    const cy = tearY + s(78);
-    ctx.beginPath();
-    ctx.arc(cx, cy, s(12), 0, Math.PI * 2);
-    ctx.fillStyle = '#121214';
+    ctx.arc(cx, cy, s(10), 0, Math.PI * 2);
+    ctx.fillStyle = opts.showGreenCheck ? '#22C55E' : '#121214';
     ctx.fill();
     ctx.strokeStyle = '#FFFFFF';
     ctx.lineWidth = s(2);
     ctx.beginPath();
-    ctx.moveTo(cx - s(5), cy);
-    ctx.lineTo(cx - s(1), cy + s(4.5));
-    ctx.lineTo(cx + s(6), cy - s(4.5));
+    ctx.moveTo(cx - s(4), cy);
+    ctx.lineTo(cx - s(0.8), cy + s(3.8));
+    ctx.lineTo(cx + s(4.8), cy - s(3.8));
     ctx.stroke();
   }
 }
@@ -644,99 +735,59 @@ export async function renderFinalStripCanvas(
     return '';
   }
 
-  const isSingleCol = layoutMode === '2_foto' || layoutMode === '3_foto' || layoutMode === '4_foto';
-  const cols = isSingleCol ? 1 : 2;
-  const rows =
-    layoutMode === '2_foto'
-      ? 2
-      : layoutMode === '3_foto' || layoutMode === '6_foto'
-      ? 3
-      : 4;
+  const spec = getFrameSpec(layoutMode);
+  const {
+    photoCount: totalNeeded,
+    canvasWidth,
+    canvasHeight,
+    cols,
+    rows,
+    photoWidth,
+    photoHeight,
+    marginX,
+    marginTop,
+    gapX,
+    gapY,
+    footerHeight,
+  } = spec;
 
-  const basePhotoSize = isSingleCol ? 420 : 340;
-  const photoW = Math.round(basePhotoSize * previewScale);
-  const photoH = Math.round(basePhotoSize * previewScale);
+  const s = (val: number) => val * previewScale;
 
-  const s = (val: number) => Math.round(val * previewScale);
+  const canvasW = Math.max(1, Math.round(canvasWidth * previewScale));
+  const canvasH = Math.max(1, Math.round(canvasHeight * previewScale));
 
-  const isTicketStyle =
-    template.frameStyle === 'theater_ticket_maroon' ||
-    template.frameStyle === 'song_lany_xxl_navy' ||
-    template.frameStyle === 'song_about_you_bw';
+  const photoW = photoWidth * previewScale;
+  const photoH = photoHeight * previewScale;
+  const stepX = photoW + gapX * previewScale;
+  const stepY = photoH + gapY * previewScale;
 
-  const padX =
-    template.frameStyle === 'film_90s_iso400'
-      ? s(78)
-      : template.frameStyle === 'vintage_cassette_cam'
-      ? s(95)
-      : isSingleCol
-      ? s(62)
-      : s(54);
-
-  const padTop =
-    isTicketStyle
-      ? s(56)
-      : template.frameStyle === 'movie_theatre_stamp'
-      ? s(148)
-      : template.frameStyle === 'capturing_moments_oval'
-      ? s(156)
-      : template.frameStyle === 'film_90s_iso400'
-      ? s(72)
-      : template.frameStyle === 'vintage_cassette_cam'
-      ? s(86)
-      : template.frameStyle === 'ourbox_film'
-      ? s(82)
-      : template.frameStyle === 'ticket_anywhere_tape'
-      ? s(54)
-      : template.frameStyle === 'about_you_mono'
-      ? s(42)
-      : s(66);
-
-  const padBottom =
-    isTicketStyle
-      ? s(182)
-      : template.frameStyle === 'ticket_anywhere_tape' ||
-        template.frameStyle === 'about_you_mono' ||
-        template.frameStyle === 'ourbox_film'
-      ? s(48)
-      : template.frameStyle === 'vintage_cassette_cam'
-      ? s(145)
-      : s(172);
-
-  const gapX = s(40);
-  const gapY =
-    template.frameStyle === 'film_90s_iso400'
-      ? s(44)
-      : template.frameStyle === 'vintage_cassette_cam'
-      ? s(48)
-      : template.frameStyle === 'about_you_mono' || template.frameStyle === 'ticket_anywhere_tape'
-      ? s(22)
-      : s(28);
-
-  const canvasW = padX * 2 + photoW * cols + (cols > 1 ? gapX : 0);
-  const canvasH = padTop + photoH * rows + gapY * (rows - 1) + padBottom;
+  const offsetX = s(marginX);
+  const offsetY = s(marginTop);
 
   const canvas = document.createElement('canvas');
-  canvas.width = Math.max(1, canvasW);
-  canvas.height = Math.max(1, canvasH);
+  canvas.width = canvasW;
+  canvas.height = canvasH;
   const ctx = canvas.getContext('2d');
   if (!ctx) return '';
 
   ctx.fillStyle = template.bgColor;
   ctx.fillRect(0, 0, canvasW, canvasH);
 
+  const footerCenterY = canvasH - s(footerHeight * 0.45);
+
   if (template.frameStyle === 'theater_ticket_maroon') {
     drawTicketBottomBlock(
       ctx,
       canvasW,
       canvasH,
+      footerHeight,
       {
         ticketBg: '#F7E7B4',
         borderStroke: '#690B1A',
         ornamentColor: '#8A6D2F',
         mainTitle: 'THEATER',
         subTitle: 'TICKET',
-        footerNote: 'Seat no. 12 Row 3',
+        footerNote: `${spec.shortLabel} • ${spec.canvasLabel}`,
       },
       s
     );
@@ -745,6 +796,7 @@ export async function renderFinalStripCanvas(
       ctx,
       canvasW,
       canvasH,
+      footerHeight,
       {
         ticketBg: '#DCE8FA',
         borderStroke: '#0B1D3A',
@@ -761,6 +813,7 @@ export async function renderFinalStripCanvas(
       ctx,
       canvasW,
       canvasH,
+      footerHeight,
       {
         ticketBg: '#F5F5F5',
         borderStroke: '#121214',
@@ -773,399 +826,94 @@ export async function renderFinalStripCanvas(
       s
     );
   } else if (template.frameStyle === 'film_90s_iso400') {
-    ctx.strokeStyle = 'rgba(0,0,0,0.045)';
-    ctx.lineWidth = 1;
-    for (let i = 0; i < canvasH; i += s(18)) {
-      ctx.beginPath();
-      ctx.moveTo(0, i);
-      ctx.lineTo(canvasW, i + s(6));
-      ctx.stroke();
-    }
-
     ctx.fillStyle = '#141414';
-    ctx.font = `italic bold ${s(17)}px monospace`;
+    ctx.font = `italic bold ${s(14)}px monospace`;
     ctx.textAlign = 'center';
-    ctx.fillText('PHOTO TEMPLATE • 90s • ISO 400', canvasW / 2, s(42));
-
-    const stripLeft = padX - s(46);
-    const stripWidth = canvasW - (padX - s(46)) * 2;
-    ctx.fillStyle = '#141414';
-    ctx.fillRect(stripLeft, s(56), stripWidth, canvasH - s(126));
-
-    ctx.fillStyle = template.bgColor;
-    const holeW = s(18);
-    const holeH = s(12);
-    for (let hy = s(68); hy < canvasH - s(84); hy += s(26)) {
-      ctx.beginPath();
-      ctx.roundRect(stripLeft + s(12), hy, holeW, holeH, s(3));
-      ctx.roundRect(stripLeft + stripWidth - s(12) - holeW, hy, holeW, holeH, s(3));
-      ctx.fill();
-    }
-
-    ctx.save();
-    ctx.setLineDash([s(3), s(3)]);
-    ctx.strokeStyle = '#141414';
-    ctx.lineWidth = s(1.5);
-    ctx.beginPath();
-    ctx.moveTo(stripLeft, canvasH - s(52));
-    ctx.lineTo(stripLeft + stripWidth, canvasH - s(52));
-    ctx.moveTo(stripLeft, canvasH - s(24));
-    ctx.lineTo(stripLeft + stripWidth, canvasH - s(24));
-    ctx.stroke();
-    ctx.restore();
+    ctx.fillText(`90s ISO 400 • ${spec.shortLabel}`, canvasW / 2, Math.max(s(20), offsetY - s(10)));
 
     ctx.fillStyle = '#141414';
-    ctx.font = `bold ${s(11)}px monospace`;
-    ctx.fillText('DEVELOP  •  CONTACT SHEET  •  LOAD YOUR PHOTOS HERE', canvasW / 2, canvasH - s(34));
-  } else if (template.frameStyle === 'vintage_cassette_cam') {
-    ctx.fillStyle = '#B79C77';
-    ctx.fillRect(0, 0, s(120), s(160));
-    ctx.fillStyle = '#DFD5C5';
-    ctx.fillRect(canvasW - s(140), canvasH - s(170), s(140), s(170));
-
-    const filmX = padX - s(16);
-    const filmW = canvasW - padX + s(16);
-    ctx.fillStyle = '#231710';
-    ctx.fillRect(filmX, s(12), filmW, canvasH - s(95));
-
-    ctx.fillStyle = '#F5EFE6';
-    for (let hx = filmX + s(18); hx < canvasW - s(18); hx += s(30)) {
-      ctx.fillRect(hx, s(42), s(13), s(11));
-      for (let r = 0; r < rows; r++) {
-        const rowBottomY = padTop + r * (photoH + gapY) + photoH + s(18);
-        ctx.fillRect(hx, rowBottomY, s(13), s(11));
-      }
-    }
-
-    ctx.fillStyle = '#D9B382';
     ctx.font = `bold ${s(12)}px monospace`;
-    ctx.textAlign = 'left';
-    ctx.fillText('11A ►', filmX + s(24), s(30));
-    ctx.fillText('12', filmX + photoW * 0.62, s(30));
-
-    ctx.save();
-    ctx.translate(s(95), s(75));
-    ctx.rotate(-0.75);
-    ctx.fillStyle = '#1E1E1E';
-    ctx.strokeStyle = '#F5EFE6';
-    ctx.lineWidth = s(3);
-    ctx.beginPath();
-    ctx.roundRect(-s(95), -s(52), s(190), s(104), s(8));
-    ctx.fill();
-    ctx.stroke();
-
-    ctx.fillStyle = '#EDE6D6';
-    ctx.fillRect(-s(78), -s(38), s(156), s(44));
-    ctx.fillStyle = '#181818';
-    ctx.font = `900 ${s(14)}px monospace`;
+    ctx.fillText(`DEVELOP • ${spec.canvasLabel}`, canvasW / 2, footerCenterY + s(6));
+  } else if (template.frameStyle === 'vintage_cassette_cam') {
+    ctx.fillStyle = '#1F1812';
+    ctx.font = `900 ${s(18)}px monospace`;
     ctx.textAlign = 'center';
-    ctx.fillText('2   PLAYLIST', 0, -s(18));
-    ctx.fillStyle = '#EDE6D6';
-    ctx.font = `bold ${s(9)}px monospace`;
-    ctx.fillText('BLACKWOOD   ORIGINAL', 0, s(34));
-    ctx.restore();
-
-    ctx.save();
-    ctx.translate(s(46), canvasH * 0.52);
-    ctx.rotate(-0.35);
-    ctx.fillStyle = '#F5EFE6';
-    ctx.fillRect(-s(24), -s(30), s(48), s(60));
-    ctx.strokeStyle = '#78716C';
-    ctx.lineWidth = 1.5;
-    ctx.strokeRect(-s(19), -s(25), s(38), s(50));
-    ctx.fillStyle = '#657054';
-    ctx.beginPath();
-    ctx.arc(0, -s(4), s(10), 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
-
-    const camX = s(42);
-    const camY = canvasH - s(130);
-    ctx.save();
-    ctx.fillStyle = '#FFFFFF';
-    ctx.beginPath();
-    ctx.roundRect(camX - s(8), camY - s(14), s(216), s(112), s(16));
-    ctx.fill();
-
-    ctx.fillStyle = '#18181B';
-    ctx.beginPath();
-    ctx.roundRect(camX, camY, s(200), s(90), s(10));
-    ctx.fill();
-    ctx.fillStyle = '#D4D4D8';
-    ctx.fillRect(camX, camY, s(200), s(24));
-    ctx.beginPath();
-    ctx.arc(camX + s(115), camY + s(50), s(34), 0, Math.PI * 2);
-    ctx.fillStyle = '#E4E4E7';
-    ctx.fill();
-    ctx.beginPath();
-    ctx.arc(camX + s(115), camY + s(50), s(26), 0, Math.PI * 2);
-    ctx.fillStyle = '#09090B';
-    ctx.fill();
-    ctx.beginPath();
-    ctx.arc(camX + s(107), camY + s(42), s(6), 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(255,255,255,0.45)';
-    ctx.fill();
-    ctx.restore();
+    ctx.fillText('VELVET PLAYLIST & CAM', canvasW / 2, footerCenterY - s(8));
+    ctx.font = `bold ${s(12)}px monospace`;
+    ctx.fillText(`${spec.shortLabel} • ${spec.canvasLabel}`, canvasW / 2, footerCenterY + s(14));
   } else if (template.frameStyle === 'capturing_moments_oval') {
+    drawFourPointSparkle(ctx, s(24), s(24), s(10), '#FFFFFF');
+    drawFourPointSparkle(ctx, canvasW - s(24), s(24), s(10), '#FFFFFF');
     ctx.fillStyle = '#FFFFFF';
-    for (let rx = s(8); rx < canvasW; rx += s(18)) {
-      ctx.beginPath();
-      ctx.arc(rx, s(6), s(7), 0, Math.PI * 2);
-      ctx.arc(rx, canvasH - s(6), s(7), 0, Math.PI * 2);
-      ctx.fill();
-    }
-
-    drawFourPointSparkle(ctx, s(42), s(44), s(16), '#FFFFFF');
-    drawFourPointSparkle(ctx, canvasW - s(48), s(108), s(15), '#FFFFFF');
-    drawFourPointSparkle(ctx, s(38), canvasH - s(42), s(14), '#FFFFFF');
-
-    ctx.fillStyle = '#FFFFFF';
-    ctx.font = `italic bold ${s(34)}px Georgia, serif`;
+    ctx.font = `italic bold ${s(18)}px Georgia, serif`;
     ctx.textAlign = 'center';
-    ctx.fillText('Capturing', canvasW / 2 + s(32), s(58));
-    ctx.font = `italic bold ${s(40)}px Georgia, serif`;
-    ctx.fillText('Moments', canvasW / 2 - s(6), s(94));
-
-    ctx.save();
-    ctx.fillStyle = '#FAF5EE';
-    traceNotchedTicketPath(
-      ctx,
-      s(34),
-      s(124),
-      canvasW - s(68),
-      canvasH - s(152),
-      s(14),
-      canvasH - s(126),
-      s(14)
-    );
-    ctx.fill();
-    ctx.restore();
-
-    ctx.save();
-    ctx.fillStyle = '#C7B8A8';
-    ctx.strokeStyle = '#574B41';
-    ctx.lineWidth = s(1.5);
-    ctx.beginPath();
-    ctx.roundRect(s(62), s(112), s(74), s(18), s(4));
-    ctx.fill();
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.roundRect(s(88), s(84), s(22), s(30), s(8));
-    ctx.fill();
-    ctx.stroke();
-    ctx.restore();
-
-    ctx.save();
-    ctx.setLineDash([s(7), s(6)]);
-    ctx.strokeStyle = '#6E0A16';
-    ctx.lineWidth = s(2);
-    ctx.beginPath();
-    ctx.moveTo(s(48), canvasH - s(126));
-    ctx.lineTo(canvasW - s(48), canvasH - s(126));
-    ctx.stroke();
-    ctx.restore();
-
-    drawBarcode(ctx, canvasW / 2 - s(135), canvasH - s(106), s(270), s(62), '#111111');
+    ctx.fillText('Capturing Moments', canvasW / 2, Math.max(s(22), offsetY - s(10)));
+    drawBarcode(ctx, canvasW / 2 - s(95), footerCenterY - s(16), s(190), s(30), '#FFFFFF');
   } else if (template.frameStyle === 'photolookup_retro') {
     ctx.strokeStyle = '#13313D';
-    ctx.lineWidth = s(22);
+    ctx.lineWidth = s(10);
     ctx.strokeRect(0, 0, canvasW, canvasH);
-
-    ctx.strokeStyle = '#991B1B';
-    ctx.lineWidth = s(2.5);
-    ctx.strokeRect(s(20), s(20), canvasW - s(40), canvasH - s(40));
-
-    ctx.fillStyle = '#13313D';
-    ctx.beginPath();
-    ctx.arc(s(12), canvasH - s(152), s(14), 0, Math.PI * 2);
-    ctx.arc(canvasW - s(12), canvasH - s(152), s(14), 0, Math.PI * 2);
-    ctx.fill();
-
-    drawSolidStar(ctx, s(35), s(42), s(8), s(3.5), '#991B1B');
-    drawSolidStar(ctx, canvasW - s(35), s(42), s(8), s(3.5), '#991B1B');
-    drawSolidStar(ctx, s(35), canvasH - s(188), s(8), s(3.5), '#991B1B');
-    drawSolidStar(ctx, canvasW - s(35), canvasH - s(188), s(8), s(3.5), '#991B1B');
-
-    drawVerticalText(ctx, 'GOOD THINGS HAPPINESS', s(34), canvasH * 0.44, -Math.PI / 2, '#991B1B', `bold ${s(14)}px sans-serif`);
-    drawVerticalText(ctx, 'GOOD THINGS HAPPINESS', canvasW - s(34), canvasH * 0.44, Math.PI / 2, '#991B1B', `bold ${s(14)}px sans-serif`);
-
-    ctx.save();
-    ctx.setLineDash([s(8), s(6)]);
-    ctx.strokeStyle = '#13313D';
-    ctx.lineWidth = s(3);
-    ctx.beginPath();
-    ctx.moveTo(s(24), canvasH - s(152));
-    ctx.lineTo(canvasW - s(24), canvasH - s(152));
-    ctx.stroke();
-    ctx.restore();
-
-    drawVerticalText(ctx, '2026', s(42), canvasH - s(76), -Math.PI / 2, '#991B1B', `900 ${s(18)}px sans-serif`);
-    drawVerticalText(ctx, '2026', canvasW - s(42), canvasH - s(76), Math.PI / 2, '#991B1B', `900 ${s(18)}px sans-serif`);
-
     ctx.fillStyle = '#991B1B';
-    ctx.font = `900 ${s(30)}px Georgia, serif`;
+    ctx.font = `900 ${s(20)}px Georgia, serif`;
     ctx.textAlign = 'center';
-    ctx.fillText('PHOTOLOOKUP', canvasW / 2, canvasH - s(84));
-
+    ctx.fillText('PHOTOLOOKUP', canvasW / 2, footerCenterY - s(8));
     ctx.fillStyle = '#13313D';
-    ctx.font = `bold ${s(15)}px sans-serif`;
-    ctx.fillText('★ ★ ★ ★ ★ ★ ★ ★ ★ ★ ★ ★', canvasW / 2, canvasH - s(52));
+    ctx.font = `bold ${s(12)}px sans-serif`;
+    ctx.fillText(`${spec.shortLabel} • ${spec.canvasLabel}`, canvasW / 2, footerCenterY + s(14));
   } else if (template.frameStyle === 'movie_theatre_stamp') {
     ctx.fillStyle = '#292020';
-    for (let py = s(10); py < canvasH - s(10); py += s(14)) {
-      ctx.beginPath();
-      ctx.arc(s(4), py, s(4.5), 0, Math.PI * 2);
-      ctx.arc(canvasW - s(4), py, s(4.5), 0, Math.PI * 2);
-      ctx.fill();
-    }
-
-    ctx.strokeStyle = '#3B2F2F';
-    ctx.lineWidth = s(2);
-    ctx.strokeRect(s(24), s(24), canvasW - s(48), s(104));
-
-    ctx.fillStyle = '#292020';
-    ctx.font = `italic bold ${s(28)}px Georgia, serif`;
+    ctx.font = `italic bold ${s(18)}px Georgia, serif`;
     ctx.textAlign = 'center';
-    ctx.fillText('Movie Theatre', canvasW / 2, s(62));
-
-    ctx.beginPath();
-    ctx.moveTo(s(36), s(76));
-    ctx.lineTo(canvasW - s(36), s(76));
-    ctx.stroke();
-
-    ctx.font = `900 ${s(17)}px sans-serif`;
-    ctx.fillText('15¢  |  ADMIT ONE  |  ONE DAY', canvasW / 2, s(106));
-
+    ctx.fillText('Movie Theatre', canvasW / 2, Math.max(s(22), offsetY - s(10)));
     ctx.fillStyle = '#881337';
-    ctx.fillRect(s(24), canvasH - s(64), s(118), s(40));
-    ctx.fillStyle = '#FFFFFF';
-    ctx.font = `bold ${s(11.5)}px monospace`;
-    ctx.fillText('TICKET MOVIE', s(83), canvasH - s(40));
-
-    ctx.fillStyle = '#292020';
-    ctx.font = `bold ${s(10.5)}px sans-serif`;
-    ctx.fillText('VW.COFFEE', canvasW / 2 + s(45), canvasH - s(46));
-    ctx.fillText('LESUNPIPI.STUDIO', canvasW / 2 + s(45), canvasH - s(32));
+    ctx.font = `900 ${s(13)}px monospace`;
+    ctx.fillText(`ADMIT ONE • ${spec.shortLabel}`, canvasW / 2, footerCenterY + s(6));
   } else if (template.frameStyle === 'denim_1989') {
-    ctx.strokeStyle = 'rgba(255,255,255,0.09)';
-    ctx.lineWidth = 1;
-    for (let i = -canvasH; i < canvasW + canvasH; i += s(6)) {
-      ctx.beginPath();
-      ctx.moveTo(i, 0);
-      ctx.lineTo(i + canvasH * 0.5, canvasH);
-      ctx.stroke();
-    }
-
-    drawStitchedStar(ctx, s(42), s(42), s(24), s(11), '#3B6294', '#93C5FD');
-    drawStitchedStar(ctx, canvasW - s(44), s(46), s(26), s(12), '#3B6294', '#93C5FD');
-    drawStitchedStar(ctx, s(32), padTop + photoH + s(14), s(22), s(10), '#3B6294', '#93C5FD');
-    drawStitchedStar(ctx, canvasW - s(58), canvasH - s(46), s(30), s(14), '#3B6294', '#93C5FD');
-
-    ctx.save();
-    ctx.textAlign = 'center';
-    ctx.font = `900 ${s(64)}px Impact, sans-serif`;
-    ctx.fillStyle = '#537BB0';
-    ctx.fillText('1989', canvasW / 2 - s(12), canvasH - s(82));
-    ctx.strokeStyle = '#FFFFFF';
-    ctx.lineWidth = s(4);
-    ctx.strokeText('1989', canvasW / 2 - s(12), canvasH - s(82));
-
-    ctx.translate(canvasW / 2, canvasH - s(36));
-    ctx.rotate(-0.04);
+    drawStitchedStar(ctx, s(22), s(22), s(11), s(5), '#3B6294', '#93C5FD');
+    drawStitchedStar(ctx, canvasW - s(22), s(22), s(11), s(5), '#3B6294', '#93C5FD');
     ctx.fillStyle = '#FFFFFF';
-    ctx.font = `900 ${s(23)}px sans-serif`;
-    ctx.fillText("TAYLOR'S VERSION", 0, 0);
-    ctx.restore();
+    ctx.font = `900 ${s(24)}px Impact, sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.fillText('1989', canvasW / 2, footerCenterY + s(8));
   } else if (template.frameStyle === 'underground_ug') {
     ctx.fillStyle = '#FFFFFF';
-    ctx.font = `bold ${s(20)}px monospace`;
-    ctx.textAlign = 'left';
-    ctx.fillText('HDTV', padX, canvasH - s(125));
-
-    if (!isSingleCol) {
-      ctx.fillText('RVB', padX + photoW + gapX, canvasH - s(125));
-    }
-
-    ctx.textAlign = 'right';
-    ctx.fillText('8.5', canvasW - padX, canvasH - s(125));
-
-    ctx.textAlign = 'left';
-    ctx.font = `bold ${s(28)}px sans-serif`;
-    ctx.fillText('UNDERGROUND', padX, canvasH - s(80));
-    ctx.fillText('LEVEL (UG) ▲', padX, canvasH - s(48));
-
-    const circleBaseX = isSingleCol ? canvasW - padX - s(55) : padX + photoW + gapX + photoW * 0.5;
-    const nums = [
-      ['1', '2'],
-      ['3', '4'],
-      ['5', '6'],
-    ];
-    nums.forEach((pair, rIdx) => {
-      pair.forEach((num, cIdx) => {
-        const cx = circleBaseX + cIdx * s(32);
-        const cy = canvasH - s(96) + rIdx * s(28);
-        ctx.beginPath();
-        ctx.arc(cx, cy, s(11), 0, Math.PI * 2);
-        if (num === '3') {
-          ctx.strokeStyle = '#FFFFFF';
-          ctx.lineWidth = s(1.5);
-          ctx.stroke();
-          ctx.fillStyle = '#FFFFFF';
-        } else {
-          ctx.fillStyle = '#FFFFFF';
-          ctx.fill();
-          ctx.fillStyle = '#0A0A0A';
-        }
-        ctx.font = `900 ${s(12)}px sans-serif`;
-        ctx.textAlign = 'center';
-        ctx.fillText(num, cx, cy + s(4));
-      });
-    });
-
-    ctx.fillStyle = '#FFFFFF';
-    ctx.fillRect(padX + s(45), canvasH - s(28), s(120), s(17));
-    ctx.fillStyle = '#0A0A0A';
-    ctx.font = `900 ${s(11)}px sans-serif`;
+    ctx.font = `bold ${s(17)}px sans-serif`;
     ctx.textAlign = 'center';
-    ctx.fillText('PHOTOSTRIP', padX + s(105), canvasH - s(16));
+    ctx.fillText(`UNDERGROUND LEVEL • ${spec.shortLabel}`, canvasW / 2, footerCenterY + s(6));
   } else if (template.frameStyle === 'ourbox_film') {
     ctx.fillStyle = '#FFFFFF';
-    ctx.font = `900 ${s(32)}px sans-serif`;
+    ctx.font = `900 ${s(18)}px sans-serif`;
     ctx.textAlign = 'left';
-    ctx.fillText('ourbox', padX, s(56));
-    if (!isSingleCol) {
-      ctx.fillText('ourbox', padX + photoW + gapX, s(56));
-    }
+    ctx.fillText('ourbox', offsetX, Math.max(s(22), offsetY - s(9)));
   } else if (template.frameStyle === 'airmail_postcard') {
-    for (let y = 0; y < canvasH; y += s(36)) {
-      ctx.fillStyle = Math.floor(y / s(36)) % 2 === 0 ? '#991B1B' : '#1E3A8A';
-      ctx.fillRect(0, y, s(16), s(18));
-      ctx.fillRect(canvasW - s(16), y, s(16), s(18));
+    for (let y = 0; y < canvasH; y += s(32)) {
+      ctx.fillStyle = Math.floor(y / s(32)) % 2 === 0 ? '#991B1B' : '#1E3A8A';
+      ctx.fillRect(0, y, s(12), s(16));
+      ctx.fillRect(canvasW - s(12), y, s(12), s(16));
     }
-
     ctx.fillStyle = '#1E3A8A';
-    ctx.font = `900 ${s(34)}px Impact, sans-serif`;
+    ctx.font = `900 ${s(20)}px Impact, sans-serif`;
     ctx.textAlign = 'center';
-    ctx.fillText('KATE & JACKSON', canvasW / 2, canvasH - s(102));
-
-    ctx.fillStyle = '#991B1B';
-    ctx.font = `italic bold ${s(20)}px Georgia, serif`;
-    ctx.fillText('got hitched!', canvasW / 2 + s(24), canvasH - s(72));
-
-    ctx.fillStyle = '#1E3A8A';
-    ctx.font = `900 ${s(22)}px monospace`;
-    ctx.fillText('1.10.14', canvasW / 2 + s(24), canvasH - s(42));
+    ctx.fillText('AIRMAIL POSTCARD', canvasW / 2, footerCenterY + s(6));
   } else if (template.frameStyle === 'ticket_anywhere_tape') {
     ctx.fillStyle = 'rgba(226, 217, 198, 0.88)';
-    ctx.fillRect(canvasW / 2 - s(75), s(8), s(150), s(34));
+    ctx.fillRect(canvasW / 2 - s(60), s(5), s(120), s(18));
+    ctx.fillStyle = '#1C1917';
+    ctx.font = `bold ${s(12)}px monospace`;
+    ctx.textAlign = 'center';
+    ctx.fillText(`${spec.shortLabel} • ${spec.canvasLabel}`, canvasW / 2, footerCenterY + s(6));
+  } else {
+    ctx.fillStyle = template.textColor;
+    ctx.font = `bold ${s(13)}px sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.fillText(`${spec.shortLabel} • ${spec.canvasLabel}`, canvasW / 2, footerCenterY + s(6));
   }
 
-  const totalNeeded = rows * cols;
   const loadedImages: (HTMLImageElement | null)[] = await Promise.all(
     slots.slice(0, totalNeeded).map(
       (slot) =>
         new Promise<HTMLImageElement | null>((resolve) => {
-          if (!slot.uri) return resolve(null);
+          if (!slot?.uri) return resolve(null);
           const im = new window.Image();
           im.crossOrigin = 'anonymous';
           im.onload = () => resolve(im);
@@ -1175,67 +923,58 @@ export async function renderFinalStripCanvas(
     )
   );
 
-  for (let r = 0; r < rows; r++) {
-    for (let c = 0; c < cols; c++) {
-      const idx = c === 0 ? r : rows + r;
-      const slot = slots[idx];
-      const img = loadedImages[idx];
+  for (let idx = 0; idx < totalNeeded; idx++) {
+    const slot = slots[idx];
+    const img = loadedImages[idx];
 
-      const x = padX + c * (photoW + gapX);
-      const y = padTop + r * (photoH + gapY);
+    let colIdx = 0;
+    let rowIdx = 0;
 
-      if (template.frameStyle === 'film_90s_iso400') {
-        ctx.fillStyle = '#EAE8E1';
-        ctx.fillRect(x - s(5), y - s(5), photoW + s(10), photoH + s(30));
-        ctx.fillStyle = '#141414';
-        ctx.font = `bold ${s(12)}px monospace`;
-        ctx.textAlign = 'center';
-        ctx.fillText(`FRAME 0${idx + 1}  •  1997`, x + photoW / 2, y + photoH + s(18));
-      }
-
-      ctx.save();
-      ctx.beginPath();
-      if (template.frameStyle === 'capturing_moments_oval') {
-        ctx.ellipse(x + photoW / 2, y + photoH / 2, photoW * 0.48, photoH * 0.46, 0, 0, Math.PI * 2);
-      } else if (template.frameStyle === 'denim_1989') {
-        ctx.roundRect(x, y, photoW, photoH, s(36));
-      } else {
-        ctx.rect(x, y, photoW, photoH);
-      }
-      ctx.clip();
-
-      ctx.fillStyle = '#140307';
-      ctx.fillRect(x, y, photoW, photoH);
-
-      if (img && slot) {
-        const zoom = slot.zoom || 1;
-        const drawW = photoW * zoom;
-        const drawH = photoH * zoom;
-        const offsetX = (photoW - drawW) / 2 + slot.cropX * photoW;
-        const offsetY = (photoH - drawH) / 2 + slot.cropY * photoH;
-        ctx.drawImage(img, x + offsetX, y + offsetY, drawW, drawH);
-      } else {
-        ctx.fillStyle = 'rgba(255,255,255,0.45)';
-        ctx.font = `bold ${s(22)}px sans-serif`;
-        ctx.textAlign = 'center';
-        ctx.fillText(`0${idx + 1}`, x + photoW / 2, y + photoH / 2 + s(8));
-      }
-      ctx.restore();
-
-      if (template.frameStyle === 'ourbox_film') {
-        drawVerticalText(ctx, '▲ U', x - s(14), y + s(40), -Math.PI / 2, '#FFFFFF', `bold ${s(11)}px monospace`);
-        drawVerticalText(ctx, 'OURBOX', x + photoW + s(16), y + photoH / 2, -Math.PI / 2, '#FFFFFF', `bold ${s(11)}px monospace`);
-      }
+    if (cols === 1) {
+      // 2, 3, 4 Foto ke bawah
+      colIdx = 0;
+      rowIdx = idx;
+    } else if (cols === 2) {
+      // 4 Foto (2 kiri, 2 kanan), 6 Foto (3 kiri, 3 kanan), 8 Foto (4 kiri, 4 kanan)
+      colIdx = Math.floor(idx / rows);
+      rowIdx = idx % rows;
+    } else {
+      colIdx = idx % cols;
+      rowIdx = Math.floor(idx / cols);
     }
-  }
 
-  if (template.frameStyle === 'capturing_moments_oval') {
-    const firstX = padX + photoW * 0.85;
-    const firstY = padTop + photoH * 0.88;
-    drawSolidStar(ctx, firstX, firstY, s(22), s(9), '#881337');
+    const x = offsetX + colIdx * stepX;
+    const y = offsetY + rowIdx * stepY;
 
-    const lastY = padTop + (rows - 1) * (photoH + gapY) + photoH * 0.15;
-    drawSolidStar(ctx, firstX + s(6), lastY, s(20), s(8), '#6E0A16');
+    ctx.save();
+    ctx.beginPath();
+    if (template.frameStyle === 'capturing_moments_oval') {
+      ctx.ellipse(x + photoW / 2, y + photoH / 2, photoW * 0.48, photoH * 0.46, 0, 0, Math.PI * 2);
+    } else if (template.frameStyle === 'denim_1989') {
+      ctx.roundRect(x, y, photoW, photoH, s(22));
+    } else {
+      ctx.rect(x, y, photoW, photoH);
+    }
+    ctx.clip();
+
+    ctx.fillStyle = '#140307';
+    ctx.fillRect(x, y, photoW, photoH);
+
+    if (img && slot) {
+      const zoom = slot.zoom || 1;
+      const baseScale = Math.max(photoW / img.width, photoH / img.height);
+      const drawW = img.width * baseScale * zoom;
+      const drawH = img.height * baseScale * zoom;
+      const centerX = (photoW - drawW) / 2 + slot.cropX * photoW;
+      const centerY = (photoH - drawH) / 2 + slot.cropY * photoH;
+      ctx.drawImage(img, x + centerX, y + centerY, drawW, drawH);
+    } else {
+      ctx.fillStyle = 'rgba(255,255,255,0.45)';
+      ctx.font = `bold ${s(20)}px sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.fillText(`0${idx + 1}`, x + photoW / 2, y + photoH / 2 + s(7));
+    }
+    ctx.restore();
   }
 
   return canvas.toDataURL('image/png', 0.95);
