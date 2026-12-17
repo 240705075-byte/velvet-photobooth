@@ -10,13 +10,7 @@ export interface FilterPreset {
   glowStrength?: number;
 }
 
-export type LayoutMode =
-  | '2_foto_strip'
-  | '3_foto_strip'
-  | '4_foto_strip'
-  | '4_foto_4r'
-  | '6_foto_4r'
-  | '8_foto_4r';
+export type LayoutMode = '2_foto' | '3_foto' | '4_foto' | '6_foto' | '8_foto';
 
 export type StripFrameStyle =
   | 'film_90s_iso400'
@@ -48,11 +42,19 @@ export interface StripTemplate {
   songSubtitle?: string;
 }
 
+export interface CropBox {
+  x: number; // 0..1 relatif lebar gambar
+  y: number; // 0..1 relatif tinggi gambar
+  width: number; // 0.16..1 relatif lebar gambar
+  height: number; // 0.16..1 relatif tinggi gambar
+}
+
 export interface PhotoSlot {
   uri: string | null;
   cropX: number;
   cropY: number;
   zoom: number;
+  cropBox?: CropBox;
 }
 
 export interface FrameLayoutSpec {
@@ -74,9 +76,8 @@ export interface FrameLayoutSpec {
 }
 
 export const FRAME_LAYOUT_SPECS: Record<LayoutMode, FrameLayoutSpec> = {
-  // 2 Foto ke bawah (600x1800) - dipadatkan agar tidak banyak ruang kosong
-  '2_foto_strip': {
-    id: '2_foto_strip',
+  '2_foto': {
+    id: '2_foto',
     photoCount: 2,
     canvasWidth: 600,
     canvasHeight: 1800,
@@ -89,12 +90,11 @@ export const FRAME_LAYOUT_SPECS: Record<LayoutMode, FrameLayoutSpec> = {
     gapX: 0,
     gapY: 28,
     footerHeight: 142,
-    shortLabel: '2 Foto • Bawah',
+    shortLabel: '2 Foto • 1x2',
     canvasLabel: '600×1800 • 530×745',
   },
-  // 3 Foto ke bawah (600x1800) - dipadatkan rapi
-  '3_foto_strip': {
-    id: '3_foto_strip',
+  '3_foto': {
+    id: '3_foto',
     photoCount: 3,
     canvasWidth: 600,
     canvasHeight: 1800,
@@ -107,30 +107,11 @@ export const FRAME_LAYOUT_SPECS: Record<LayoutMode, FrameLayoutSpec> = {
     gapX: 0,
     gapY: 22,
     footerHeight: 175,
-    shortLabel: '3 Foto • Bawah',
+    shortLabel: '3 Foto • 1x3',
     canvasLabel: '600×1800 • 520×515',
   },
-  // 4 Foto ke bawah (600x1800) - 4 slot vertikal rapat
-  '4_foto_strip': {
-    id: '4_foto_strip',
-    photoCount: 4,
-    canvasWidth: 600,
-    canvasHeight: 1800,
-    cols: 1,
-    rows: 4,
-    photoWidth: 510,
-    photoHeight: 385,
-    marginX: 45,
-    marginTop: 32,
-    gapX: 0,
-    gapY: 18,
-    footerHeight: 144,
-    shortLabel: '4 Foto • Bawah',
-    canvasLabel: '600×1800 • 510×385',
-  },
-  // 4 Foto 2 kiri 2 kanan (1200x1800) - presisi rapat
-  '4_foto_4r': {
-    id: '4_foto_4r',
+  '4_foto': {
+    id: '4_foto',
     photoCount: 4,
     canvasWidth: 1200,
     canvasHeight: 1800,
@@ -143,12 +124,11 @@ export const FRAME_LAYOUT_SPECS: Record<LayoutMode, FrameLayoutSpec> = {
     gapX: 30,
     gapY: 28,
     footerHeight: 232,
-    shortLabel: '4 Foto • 2 Ki-Ka',
+    shortLabel: '4 Foto • 2x2',
     canvasLabel: '1200×1800 • 540×750',
   },
-  // 6 Foto 3 kiri 3 kanan (1200x1800) - lebar & rapat
-  '6_foto_4r': {
-    id: '6_foto_4r',
+  '6_foto': {
+    id: '6_foto',
     photoCount: 6,
     canvasWidth: 1200,
     canvasHeight: 1800,
@@ -161,12 +141,11 @@ export const FRAME_LAYOUT_SPECS: Record<LayoutMode, FrameLayoutSpec> = {
     gapX: 30,
     gapY: 22,
     footerHeight: 175,
-    shortLabel: '6 Foto • 3 Ki-Ka',
+    shortLabel: '6 Foto • 2x3',
     canvasLabel: '1200×1800 • 540×515',
   },
-  // 8 Foto 4 kiri 4 kanan (1200x1800) - lebar & rapat
-  '8_foto_4r': {
-    id: '8_foto_4r',
+  '8_foto': {
+    id: '8_foto',
     photoCount: 8,
     canvasWidth: 1200,
     canvasHeight: 1800,
@@ -179,13 +158,17 @@ export const FRAME_LAYOUT_SPECS: Record<LayoutMode, FrameLayoutSpec> = {
     gapX: 30,
     gapY: 18,
     footerHeight: 144,
-    shortLabel: '8 Foto • 4 Ki-Ka',
+    shortLabel: '8 Foto • 2x4',
     canvasLabel: '1200×1800 • 540×385',
   },
 };
 
-export function getFrameSpec(layoutMode: LayoutMode): FrameLayoutSpec {
-  return FRAME_LAYOUT_SPECS[layoutMode] || FRAME_LAYOUT_SPECS['4_foto_4r'];
+export function getFrameSpec(layoutMode: LayoutMode | string): FrameLayoutSpec {
+  const normalized = String(layoutMode || '3_foto').toLowerCase() as LayoutMode;
+  if (normalized in FRAME_LAYOUT_SPECS) {
+    return FRAME_LAYOUT_SPECS[normalized];
+  }
+  return FRAME_LAYOUT_SPECS['3_foto'];
 }
 
 export const CAMERA_FILTERS: FilterPreset[] = [
@@ -367,7 +350,11 @@ export const STRIP_TEMPLATES: StripTemplate[] = [
   },
 ];
 
-function applyFullConvexMirrorFisheye(ctx: CanvasRenderingContext2D, width: number, height: number) {
+function applyFullConvexMirrorFisheye(
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  height: number
+) {
   const srcData = ctx.getImageData(0, 0, width, height);
   const src = srcData.data;
   const dstData = ctx.createImageData(width, height);
@@ -439,6 +426,9 @@ export async function processCapturedPhoto(
         canvas.height = outH;
         const ctx = canvas.getContext('2d');
         if (!ctx) return resolve(rawUri);
+
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
 
         const targetRatio = outW / outH;
         const srcRatio = img.width / img.height;
@@ -697,6 +687,7 @@ function drawTicketBottomBlock(
 
   drawFlourishScroll(ctx, canvasW / 2, tearY + s(18), opts.ornamentColor, s);
 
+  ctx.save();
   ctx.fillStyle = opts.borderStroke;
   ctx.font = `900 ${s(22)}px Georgia, serif`;
   ctx.textAlign = 'center';
@@ -723,6 +714,7 @@ function drawTicketBottomBlock(
     ctx.lineTo(cx + s(4.8), cy - s(3.8));
     ctx.stroke();
   }
+  ctx.restore();
 }
 
 export async function renderFinalStripCanvas(
@@ -769,6 +761,15 @@ export async function renderFinalStripCanvas(
   canvas.height = canvasH;
   const ctx = canvas.getContext('2d');
   if (!ctx) return '';
+
+  // Reset state penuh agar tidak ada sisa style/filter/dash dari render sebelumnya
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.globalAlpha = 1;
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.filter = 'none';
+  ctx.setLineDash([]);
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
 
   ctx.fillStyle = template.bgColor;
   ctx.fillRect(0, 0, canvasW, canvasH);
@@ -826,30 +827,36 @@ export async function renderFinalStripCanvas(
       s
     );
   } else if (template.frameStyle === 'film_90s_iso400') {
+    ctx.save();
     ctx.fillStyle = '#141414';
     ctx.font = `italic bold ${s(14)}px monospace`;
     ctx.textAlign = 'center';
     ctx.fillText(`90s ISO 400 • ${spec.shortLabel}`, canvasW / 2, Math.max(s(20), offsetY - s(10)));
 
-    ctx.fillStyle = '#141414';
     ctx.font = `bold ${s(12)}px monospace`;
     ctx.fillText(`DEVELOP • ${spec.canvasLabel}`, canvasW / 2, footerCenterY + s(6));
+    ctx.restore();
   } else if (template.frameStyle === 'vintage_cassette_cam') {
+    ctx.save();
     ctx.fillStyle = '#1F1812';
     ctx.font = `900 ${s(18)}px monospace`;
     ctx.textAlign = 'center';
     ctx.fillText('VELVET PLAYLIST & CAM', canvasW / 2, footerCenterY - s(8));
     ctx.font = `bold ${s(12)}px monospace`;
     ctx.fillText(`${spec.shortLabel} • ${spec.canvasLabel}`, canvasW / 2, footerCenterY + s(14));
+    ctx.restore();
   } else if (template.frameStyle === 'capturing_moments_oval') {
     drawFourPointSparkle(ctx, s(24), s(24), s(10), '#FFFFFF');
     drawFourPointSparkle(ctx, canvasW - s(24), s(24), s(10), '#FFFFFF');
+    ctx.save();
     ctx.fillStyle = '#FFFFFF';
     ctx.font = `italic bold ${s(18)}px Georgia, serif`;
     ctx.textAlign = 'center';
     ctx.fillText('Capturing Moments', canvasW / 2, Math.max(s(22), offsetY - s(10)));
+    ctx.restore();
     drawBarcode(ctx, canvasW / 2 - s(95), footerCenterY - s(16), s(190), s(30), '#FFFFFF');
   } else if (template.frameStyle === 'photolookup_retro') {
+    ctx.save();
     ctx.strokeStyle = '#13313D';
     ctx.lineWidth = s(10);
     ctx.strokeRect(0, 0, canvasW, canvasH);
@@ -860,7 +867,9 @@ export async function renderFinalStripCanvas(
     ctx.fillStyle = '#13313D';
     ctx.font = `bold ${s(12)}px sans-serif`;
     ctx.fillText(`${spec.shortLabel} • ${spec.canvasLabel}`, canvasW / 2, footerCenterY + s(14));
+    ctx.restore();
   } else if (template.frameStyle === 'movie_theatre_stamp') {
+    ctx.save();
     ctx.fillStyle = '#292020';
     ctx.font = `italic bold ${s(18)}px Georgia, serif`;
     ctx.textAlign = 'center';
@@ -868,49 +877,63 @@ export async function renderFinalStripCanvas(
     ctx.fillStyle = '#881337';
     ctx.font = `900 ${s(13)}px monospace`;
     ctx.fillText(`ADMIT ONE • ${spec.shortLabel}`, canvasW / 2, footerCenterY + s(6));
+    ctx.restore();
   } else if (template.frameStyle === 'denim_1989') {
     drawStitchedStar(ctx, s(22), s(22), s(11), s(5), '#3B6294', '#93C5FD');
     drawStitchedStar(ctx, canvasW - s(22), s(22), s(11), s(5), '#3B6294', '#93C5FD');
+    ctx.save();
     ctx.fillStyle = '#FFFFFF';
     ctx.font = `900 ${s(24)}px Impact, sans-serif`;
     ctx.textAlign = 'center';
     ctx.fillText('1989', canvasW / 2, footerCenterY + s(8));
+    ctx.restore();
   } else if (template.frameStyle === 'underground_ug') {
+    ctx.save();
     ctx.fillStyle = '#FFFFFF';
     ctx.font = `bold ${s(17)}px sans-serif`;
     ctx.textAlign = 'center';
     ctx.fillText(`UNDERGROUND LEVEL • ${spec.shortLabel}`, canvasW / 2, footerCenterY + s(6));
+    ctx.restore();
   } else if (template.frameStyle === 'ourbox_film') {
+    ctx.save();
     ctx.fillStyle = '#FFFFFF';
     ctx.font = `900 ${s(18)}px sans-serif`;
     ctx.textAlign = 'left';
     ctx.fillText('ourbox', offsetX, Math.max(s(22), offsetY - s(9)));
+    ctx.restore();
   } else if (template.frameStyle === 'airmail_postcard') {
     for (let y = 0; y < canvasH; y += s(32)) {
       ctx.fillStyle = Math.floor(y / s(32)) % 2 === 0 ? '#991B1B' : '#1E3A8A';
       ctx.fillRect(0, y, s(12), s(16));
       ctx.fillRect(canvasW - s(12), y, s(12), s(16));
     }
+    ctx.save();
     ctx.fillStyle = '#1E3A8A';
     ctx.font = `900 ${s(20)}px Impact, sans-serif`;
     ctx.textAlign = 'center';
     ctx.fillText('AIRMAIL POSTCARD', canvasW / 2, footerCenterY + s(6));
+    ctx.restore();
   } else if (template.frameStyle === 'ticket_anywhere_tape') {
+    ctx.save();
     ctx.fillStyle = 'rgba(226, 217, 198, 0.88)';
     ctx.fillRect(canvasW / 2 - s(60), s(5), s(120), s(18));
     ctx.fillStyle = '#1C1917';
     ctx.font = `bold ${s(12)}px monospace`;
     ctx.textAlign = 'center';
     ctx.fillText(`${spec.shortLabel} • ${spec.canvasLabel}`, canvasW / 2, footerCenterY + s(6));
+    ctx.restore();
   } else {
+    ctx.save();
     ctx.fillStyle = template.textColor;
     ctx.font = `bold ${s(13)}px sans-serif`;
     ctx.textAlign = 'center';
     ctx.fillText(`${spec.shortLabel} • ${spec.canvasLabel}`, canvasW / 2, footerCenterY + s(6));
+    ctx.restore();
   }
 
+  const targetSlots = slots.slice(0, totalNeeded);
   const loadedImages: (HTMLImageElement | null)[] = await Promise.all(
-    slots.slice(0, totalNeeded).map(
+    targetSlots.map(
       (slot) =>
         new Promise<HTMLImageElement | null>((resolve) => {
           if (!slot?.uri) return resolve(null);
@@ -924,18 +947,16 @@ export async function renderFinalStripCanvas(
   );
 
   for (let idx = 0; idx < totalNeeded; idx++) {
-    const slot = slots[idx];
+    const slot = targetSlots[idx];
     const img = loadedImages[idx];
 
     let colIdx = 0;
     let rowIdx = 0;
 
     if (cols === 1) {
-      // 2, 3, 4 Foto ke bawah
       colIdx = 0;
       rowIdx = idx;
     } else if (cols === 2) {
-      // 4 Foto (2 kiri, 2 kanan), 6 Foto (3 kiri, 3 kanan), 8 Foto (4 kiri, 4 kanan)
       colIdx = Math.floor(idx / rows);
       rowIdx = idx % rows;
     } else {
@@ -949,7 +970,15 @@ export async function renderFinalStripCanvas(
     ctx.save();
     ctx.beginPath();
     if (template.frameStyle === 'capturing_moments_oval') {
-      ctx.ellipse(x + photoW / 2, y + photoH / 2, photoW * 0.48, photoH * 0.46, 0, 0, Math.PI * 2);
+      ctx.ellipse(
+        x + photoW / 2,
+        y + photoH / 2,
+        photoW * 0.48,
+        photoH * 0.46,
+        0,
+        0,
+        Math.PI * 2
+      );
     } else if (template.frameStyle === 'denim_1989') {
       ctx.roundRect(x, y, photoW, photoH, s(22));
     } else {
@@ -961,13 +990,22 @@ export async function renderFinalStripCanvas(
     ctx.fillRect(x, y, photoW, photoH);
 
     if (img && slot) {
-      const zoom = slot.zoom || 1;
-      const baseScale = Math.max(photoW / img.width, photoH / img.height);
-      const drawW = img.width * baseScale * zoom;
-      const drawH = img.height * baseScale * zoom;
-      const centerX = (photoW - drawW) / 2 + slot.cropX * photoW;
-      const centerY = (photoH - drawH) / 2 + slot.cropY * photoH;
-      ctx.drawImage(img, x + centerX, y + centerY, drawW, drawH);
+      if (slot.cropBox) {
+        const cb = slot.cropBox;
+        const sx = Math.max(0, Math.min(img.width - 1, cb.x * img.width));
+        const sy = Math.max(0, Math.min(img.height - 1, cb.y * img.height));
+        const sw = Math.max(1, Math.min(img.width - sx, cb.width * img.width));
+        const sh = Math.max(1, Math.min(img.height - sy, cb.height * img.height));
+        ctx.drawImage(img, sx, sy, sw, sh, x, y, photoW, photoH);
+      } else {
+        const zoom = slot.zoom || 1;
+        const baseScale = Math.max(photoW / img.width, photoH / img.height);
+        const drawW = img.width * baseScale * zoom;
+        const drawH = img.height * baseScale * zoom;
+        const centerX = (photoW - drawW) / 2 + slot.cropX * photoW;
+        const centerY = (photoH - drawH) / 2 + slot.cropY * photoH;
+        ctx.drawImage(img, x + centerX, y + centerY, drawW, drawH);
+      }
     } else {
       ctx.fillStyle = 'rgba(255,255,255,0.45)';
       ctx.font = `bold ${s(20)}px sans-serif`;
