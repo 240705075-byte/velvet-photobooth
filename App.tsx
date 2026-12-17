@@ -20,6 +20,7 @@ import {
   Text,
   TextInput,
   TouchableOpacity,
+  useWindowDimensions,
   View,
 } from 'react-native';
 import { captureRef } from 'react-native-view-shot';
@@ -36,6 +37,20 @@ import {
 } from './utils/boothEngine';
 
 const USER_SESSION_KEY = '@velvet_photobooth_user_v1';
+
+const SCRIPT_TITLE_FONT: string | undefined = Platform.select({
+  web: "'Great Vibes', 'Dancing Script', cursive",
+  ios: 'Snell Roundhand',
+  android: 'serif',
+  default: 'serif',
+});
+
+const STYLISH_BODY_FONT: string | undefined = Platform.select({
+  web: "'Cormorant Garamond', 'Playfair Display', Georgia, serif",
+  ios: 'Georgia',
+  android: 'serif',
+  default: 'serif',
+});
 
 interface BoothUser {
   id: string;
@@ -94,15 +109,17 @@ class AppErrorBoundary extends React.Component<
       return (
         <SafeAreaView style={styles.maroonBg}>
           <View style={styles.authCenter}>
-            <View style={[styles.glassCard, liquidGlassBubblePanel]}>
+            <View style={[styles.glassCard, fullMaroonLiquidGoldEdge]}>
               <Text style={styles.heroHeading}>Pemulihan Aplikasi</Text>
               <Text style={styles.heroSub}>{this.state.errorMessage}</Text>
               <JellyPressBtn
                 motion="pulse"
-                style={[styles.liquidActionBtn, liquidGlassBubbleBtn]}
+                style={[styles.liquidActionBtn, goldAccentGlassBtn]}
                 onPress={this.handleRecover}
               >
-                <Text style={styles.liquidActionBtnText}>Muat Ulang & Reset Sesi</Text>
+                <Text numberOfLines={1} style={styles.goldBtnText}>
+                  Muat Ulang
+                </Text>
               </JellyPressBtn>
             </View>
           </View>
@@ -113,54 +130,83 @@ class AppErrorBoundary extends React.Component<
   }
 }
 
-const liquidGlassBubblePanel: any = Platform.select({
+// Liquid glass full maroon (tanpa gradasi warna) dengan sentuhan gold di bagian tepi/ujung
+const fullMaroonLiquidGoldEdge: any = Platform.select({
   web: {
-    backgroundColor: 'rgba(66, 6, 20, 0.62)',
-    backdropFilter: 'blur(24px) saturate(185%) contrast(106%)',
-    WebkitBackdropFilter: 'blur(24px) saturate(185%) contrast(106%)',
-    borderWidth: 1.4,
-    borderColor: 'rgba(255, 240, 212, 0.48)',
+    backgroundColor: 'rgba(62, 5, 18, 0.68)',
+    backdropFilter: 'blur(26px) saturate(185%)',
+    WebkitBackdropFilter: 'blur(26px) saturate(185%)',
+    borderWidth: 1.5,
+    borderColor: 'rgba(229, 193, 133, 0.72)',
     boxShadow:
-      'inset 0 1.5px 1.5px rgba(255, 255, 255, 0.55), inset 0 -10px 22px rgba(18, 1, 6, 0.52), 0 14px 32px rgba(0, 0, 0, 0.48)',
+      'inset 0 0 0 1px rgba(247, 231, 180, 0.38), inset 14px 0 16px -14px rgba(229, 193, 133, 0.42), inset -14px 0 16px -14px rgba(229, 193, 133, 0.42), 0 16px 36px rgba(0, 0, 0, 0.45)',
   },
   default: {
-    backgroundColor: 'rgba(62, 6, 19, 0.86)',
-    borderWidth: 1.4,
-    borderColor: 'rgba(255, 240, 212, 0.5)',
+    backgroundColor: 'rgba(62, 5, 18, 0.88)',
+    borderWidth: 1.5,
+    borderColor: 'rgba(229, 193, 133, 0.72)',
   },
 });
 
-const liquidGlassBubbleBtn: any = Platform.select({
+const fullMaroonBubbleGoldEdge: any = Platform.select({
   web: {
-    backgroundColor: 'rgba(98, 10, 30, 0.65)',
+    backgroundColor: 'rgba(84, 7, 24, 0.72)',
     backdropFilter: 'blur(18px) saturate(180%)',
     WebkitBackdropFilter: 'blur(18px) saturate(180%)',
-    borderWidth: 1.3,
-    borderColor: 'rgba(255, 244, 218, 0.62)',
+    borderWidth: 1.25,
+    borderColor: 'rgba(229, 193, 133, 0.65)',
     boxShadow:
-      'inset 0 2px 2px rgba(255, 255, 255, 0.52), inset 0 -6px 14px rgba(22, 1, 7, 0.45), 0 8px 20px rgba(0, 0, 0, 0.38)',
+      'inset 0 0 0 1px rgba(247, 231, 180, 0.26), 0 6px 16px rgba(0, 0, 0, 0.32)',
   },
   default: {
-    backgroundColor: 'rgba(92, 10, 28, 0.9)',
-    borderWidth: 1.3,
-    borderColor: 'rgba(255, 244, 218, 0.6)',
+    backgroundColor: 'rgba(84, 7, 24, 0.9)',
+    borderWidth: 1.25,
+    borderColor: 'rgba(229, 193, 133, 0.65)',
   },
 });
 
-const liquidJellyPillStyle: any = Platform.select({
+const goldAccentGlassBtn: any = Platform.select({
   web: {
-    backgroundColor: 'rgba(176, 22, 56, 0.78)',
-    backdropFilter: 'blur(16px) saturate(190%)',
-    WebkitBackdropFilter: 'blur(16px) saturate(190%)',
-    borderWidth: 1.4,
-    borderColor: 'rgba(255, 245, 216, 0.88)',
+    backgroundColor: '#E5C185',
+    backdropFilter: 'blur(16px) saturate(175%)',
+    WebkitBackdropFilter: 'blur(16px) saturate(175%)',
+    borderWidth: 1.5,
+    borderColor: '#FCE8C5',
     boxShadow:
-      'inset 0 2px 3px rgba(255, 255, 255, 0.62), inset 0 -5px 10px rgba(42, 1, 12, 0.4), 0 6px 18px rgba(145, 14, 42, 0.55)',
+      'inset 0 0 0 1px rgba(255, 250, 235, 0.65), 0 8px 20px rgba(0, 0, 0, 0.35)',
   },
   default: {
-    backgroundColor: '#9D112F',
-    borderWidth: 1.4,
-    borderColor: 'rgba(255, 245, 216, 0.85)',
+    backgroundColor: '#E5C185',
+    borderWidth: 1.5,
+    borderColor: '#FCE8C5',
+  },
+});
+
+const maroonGlassActionBtn: any = Platform.select({
+  web: {
+    backgroundColor: 'rgba(96, 8, 28, 0.82)',
+    backdropFilter: 'blur(18px) saturate(180%)',
+    WebkitBackdropFilter: 'blur(18px) saturate(180%)',
+    borderWidth: 1.35,
+    borderColor: 'rgba(229, 193, 133, 0.75)',
+    boxShadow:
+      'inset 0 0 0 1px rgba(247, 231, 180, 0.32), 0 8px 18px rgba(0, 0, 0, 0.35)',
+  },
+  default: {
+    backgroundColor: 'rgba(96, 8, 28, 0.92)',
+    borderWidth: 1.35,
+    borderColor: 'rgba(229, 193, 133, 0.75)',
+  },
+});
+
+const horizontalScrollClipFix: any = Platform.select({
+  web: {
+    overflowX: 'auto',
+    overflowY: 'visible',
+    paddingVertical: 10,
+  },
+  default: {
+    paddingVertical: 10,
   },
 });
 
@@ -326,24 +372,57 @@ function JellyPressBtn({
   motion?: MotionVariant;
 }) {
   const scaleAnim = useRef(new Animated.Value(1)).current;
+  const hoverLiftAnim = useRef(new Animated.Value(0)).current;
+  const [hovered, setHovered] = useState(false);
+
+  const animateHover = (toHovered: boolean) => {
+    setHovered(toHovered);
+    Animated.parallel([
+      Animated.spring(hoverLiftAnim, {
+        toValue: toHovered ? -2.5 : 0,
+        stiffness: 520,
+        damping: 24,
+        mass: 0.4,
+        useNativeDriver: true,
+      }),
+      Animated.spring(scaleAnim, {
+        toValue: toHovered ? 1.025 : 1,
+        stiffness: 520,
+        damping: 24,
+        mass: 0.4,
+        useNativeDriver: true,
+      }),
+    ]).start();
+  };
 
   const handlePressIn = () => {
     Animated.spring(scaleAnim, {
-      toValue: motion === 'pulse' ? 0.96 : 0.95,
-      stiffness: 700,
-      damping: 26,
+      toValue: motion === 'pulse' ? 0.94 : 0.93,
+      stiffness: 760,
+      damping: 24,
       mass: 0.35,
       useNativeDriver: true,
     }).start();
   };
 
   const handlePressOut = () => {
-    Animated.timing(scaleAnim, {
-      toValue: 1,
-      duration: 90,
+    Animated.spring(scaleAnim, {
+      toValue: hovered ? 1.025 : 1,
+      stiffness: 620,
+      damping: 24,
+      mass: 0.35,
       useNativeDriver: true,
     }).start();
   };
+
+  const webHoverStyle: any =
+    Platform.OS === 'web' && hovered
+      ? {
+          borderColor: '#FCE8C5',
+          boxShadow:
+            'inset 0 0 0 1.5px rgba(252, 232, 197, 0.75), 0 10px 22px rgba(229, 193, 133, 0.22)',
+        }
+      : {};
 
   return (
     <TouchableOpacity
@@ -352,39 +431,71 @@ function JellyPressBtn({
       onPressIn={handlePressIn}
       onPressOut={handlePressOut}
       onPress={onPress}
+      {...(Platform.OS === 'web'
+        ? ({
+            onMouseEnter: () => animateHover(true),
+            onMouseLeave: () => animateHover(false),
+          } as any)
+        : {})}
     >
-      <Animated.View style={[style, { transform: [{ scale: scaleAnim }] }]}>
+      <Animated.View
+        style={[
+          style,
+          webHoverStyle,
+          {
+            transform: [{ translateY: hoverLiftAnim }, { scale: scaleAnim }],
+          },
+        ]}
+      >
         {children}
       </Animated.View>
     </TouchableOpacity>
   );
 }
 
-function VelvetBrandLogo({ size = 'md' }: { size?: 'sm' | 'md' }) {
-  const isSmall = size === 'sm';
+function VelvetBrandLogo({
+  size = 'md',
+  isDesktop = false,
+}: {
+  size?: 'sm' | 'md';
+  isDesktop?: boolean;
+}) {
+  const largeMode = size === 'md' || isDesktop;
   return (
-    <View style={[styles.logoRow, isSmall && { gap: 8 }]}>
+    <View style={[styles.logoRow, largeMode ? { gap: 12 } : { gap: 9 }]}>
       <View
         style={[
           styles.logoEmblemBox,
-          liquidGlassBubbleBtn,
-          isSmall && { width: 36, height: 36, borderRadius: 999 },
+          goldAccentGlassBtn,
+          largeMode
+            ? { width: 54, height: 54, borderRadius: 999 }
+            : { width: 44, height: 44, borderRadius: 999 },
         ]}
       >
-        <Text style={[styles.logoMonogramText, isSmall && { fontSize: 13 }]}>VP</Text>
-      </View>
-      <View style={{ flexShrink: 1 }}>
         <Text
           numberOfLines={1}
-          style={[styles.logoBrandTitle, isSmall && { fontSize: 13.5, letterSpacing: 0.6 }]}
+          style={[styles.logoMonogramText, largeMode && { fontSize: 20, lineHeight: 28 }]}
         >
-          VELVET PHOTOBOOTH
+          VP
+        </Text>
+      </View>
+      <View style={{ flex: 1, paddingVertical: 4 }}>
+        <Text
+          numberOfLines={1}
+          style={[
+            styles.logoBrandTitle,
+            largeMode
+              ? { fontSize: 24, lineHeight: 38, paddingVertical: 2 }
+              : { fontSize: 20, lineHeight: 34, paddingVertical: 2 },
+          ]}
+        >
+          Velvet Photobooth
         </Text>
         <Text
           numberOfLines={1}
-          style={[styles.logoBrandTagline, isSmall && { fontSize: 9, letterSpacing: 1 }]}
+          style={[styles.logoBrandTagline, largeMode && { fontSize: 10.5, letterSpacing: 1.2 }]}
         >
-          DARK MAROON STUDIO
+          MAROON & GOLD STUDIO
         </Text>
       </View>
     </View>
@@ -492,16 +603,19 @@ const TAB_KEYS: ('home' | 'gallery' | 'menu' | 'profile')[] = [
 ];
 
 const LAYOUT_OPTIONS: { id: LayoutMode; title: string; sub: string; count: number }[] = [
-  { id: '2_foto', title: '2 Foto', sub: '1 Kolom (2)', count: 2 },
-  { id: '3_foto', title: '3 Foto', sub: '1 Kolom (3)', count: 3 },
-  { id: '4_foto', title: '4 Foto', sub: '1 Kolom (4)', count: 4 },
-  { id: '6_foto', title: '6 Foto', sub: '3 Kiri • 3 Kanan', count: 6 },
-  { id: '8_foto', title: '8 Foto', sub: '4 Kiri • 4 Kanan', count: 8 },
+  { id: '2_foto', title: '2 Foto', sub: '1 Kolom', count: 2 },
+  { id: '3_foto', title: '3 Foto', sub: '1 Kolom', count: 3 },
+  { id: '4_foto', title: '4 Foto', sub: '1 Kolom', count: 4 },
+  { id: '6_foto', title: '6 Foto', sub: '2 Kolom', count: 6 },
+  { id: '8_foto', title: '8 Foto', sub: '2 Kolom', count: 8 },
 ];
 
 const FLASH_MODES: FlashMode[] = ['off', 'on', 'auto'];
 
 function VelvetBoothContent() {
+  const { width: windowWidth } = useWindowDimensions();
+  const isDesktopLayout = windowWidth >= 900;
+
   const [screen, setScreen] = useState<'auth' | 'studio' | 'admin'>('auth');
   const [authMode, setAuthMode] = useState<'login' | 'register'>('login');
   const [currentUser, setCurrentUser] = useState<BoothUser | null>(null);
@@ -514,7 +628,9 @@ function VelvetBoothContent() {
   const [authError, setAuthError] = useState<string | null>(null);
 
   const loginEntranceOpacity = useRef(new Animated.Value(0)).current;
-  const loginEntranceTranslateY = useRef(new Animated.Value(20)).current;
+  const loginEntranceTranslateY = useRef(new Animated.Value(42)).current;
+  const loginEntranceScale = useRef(new Animated.Value(0.9)).current;
+  const loginShimmerAnim = useRef(new Animated.Value(-260)).current;
 
   const shutterBtnPressScale = useRef(new Animated.Value(1)).current;
   const shutterIconRotate = useRef(new Animated.Value(0)).current;
@@ -587,8 +703,14 @@ function VelvetBoothContent() {
 
   useEffect(() => {
     if (Platform.OS === 'web' && typeof document !== 'undefined') {
-      const styleId = 'velvet-web-autofill-fix';
+      const styleId = 'velvet-web-fonts-and-autofill';
       if (!document.getElementById(styleId)) {
+        const linkEl = document.createElement('link');
+        linkEl.rel = 'stylesheet';
+        linkEl.href =
+          'https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600;1,700&family=Dancing+Script:wght@700&family=Great+Vibes&display=swap';
+        document.head.appendChild(linkEl);
+
         const styleEl = document.createElement('style');
         styleEl.id = styleId;
         styleEl.textContent = `
@@ -597,9 +719,9 @@ function VelvetBoothContent() {
           input:-webkit-autofill:focus,
           textarea:-webkit-autofill,
           select:-webkit-autofill {
-            -webkit-box-shadow: 0 0 0px 1000px #160105 inset !important;
-            -webkit-text-fill-color: #FFFFFF !important;
-            caret-color: #FFFFFF !important;
+            -webkit-box-shadow: 0 0 0px 1000px #280209 inset !important;
+            -webkit-text-fill-color: #F7E7B4 !important;
+            caret-color: #E5C185 !important;
             transition: background-color 5000s ease-in-out 0s;
           }
         `;
@@ -611,16 +733,37 @@ function VelvetBoothContent() {
   useEffect(() => {
     if (screen === 'auth' || !currentUser) {
       loginEntranceOpacity.setValue(0);
-      loginEntranceTranslateY.setValue(18);
+      loginEntranceTranslateY.setValue(42);
+      loginEntranceScale.setValue(0.9);
+      loginShimmerAnim.setValue(-260);
+
       Animated.parallel([
         Animated.timing(loginEntranceOpacity, {
           toValue: 1,
-          duration: 240,
+          duration: 460,
           useNativeDriver: true,
         }),
-        Animated.timing(loginEntranceTranslateY, {
+        Animated.spring(loginEntranceTranslateY, {
           toValue: 0,
-          duration: 240,
+          stiffness: 220,
+          damping: 18,
+          mass: 0.85,
+          useNativeDriver: true,
+        }),
+        Animated.spring(loginEntranceScale, {
+          toValue: 1,
+          stiffness: 240,
+          damping: 17,
+          mass: 0.8,
+          useNativeDriver: true,
+        }),
+      ]).start();
+
+      Animated.sequence([
+        Animated.delay(220),
+        Animated.timing(loginShimmerAnim, {
+          toValue: 480,
+          duration: 850,
           useNativeDriver: true,
         }),
       ]).start();
@@ -661,29 +804,16 @@ function VelvetBoothContent() {
     setFrontScreenFlashActive(shouldLightFront);
   }, [facing, flashMode, screen, studioTab]);
 
+  // Saat awal buka: selalu tampilkan halaman login/auth dulu, lalu setelah login langsung masuk ke studio
   useEffect(() => {
     (async () => {
       try {
-        const savedJson = await AsyncStorage.getItem(USER_SESSION_KEY);
-        if (savedJson) {
-          const parsedUser = JSON.parse(savedJson) as BoothUser;
-          if (parsedUser?.id) {
-            setCurrentUser(parsedUser);
-            if (parsedUser.role === 'admin') {
-              setScreen('admin');
-            } else {
-              currentTabIdxRef.current = 0;
-              setStudioTab('home');
-              setIsMirrored(false);
-              mirrorRef.current = false;
-              setScreen('studio');
-              loadUserPrints(parsedUser.id);
-            }
-          }
-        }
+        await AsyncStorage.removeItem(USER_SESSION_KEY);
       } catch {
-        setScreen('auth');
+        // Abaikan error pembersihan sesi awal
       } finally {
+        setCurrentUser(null);
+        setScreen('auth');
         setSessionReady(true);
       }
     })();
@@ -695,28 +825,46 @@ function VelvetBoothContent() {
     tabAnimX.setValue(currentTabIdxRef.current * w);
   }, [barWidth]);
 
-  const moveLiquidPillDirect = (idx: number) => {
+  const moveLiquidPillSmooth = (idx: number) => {
     const w = Math.max(60, (barWidthRef.current - 16) / 4);
     tabAnimX.stopAnimation();
     tabScaleX.stopAnimation();
     tabScaleY.stopAnimation();
 
     Animated.parallel([
-      Animated.timing(tabAnimX, {
+      Animated.spring(tabAnimX, {
         toValue: idx * w,
-        duration: 110,
+        stiffness: 420,
+        damping: 26,
+        mass: 0.45,
         useNativeDriver: true,
       }),
-      Animated.timing(tabScaleX, {
-        toValue: 1,
-        duration: 100,
-        useNativeDriver: true,
-      }),
-      Animated.timing(tabScaleY, {
-        toValue: 1,
-        duration: 100,
-        useNativeDriver: true,
-      }),
+      Animated.sequence([
+        Animated.timing(tabScaleX, {
+          toValue: 1.09,
+          duration: 85,
+          useNativeDriver: true,
+        }),
+        Animated.spring(tabScaleX, {
+          toValue: 1,
+          stiffness: 480,
+          damping: 22,
+          useNativeDriver: true,
+        }),
+      ]),
+      Animated.sequence([
+        Animated.timing(tabScaleY, {
+          toValue: 0.91,
+          duration: 85,
+          useNativeDriver: true,
+        }),
+        Animated.spring(tabScaleY, {
+          toValue: 1,
+          stiffness: 480,
+          damping: 22,
+          useNativeDriver: true,
+        }),
+      ]),
     ]).start();
   };
 
@@ -727,7 +875,7 @@ function VelvetBoothContent() {
     if (nextTab === 'gallery' && currentUser) {
       loadUserPrints(currentUser.id);
     }
-    moveLiquidPillDirect(idx);
+    moveLiquidPillSmooth(idx);
   };
 
   const snapBottomBarOnRelease = (dx: number) => {
@@ -742,7 +890,7 @@ function VelvetBoothContent() {
     if (targetTab === 'gallery' && currentUser) {
       loadUserPrints(currentUser.id);
     }
-    moveLiquidPillDirect(targetIdx);
+    moveLiquidPillSmooth(targetIdx);
   };
 
   const bottomBarPanResponder = useRef(
@@ -754,12 +902,12 @@ function VelvetBoothContent() {
         tabScaleY.stopAnimation();
         Animated.parallel([
           Animated.timing(tabScaleX, {
-            toValue: 1.06,
+            toValue: 1.1,
             duration: 90,
             useNativeDriver: true,
           }),
           Animated.timing(tabScaleY, {
-            toValue: 0.94,
+            toValue: 0.9,
             duration: 90,
             useNativeDriver: true,
           }),
@@ -921,16 +1069,12 @@ function VelvetBoothContent() {
         const typedUser = foundUser as BoothUser;
         await AsyncStorage.setItem(USER_SESSION_KEY, JSON.stringify(typedUser));
         setCurrentUser(typedUser);
-        if (typedUser.role === 'admin') {
-          setScreen('admin');
-          loadAdminData();
-        } else {
-          setIsMirrored(false);
-          mirrorRef.current = false;
-          switchStudioTabSmooth('home');
-          setScreen('studio');
-          loadUserPrints(typedUser.id);
-        }
+        setIsMirrored(false);
+        mirrorRef.current = false;
+        currentTabIdxRef.current = 0;
+        setStudioTab('home');
+        setScreen('studio');
+        loadUserPrints(typedUser.id);
       }
     } catch (err: any) {
       setAuthError('Gagal terhubung ke server: ' + (err.message || 'Coba beberapa saat lagi.'));
@@ -1302,8 +1446,8 @@ function VelvetBoothContent() {
   if (!sessionReady) {
     return (
       <SafeAreaView style={styles.maroonBg}>
-        <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
-          <VelvetBrandLogo size="md" />
+        <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', padding: 20 }}>
+          <VelvetBrandLogo size="md" isDesktop={isDesktopLayout} />
           <ActivityIndicator size="large" color="#E5C185" style={{ marginTop: 18 }} />
         </View>
       </SafeAreaView>
@@ -1317,31 +1461,44 @@ function VelvetBoothContent() {
           <Animated.View
             style={[
               styles.glassCard,
-              liquidGlassBubblePanel,
+              fullMaroonLiquidGoldEdge,
               {
                 opacity: loginEntranceOpacity,
-                transform: [{ translateY: loginEntranceTranslateY }],
+                transform: [
+                  { translateY: loginEntranceTranslateY },
+                  { scale: loginEntranceScale },
+                ],
               },
             ]}
           >
+            <Animated.View
+              pointerEvents="none"
+              style={[
+                styles.loginShimmerBeam,
+                { transform: [{ translateX: loginShimmerAnim }, { rotate: '22deg' }] },
+              ]}
+            />
+
             <View style={{ marginBottom: 18 }}>
-              <VelvetBrandLogo size="md" />
+              <VelvetBrandLogo size="md" isDesktop={isDesktopLayout} />
             </View>
 
-            <Text style={styles.heroHeading}>
+            <Text numberOfLines={1} adjustsFontSizeToFit style={styles.heroHeading}>
               {authMode === 'login' ? 'Masuk ke Studio' : 'Buat Akun Baru'}
             </Text>
             <Text style={styles.heroSub}>
-              Silakan masuk terlebih dahulu untuk mengakses kamera, frame, dan galeri cetakmu.
+              Akses kamera 1:1, pilihan frame, dan galeri cetak pribadi.
             </Text>
 
             {authMode === 'register' && (
               <>
-                <Text style={styles.inputLabel}>Nama Lengkap</Text>
+                <Text numberOfLines={1} style={styles.inputLabel}>
+                  Nama Lengkap
+                </Text>
                 <TextInput
                   style={styles.glassInput}
                   placeholder="Nama lengkap..."
-                  placeholderTextColor="#B87A86"
+                  placeholderTextColor="rgba(229,193,133,0.45)"
                   value={nameInput}
                   onChangeText={(val) => {
                     setNameInput(val);
@@ -1351,11 +1508,13 @@ function VelvetBoothContent() {
               </>
             )}
 
-            <Text style={styles.inputLabel}>Email</Text>
+            <Text numberOfLines={1} style={styles.inputLabel}>
+              Email
+            </Text>
             <TextInput
               style={styles.glassInput}
               placeholder="nama@email.com"
-              placeholderTextColor="#B87A86"
+              placeholderTextColor="rgba(229,193,133,0.45)"
               autoCapitalize="none"
               value={emailInput}
               onChangeText={(val) => {
@@ -1364,11 +1523,13 @@ function VelvetBoothContent() {
               }}
             />
 
-            <Text style={styles.inputLabel}>Kata Sandi</Text>
+            <Text numberOfLines={1} style={styles.inputLabel}>
+              Kata Sandi
+            </Text>
             <TextInput
               style={styles.glassInput}
               placeholder="Masukkan kata sandi..."
-              placeholderTextColor="#B87A86"
+              placeholderTextColor="rgba(229,193,133,0.45)"
               secureTextEntry
               value={passwordInput}
               onChangeText={(val) => {
@@ -1385,16 +1546,12 @@ function VelvetBoothContent() {
 
             <JellyPressBtn
               motion="pulse"
-              style={[styles.liquidActionBtn, liquidGlassBubbleBtn]}
+              style={[styles.liquidActionBtn, goldAccentGlassBtn]}
               disabled={authLoading}
               onPress={handleAuthSubmit}
             >
-              <Text style={styles.liquidActionBtnText}>
-                {authLoading
-                  ? 'Memproses...'
-                  : authMode === 'login'
-                  ? 'Masuk Sekarang'
-                  : 'Daftar & Masuk'}
+              <Text numberOfLines={1} style={styles.goldBtnText}>
+                {authLoading ? 'Memproses...' : authMode === 'login' ? 'Masuk' : 'Daftar'}
               </Text>
             </JellyPressBtn>
 
@@ -1407,14 +1564,14 @@ function VelvetBoothContent() {
               }}
             >
               <Text style={styles.switchAuthText}>
-                {authMode === 'login'
-                  ? 'Belum punya akun? Daftar di sini'
-                  : 'Sudah punya akun? Masuk di sini'}
+                {authMode === 'login' ? 'Belum punya akun? Daftar' : 'Sudah punya akun? Masuk'}
               </Text>
             </JellyPressBtn>
           </Animated.View>
 
-          <Text style={styles.creditFooterText}>By : Muhammad Naufal</Text>
+          <Text numberOfLines={1} style={styles.creditFooterText}>
+            By : Muhammad Naufal
+          </Text>
         </ScrollView>
       </SafeAreaView>
     );
@@ -1423,40 +1580,46 @@ function VelvetBoothContent() {
   if (screen === 'admin' && currentUser.role === 'admin') {
     return (
       <SafeAreaView style={styles.maroonBg}>
-        <View style={[styles.topNavGlass, liquidGlassBubblePanel]}>
-          <View style={{ flex: 1, paddingRight: 10 }}>
-            <VelvetBrandLogo size="sm" />
+        <View style={[styles.topNavGlass, fullMaroonLiquidGoldEdge]}>
+          <View style={{ flex: 1, paddingRight: 8 }}>
+            <VelvetBrandLogo size="sm" isDesktop={isDesktopLayout} />
             <Text numberOfLines={1} style={styles.navSub}>
-              Control Center • {currentUser.name}
+              Admin • {currentUser.name}
             </Text>
           </View>
-          <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
+          <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
             <JellyPressBtn
               motion="tilt"
-              style={[styles.glassPillBtn, liquidGlassBubbleBtn]}
+              style={[styles.glassPillBtn, goldAccentGlassBtn]}
               onPress={() => setScreen('studio')}
             >
-              <Ionicons name="camera" size={16} color="#E5C185" />
-              <Text style={styles.glassPillText}>Studio</Text>
+              <Ionicons name="camera" size={15} color="#2C020A" />
+              <Text numberOfLines={1} style={styles.goldBtnText}>
+                Studio
+              </Text>
             </JellyPressBtn>
             <JellyPressBtn
               motion="pulse"
-              style={[styles.glassPillBtn, liquidGlassBubbleBtn, { borderColor: '#F87171' }]}
+              style={[styles.glassPillBtn, maroonGlassActionBtn, { borderColor: '#FCA5A5' }]}
               onPress={handleLogout}
             >
-              <Ionicons name="log-out-outline" size={16} color="#FCA5A5" />
+              <Ionicons name="log-out-outline" size={15} color="#FCA5A5" />
             </JellyPressBtn>
           </View>
         </View>
 
         <View style={styles.statsRow}>
-          <View style={[styles.statGlassBox, liquidGlassBubblePanel]}>
+          <View style={[styles.statGlassBox, fullMaroonLiquidGoldEdge]}>
             <Text style={styles.statNum}>{adminPrints.length}</Text>
-            <Text style={styles.statLbl}>Total Strip User</Text>
+            <Text numberOfLines={1} style={styles.statLbl}>
+              Strip User
+            </Text>
           </View>
-          <View style={[styles.statGlassBox, liquidGlassBubblePanel]}>
+          <View style={[styles.statGlassBox, fullMaroonLiquidGoldEdge]}>
             <Text style={styles.statNum}>{adminUsers.length}</Text>
-            <Text style={styles.statLbl}>Akun Terdaftar</Text>
+            <Text numberOfLines={1} style={styles.statLbl}>
+              Akun
+            </Text>
           </View>
         </View>
 
@@ -1465,23 +1628,39 @@ function VelvetBoothContent() {
             motion="bounce"
             style={[
               styles.adminTab,
-              liquidGlassBubbleBtn,
-              adminTab === 'gallery' && styles.adminTabActive,
+              maroonGlassActionBtn,
+              adminTab === 'gallery' && goldAccentGlassBtn,
             ]}
             onPress={() => setAdminTab('gallery')}
           >
-            <Text style={styles.adminTabText}>Galeri ({adminPrints.length})</Text>
+            <Text
+              numberOfLines={1}
+              style={[
+                styles.adminTabText,
+                adminTab === 'gallery' && { color: '#2C020A', fontWeight: '800' },
+              ]}
+            >
+              Galeri ({adminPrints.length})
+            </Text>
           </JellyPressBtn>
           <JellyPressBtn
             motion="bounce"
             style={[
               styles.adminTab,
-              liquidGlassBubbleBtn,
-              adminTab === 'users' && styles.adminTabActive,
+              maroonGlassActionBtn,
+              adminTab === 'users' && goldAccentGlassBtn,
             ]}
             onPress={() => setAdminTab('users')}
           >
-            <Text style={styles.adminTabText}>Akun ({adminUsers.length})</Text>
+            <Text
+              numberOfLines={1}
+              style={[
+                styles.adminTabText,
+                adminTab === 'users' && { color: '#2C020A', fontWeight: '800' },
+              ]}
+            >
+              Akun ({adminUsers.length})
+            </Text>
           </JellyPressBtn>
         </View>
 
@@ -1490,62 +1669,80 @@ function VelvetBoothContent() {
         ) : adminTab === 'gallery' ? (
           <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40 }}>
             {adminPrints.map((item) => (
-              <View key={item.id} style={[styles.adminPrintCard, liquidGlassBubblePanel]}>
+              <View key={item.id} style={[styles.adminPrintCard, fullMaroonLiquidGoldEdge]}>
                 <Image
                   source={{ uri: item.image_url }}
                   style={styles.adminStripThumb}
                   resizeMode="contain"
                 />
                 <View style={{ flex: 1 }}>
-                  <Text style={styles.adminUserBadge}>👤 {item.user_name}</Text>
-                  <Text style={styles.adminStripTitle}>{item.strip_theme}</Text>
-                  <Text style={styles.adminMeta}>Layout: {item.layout_mode}</Text>
-                  <Text style={styles.adminMeta}>Filter: {item.filter_name}</Text>
-                  <View style={{ flexDirection: 'row', gap: 10, marginTop: 10 }}>
+                  <Text numberOfLines={1} style={styles.adminUserBadge}>
+                    {item.user_name}
+                  </Text>
+                  <Text numberOfLines={1} style={styles.adminStripTitle}>
+                    {item.strip_theme}
+                  </Text>
+                  <Text numberOfLines={1} style={styles.adminMeta}>
+                    Layout: {item.layout_mode}
+                  </Text>
+                  <Text numberOfLines={1} style={styles.adminMeta}>
+                    Filter: {item.filter_name}
+                  </Text>
+                  <View style={{ flexDirection: 'row', gap: 8, marginTop: 10 }}>
                     <JellyPressBtn
                       motion="bounce"
-                      style={[styles.glassPillBtn, liquidGlassBubbleBtn]}
+                      style={[styles.glassPillBtn, goldAccentGlassBtn]}
                       onPress={() => Linking.openURL(item.image_url)}
                     >
-                      <Text style={styles.glassPillText}>Unduh HD</Text>
+                      <Text numberOfLines={1} style={styles.goldBtnText}>
+                        Unduh
+                      </Text>
                     </JellyPressBtn>
                     <JellyPressBtn
                       motion="pulse"
                       style={styles.dangerSmallBtn}
                       onPress={() => deleteAdminPrint(item.id)}
                     >
-                      <Text style={styles.dangerSmallBtnText}>Hapus</Text>
+                      <Text numberOfLines={1} style={styles.dangerSmallBtnText}>
+                        Hapus
+                      </Text>
                     </JellyPressBtn>
                   </View>
                 </View>
               </View>
             ))}
-            <Text style={styles.creditFooterText}>By : Muhammad Naufal</Text>
+            <Text numberOfLines={1} style={styles.creditFooterText}>
+              By : Muhammad Naufal
+            </Text>
           </ScrollView>
         ) : (
           <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40 }}>
             {adminUsers.map((u) => (
-              <View key={u.id} style={[styles.adminUserRow, liquidGlassBubblePanel]}>
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.adminStripTitle}>
+              <View key={u.id} style={[styles.adminUserRow, fullMaroonLiquidGoldEdge]}>
+                <View style={{ flex: 1, paddingRight: 8 }}>
+                  <Text numberOfLines={1} style={styles.adminStripTitle}>
                     {u.name} {u.role === 'admin' ? '👑' : ''}
                   </Text>
-                  <Text style={styles.adminMeta}>{u.email}</Text>
+                  <Text numberOfLines={1} style={styles.adminMeta}>
+                    {u.email}
+                  </Text>
                 </View>
                 {u.role !== 'admin' && (
                   <JellyPressBtn
                     motion="bounce"
-                    style={[styles.glassPillBtn, liquidGlassBubbleBtn]}
+                    style={[styles.glassPillBtn, goldAccentGlassBtn]}
                     onPress={() => toggleUserStatus(u)}
                   >
-                    <Text style={styles.glassPillText}>
+                    <Text numberOfLines={1} style={styles.goldBtnText}>
                       {u.is_active ? 'Blokir' : 'Aktifkan'}
                     </Text>
                   </JellyPressBtn>
                 )}
               </View>
             ))}
-            <Text style={styles.creditFooterText}>By : Muhammad Naufal</Text>
+            <Text numberOfLines={1} style={styles.creditFooterText}>
+              By : Muhammad Naufal
+            </Text>
           </ScrollView>
         )}
       </SafeAreaView>
@@ -1554,652 +1751,918 @@ function VelvetBoothContent() {
 
   return (
     <SafeAreaView style={styles.maroonBg}>
-      <View style={{ flex: 1 }}>
-        <View style={[styles.topNavGlass, liquidGlassBubblePanel]}>
-          <View style={{ flex: 1, paddingRight: 10 }}>
-            <VelvetBrandLogo size="sm" />
-            <Text numberOfLines={1} style={styles.navSub}>
-              {currentUser.name} • 1:1 • Slot {filledCount}/{totalSlotsNeeded}
-            </Text>
-          </View>
-          <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
-            {currentUser.role === 'admin' && (
+      <View style={[styles.mainShell, isDesktopLayout && styles.mainShellDesktop]}>
+        {isDesktopLayout && (
+          <View style={[styles.desktopSidebar, fullMaroonLiquidGoldEdge]}>
+            <VelvetBrandLogo size="md" isDesktop={true} />
+
+            <View style={[styles.sidebarUserBadge, fullMaroonBubbleGoldEdge]}>
+              <Ionicons name="sparkles" size={15} color="#E5C185" />
+              <Text numberOfLines={1} style={styles.sidebarUserText}>
+                {currentUser.name} • Slot {filledCount}/{totalSlotsNeeded}
+              </Text>
+            </View>
+
+            <View style={{ gap: 10, marginTop: 8 }}>
               <JellyPressBtn
-                motion="tilt"
-                style={[styles.headerActionBtn, liquidGlassBubbleBtn]}
-                onPress={() => setScreen('admin')}
+                motion="bounce"
+                style={[
+                  styles.sidebarNavBtn,
+                  studioTab === 'home' ? goldAccentGlassBtn : fullMaroonBubbleGoldEdge,
+                ]}
+                onPress={() => switchStudioTabSmooth('home')}
               >
-                <Ionicons name="shield-checkmark" size={16} color="#E5C185" />
-                <Text style={styles.headerActionBtnText}>Admin</Text>
+                <Ionicons
+                  name={studioTab === 'home' ? 'home' : 'home-outline'}
+                  size={20}
+                  color={studioTab === 'home' ? '#2C020A' : '#E5C185'}
+                />
+                <Text
+                  numberOfLines={1}
+                  style={[
+                    styles.sidebarNavText,
+                    studioTab === 'home' && { color: '#2C020A', fontWeight: '800' },
+                  ]}
+                >
+                  Home Studio
+                </Text>
               </JellyPressBtn>
-            )}
-            <JellyPressBtn
-              motion="pulse"
-              style={[styles.headerActionBtn, liquidGlassBubbleBtn]}
-              onPress={resetAllPhotos}
-            >
-              <Ionicons name="refresh" size={16} color="#FCE8C5" />
-              <Text style={styles.headerActionBtnText}>Reset</Text>
-            </JellyPressBtn>
+
+              <JellyPressBtn
+                motion="bounce"
+                style={[
+                  styles.sidebarNavBtn,
+                  studioTab === 'gallery' ? goldAccentGlassBtn : fullMaroonBubbleGoldEdge,
+                ]}
+                onPress={() => switchStudioTabSmooth('gallery')}
+              >
+                <Ionicons
+                  name={studioTab === 'gallery' ? 'images' : 'images-outline'}
+                  size={20}
+                  color={studioTab === 'gallery' ? '#2C020A' : '#E5C185'}
+                />
+                <Text
+                  numberOfLines={1}
+                  style={[
+                    styles.sidebarNavText,
+                    studioTab === 'gallery' && { color: '#2C020A', fontWeight: '800' },
+                  ]}
+                >
+                  Galeri ({myPrints.length})
+                </Text>
+              </JellyPressBtn>
+
+              <JellyPressBtn
+                motion="bounce"
+                style={[
+                  styles.sidebarNavBtn,
+                  studioTab === 'menu' ? goldAccentGlassBtn : fullMaroonBubbleGoldEdge,
+                ]}
+                onPress={() => switchStudioTabSmooth('menu')}
+              >
+                <Ionicons
+                  name={studioTab === 'menu' ? 'grid' : 'grid-outline'}
+                  size={20}
+                  color={studioTab === 'menu' ? '#2C020A' : '#E5C185'}
+                />
+                <Text
+                  numberOfLines={1}
+                  style={[
+                    styles.sidebarNavText,
+                    studioTab === 'menu' && { color: '#2C020A', fontWeight: '800' },
+                  ]}
+                >
+                  Menu Kontrol
+                </Text>
+              </JellyPressBtn>
+
+              <JellyPressBtn
+                motion="bounce"
+                style={[
+                  styles.sidebarNavBtn,
+                  studioTab === 'profile' ? goldAccentGlassBtn : fullMaroonBubbleGoldEdge,
+                ]}
+                onPress={() => switchStudioTabSmooth('profile')}
+              >
+                <Ionicons
+                  name={studioTab === 'profile' ? 'person' : 'person-outline'}
+                  size={20}
+                  color={studioTab === 'profile' ? '#2C020A' : '#E5C185'}
+                />
+                <Text
+                  numberOfLines={1}
+                  style={[
+                    styles.sidebarNavText,
+                    studioTab === 'profile' && { color: '#2C020A', fontWeight: '800' },
+                  ]}
+                >
+                  Profil
+                </Text>
+              </JellyPressBtn>
+            </View>
+
+            <View style={{ marginTop: 'auto', gap: 10, paddingTop: 18 }}>
+              {currentUser.role === 'admin' && (
+                <JellyPressBtn
+                  motion="tilt"
+                  style={[styles.glassPillBtn, maroonGlassActionBtn, { justifyContent: 'center' }]}
+                  onPress={() => setScreen('admin')}
+                >
+                  <Ionicons name="shield-checkmark" size={16} color="#E5C185" />
+                  <Text numberOfLines={1} style={styles.glassPillText}>
+                    Panel Admin
+                  </Text>
+                </JellyPressBtn>
+              )}
+              <JellyPressBtn
+                motion="pulse"
+                style={[styles.glassPillBtn, goldAccentGlassBtn, { justifyContent: 'center' }]}
+                onPress={resetAllPhotos}
+              >
+                <Ionicons name="refresh" size={16} color="#2C020A" />
+                <Text numberOfLines={1} style={styles.goldBtnText}>
+                  Reset Slot
+                </Text>
+              </JellyPressBtn>
+            </View>
           </View>
-        </View>
+        )}
 
         <View style={{ flex: 1 }}>
-          {studioTab === 'home' && (
-            <ScrollView contentContainerStyle={{ padding: 14, paddingBottom: 30 }}>
-              <View style={[styles.glassPanel, liquidGlassBubblePanel]}>
-                <View style={styles.cameraControlsTop}>
-                  <View style={[styles.switchPillBox, liquidGlassBubbleBtn]}>
-                    <Text style={styles.controlChipText}>
-                      Mirror {isMirrored ? 'ON' : 'OFF'}
+          {!isDesktopLayout && (
+            <View style={[styles.topNavGlass, fullMaroonLiquidGoldEdge]}>
+              <View style={{ flex: 1, paddingRight: 8 }}>
+                <VelvetBrandLogo size="sm" isDesktop={false} />
+                <Text numberOfLines={1} style={styles.navSub}>
+                  {currentUser.name} • Slot {filledCount}/{totalSlotsNeeded}
+                </Text>
+              </View>
+              <View style={{ flexDirection: 'row', gap: 7, alignItems: 'center' }}>
+                {currentUser.role === 'admin' && (
+                  <JellyPressBtn
+                    motion="tilt"
+                    style={[styles.headerActionBtn, maroonGlassActionBtn]}
+                    onPress={() => setScreen('admin')}
+                  >
+                    <Ionicons name="shield-checkmark" size={14} color="#E5C185" />
+                    <Text numberOfLines={1} style={styles.headerActionBtnText}>
+                      Admin
                     </Text>
+                  </JellyPressBtn>
+                )}
+                <JellyPressBtn
+                  motion="pulse"
+                  style={[styles.headerActionBtn, goldAccentGlassBtn]}
+                  onPress={resetAllPhotos}
+                >
+                  <Ionicons name="refresh" size={14} color="#2C020A" />
+                  <Text numberOfLines={1} style={styles.goldBtnText}>
+                    Reset
+                  </Text>
+                </JellyPressBtn>
+              </View>
+            </View>
+          )}
+
+          <View style={{ flex: 1 }}>
+            {studioTab === 'home' && (
+              <ScrollView contentContainerStyle={styles.studioScrollContent}>
+                <View style={[styles.studioGrid, isDesktopLayout && styles.studioGridDesktop]}>
+                  <View
+                    style={[
+                      styles.glassPanel,
+                      fullMaroonLiquidGoldEdge,
+                      isDesktopLayout && { flex: 1.05 },
+                    ]}
+                  >
+                    <View style={styles.cameraControlsTop}>
+                      <View style={[styles.switchPillBox, fullMaroonBubbleGoldEdge]}>
+                        <Text numberOfLines={1} style={styles.controlChipText}>
+                          Mirror
+                        </Text>
+                        <Switch
+                          value={isMirrored}
+                          onValueChange={handleSwitchMirror}
+                          trackColor={{ false: 'rgba(255,255,255,0.2)', true: '#7A0B22' }}
+                          thumbColor={isMirrored ? '#E5C185' : '#E4E4E7'}
+                        />
+                      </View>
+
+                      <JellyPressBtn
+                        motion="tilt"
+                        style={[styles.controlChip, fullMaroonBubbleGoldEdge]}
+                        onPress={handleSwitchCamera}
+                      >
+                        <Ionicons name="camera-reverse-outline" size={14} color="#E5C185" />
+                        <Text numberOfLines={1} style={styles.controlChipText}>
+                          {facing === 'front' ? 'Depan' : 'Belakang'}
+                        </Text>
+                      </JellyPressBtn>
+
+                      <JellyPressBtn
+                        motion="bounce"
+                        style={[
+                          styles.controlChip,
+                          fullMaroonBubbleGoldEdge,
+                          flashMode !== 'off' && goldAccentGlassBtn,
+                        ]}
+                        onPress={cycleFlashMode}
+                      >
+                        <Ionicons
+                          name={flashMode === 'off' ? 'flash-off-outline' : 'flash'}
+                          size={14}
+                          color={flashMode !== 'off' ? '#2C020A' : '#E5C185'}
+                        />
+                        <Text
+                          numberOfLines={1}
+                          style={[
+                            styles.controlChipText,
+                            flashMode !== 'off' && { color: '#2C020A', fontWeight: '800' },
+                          ]}
+                        >
+                          {flashMode.toUpperCase()}
+                        </Text>
+                      </JellyPressBtn>
+
+                      <JellyPressBtn
+                        motion="bounce"
+                        style={[styles.controlChip, fullMaroonBubbleGoldEdge]}
+                        onPress={pickFromGalleryToSlot}
+                      >
+                        <Ionicons name="images-outline" size={14} color="#E5C185" />
+                        <Text numberOfLines={1} style={styles.controlChipText}>
+                          Galeri
+                        </Text>
+                      </JellyPressBtn>
+                    </View>
+
+                    <View ref={cameraContainerRef} nativeID="velvet-cam-host" style={styles.cameraFrame11}>
+                      {!permission?.granted ? (
+                        <View style={styles.permissionCenter}>
+                          <Ionicons name="camera-outline" size={38} color="#E5C185" />
+                          <Text style={styles.heroSub}>
+                            Izinkan akses kamera untuk memulai sesi foto 1:1
+                          </Text>
+                          <JellyPressBtn
+                            motion="bounce"
+                            style={[styles.glassPillBtn, goldAccentGlassBtn]}
+                            onPress={requestPermission}
+                          >
+                            <Text numberOfLines={1} style={styles.goldBtnText}>
+                              Aktifkan
+                            </Text>
+                          </JellyPressBtn>
+                        </View>
+                      ) : (
+                        <View
+                          ref={cameraVideoWrapRef}
+                          style={[
+                            StyleSheet.absoluteFill,
+                            { backgroundColor: '#000000' },
+                            Platform.OS === 'web'
+                              ? ({
+                                  filter: selectedFilter.cssFilter,
+                                  transform: [
+                                    ...(selectedFilter.isFisheye
+                                      ? [{ perspective: 190 }, { scale: 1.52 }]
+                                      : []),
+                                  ],
+                                } as any)
+                              : {
+                                  transform: [
+                                    ...(nativePreviewNeedsFlip ? [{ scaleX: -1 }] : []),
+                                    ...(selectedFilter.isFisheye ? [{ scale: 1.45 }] : []),
+                                  ],
+                                },
+                          ]}
+                        >
+                          <CameraView
+                            key={`velvet-cam-${facing}`}
+                            ref={cameraRef}
+                            style={StyleSheet.absoluteFill}
+                            facing={facing}
+                            flash={facing === 'back' ? flashMode : 'off'}
+                            enableTorch={facing === 'back' && flashMode === 'on'}
+                          />
+                          {selectedFilter.overlayColor && (
+                            <View
+                              pointerEvents="none"
+                              style={[
+                                StyleSheet.absoluteFill,
+                                { backgroundColor: selectedFilter.overlayColor },
+                              ]}
+                            />
+                          )}
+                        </View>
+                      )}
+
+                      {selectedFilter.isFisheye && (
+                        <View
+                          pointerEvents="none"
+                          style={[
+                            StyleSheet.absoluteFill,
+                            Platform.OS === 'web'
+                              ? ({
+                                  background:
+                                    'radial-gradient(circle at 50% 50%, rgba(255,255,255,0.18) 18%, rgba(255,255,255,0.04) 52%, rgba(0,0,0,0.52) 100%)',
+                                  boxShadow:
+                                    'inset 0 0 42px 10px rgba(0,0,0,0.72), inset 0 2px 20px rgba(255,255,255,0.28)',
+                                } as any)
+                              : {
+                                  borderRadius: 160,
+                                  borderWidth: 22,
+                                  borderColor: 'rgba(0, 0, 0, 0.36)',
+                                },
+                          ]}
+                        />
+                      )}
+
+                      {frontScreenFlashActive && (
+                        <View
+                          pointerEvents="none"
+                          style={[
+                            StyleSheet.absoluteFill,
+                            {
+                              backgroundColor: '#FFFDF7',
+                              opacity: 0.78,
+                            },
+                          ]}
+                        />
+                      )}
+
+                      <Animated.View
+                        pointerEvents="none"
+                        style={[
+                          StyleSheet.absoluteFill,
+                          {
+                            backgroundColor: '#FFF4D6',
+                            opacity: shutterFlashAnim,
+                          },
+                        ]}
+                      />
+
+                      <View style={[styles.filterTagOverlay, fullMaroonBubbleGoldEdge]}>
+                        <Text numberOfLines={1} style={styles.filterTagText}>
+                          1:1 • {selectedFilter.name} • Mirror {isMirrored ? 'ON' : 'OFF'}
+                        </Text>
+                      </View>
+
+                      {countdown !== null && (
+                        <View style={styles.countdownOverlay}>
+                          <Text style={styles.countdownText}>{countdown}</Text>
+                        </View>
+                      )}
+                    </View>
+
+                    <Text numberOfLines={1} style={styles.sectionMiniLabel}>
+                      Pilih Filter
+                    </Text>
+                    <ScrollView
+                      horizontal
+                      showsHorizontalScrollIndicator={false}
+                      style={[horizontalScrollClipFix, { marginBottom: 8 }]}
+                    >
+                      {CAMERA_FILTERS.map((flt) => {
+                        const active = selectedFilter.id === flt.id;
+                        return (
+                          <JellyPressBtn
+                            key={flt.id}
+                            motion="bounce"
+                            style={[
+                              styles.filterPill,
+                              fullMaroonBubbleGoldEdge,
+                              active && goldAccentGlassBtn,
+                            ]}
+                            onPress={() => setSelectedFilter(flt)}
+                          >
+                            <Text
+                              numberOfLines={1}
+                              style={[
+                                styles.filterPillText,
+                                active && { color: '#2C020A', fontWeight: '800' },
+                              ]}
+                            >
+                              {flt.name}
+                            </Text>
+                          </JellyPressBtn>
+                        );
+                      })}
+                    </ScrollView>
+
+                    <View style={styles.shutterRow}>
+                      <JellyPressBtn
+                        motion="pulse"
+                        style={[styles.timerBtn, fullMaroonBubbleGoldEdge]}
+                        disabled={capturing || countdown !== null}
+                        onPress={triggerCaptureWithTimer}
+                      >
+                        <Ionicons name="timer-outline" size={19} color="#E5C185" />
+                        <Text numberOfLines={1} style={styles.timerBtnText}>
+                          7s
+                        </Text>
+                      </JellyPressBtn>
+
+                      <View style={styles.shutterWrapper}>
+                        <View pointerEvents="none" style={styles.shutterSonarRing} />
+                        <TouchableOpacity
+                          activeOpacity={0.94}
+                          disabled={capturing || countdown !== null}
+                          onPressIn={() => {
+                            Animated.timing(shutterBtnPressScale, {
+                              toValue: 0.88,
+                              duration: 85,
+                              useNativeDriver: true,
+                            }).start();
+                          }}
+                          onPressOut={() => {
+                            Animated.timing(shutterBtnPressScale, {
+                              toValue: 1,
+                              duration: 100,
+                              useNativeDriver: true,
+                            }).start();
+                          }}
+                          onPress={captureNow}
+                        >
+                          <Animated.View
+                            style={[
+                              styles.shutterOuter,
+                              goldAccentGlassBtn,
+                              { transform: [{ scale: shutterBtnPressScale }] },
+                            ]}
+                          >
+                            <View style={styles.shutterInner}>
+                              <Animated.View style={{ transform: [{ rotate: spinInterpolate }] }}>
+                                <Ionicons name="camera" size={28} color="#FFF5F7" />
+                              </Animated.View>
+                            </View>
+                          </Animated.View>
+                        </TouchableOpacity>
+                      </View>
+
+                      <View style={[styles.timerBtn, fullMaroonBubbleGoldEdge]}>
+                        <Text numberOfLines={1} style={{ color: '#E5C185', fontWeight: '800', fontSize: 13.5 }}>
+                          #{activeSlotIdx + 1}
+                        </Text>
+                        <Text numberOfLines={1} style={{ color: '#E2B6BF', fontSize: 11 }}>
+                          Slot
+                        </Text>
+                      </View>
+                    </View>
+                  </View>
+
+                  <View
+                    style={[
+                      styles.glassPanel,
+                      fullMaroonLiquidGoldEdge,
+                      isDesktopLayout ? { flex: 1.05 } : { marginTop: 14 },
+                    ]}
+                  >
+                    <Text numberOfLines={1} style={styles.sectionMiniLabel}>
+                      Jumlah Foto di Strip
+                    </Text>
+                    <ScrollView
+                      horizontal
+                      showsHorizontalScrollIndicator={false}
+                      style={horizontalScrollClipFix}
+                    >
+                      {LAYOUT_OPTIONS.map((opt) => {
+                        const active = layoutMode === opt.id;
+                        return (
+                          <JellyPressBtn
+                            key={opt.id}
+                            motion="bounce"
+                            style={[
+                              styles.layoutChipBtn,
+                              fullMaroonBubbleGoldEdge,
+                              active && goldAccentGlassBtn,
+                            ]}
+                            onPress={() => {
+                              setLayoutMode(opt.id);
+                              if (activeSlotIdx >= opt.count) setActiveSlotIdx(0);
+                            }}
+                          >
+                            <Text
+                              numberOfLines={1}
+                              style={[
+                                styles.layoutOptionTitle,
+                                active && { color: '#2C020A', fontWeight: '800' },
+                              ]}
+                            >
+                              {opt.title}
+                            </Text>
+                            <Text
+                              numberOfLines={1}
+                              style={[
+                                styles.layoutOptionSub,
+                                active && { color: 'rgba(44,2,10,0.82)' },
+                              ]}
+                            >
+                              {opt.sub}
+                            </Text>
+                          </JellyPressBtn>
+                        );
+                      })}
+                    </ScrollView>
+
+                    <Text numberOfLines={1} style={[styles.sectionMiniLabel, { marginTop: 8 }]}>
+                      Pilih Template ({STRIP_TEMPLATES.length} Desain)
+                    </Text>
+                    <ScrollView
+                      horizontal
+                      showsHorizontalScrollIndicator={false}
+                      style={[horizontalScrollClipFix, { marginBottom: 6 }]}
+                    >
+                      {STRIP_TEMPLATES.map((tpl) => {
+                        const active = selectedTemplate.id === tpl.id;
+                        const pillLabelColor =
+                          tpl.frameStyle === 'theater_ticket_maroon'
+                            ? '#F7E7B4'
+                            : tpl.frameStyle === 'song_lany_xxl_navy'
+                            ? '#93C5FD'
+                            : tpl.frameStyle === 'song_about_you_bw'
+                            ? '#FFFFFF'
+                            : tpl.textColor;
+                        return (
+                          <JellyPressBtn
+                            key={tpl.id}
+                            motion="tilt"
+                            style={[
+                              styles.templateCardBtn,
+                              {
+                                backgroundColor: tpl.bgColor,
+                                borderColor: active ? '#E5C185' : tpl.borderColor,
+                                borderStyle:
+                                  tpl.frameStyle === 'movie_theatre_stamp' ||
+                                  tpl.frameStyle === 'airmail_postcard'
+                                    ? 'dashed'
+                                    : 'solid',
+                              },
+                              active && { borderWidth: 2.5 },
+                            ]}
+                            onPress={() => {
+                              setSelectedTemplate(tpl);
+                              setActiveSlotIdx(0);
+                            }}
+                          >
+                            <Text numberOfLines={1} style={[styles.templateCardName, { color: pillLabelColor }]}>
+                              {tpl.name}
+                            </Text>
+                          </JellyPressBtn>
+                        );
+                      })}
+                    </ScrollView>
+
+                    <Text numberOfLines={1} style={styles.sectionMiniLabel}>
+                      Pratinjau Real-Time
+                    </Text>
+
+                    <View style={styles.realtimeCanvasBox}>
+                      {Platform.OS === 'web' && livePreviewDataUrl ? (
+                        <Image
+                          source={{ uri: livePreviewDataUrl }}
+                          style={{
+                            width: '100%',
+                            height: isSingleCol ? 420 : 450,
+                            borderRadius: 16,
+                          }}
+                          resizeMode="contain"
+                        />
+                      ) : (
+                        <View ref={nativeStripViewRef} collapsable={false}>
+                          <NativeStripRenderer
+                            slots={slots}
+                            layoutMode={layoutMode}
+                            template={selectedTemplate}
+                          />
+                        </View>
+                      )}
+                    </View>
+
+                    <Text numberOfLines={1} style={[styles.sectionMiniLabel, { marginTop: 10 }]}>
+                      Ketuk Foto untuk Crop 1:1
+                    </Text>
+                    <ScrollView
+                      horizontal
+                      showsHorizontalScrollIndicator={false}
+                      style={horizontalScrollClipFix}
+                    >
+                      {Array.from({ length: totalSlotsNeeded }).map((_, idx) => {
+                        const slot = slots[idx];
+                        const isTarget = activeSlotIdx === idx;
+                        return (
+                          <JellyPressBtn
+                            key={idx}
+                            motion="pulse"
+                            style={[
+                              styles.slotMiniThumb,
+                              fullMaroonBubbleGoldEdge,
+                              isTarget && { borderColor: '#E5C185', borderWidth: 2.2 },
+                            ]}
+                            onPress={() => {
+                              setActiveSlotIdx(idx);
+                              if (slot?.uri) setCropModalIndex(idx);
+                            }}
+                          >
+                            {slot?.uri ? (
+                              <>
+                                <Image
+                                  source={{ uri: slot.uri }}
+                                  style={StyleSheet.absoluteFill}
+                                  resizeMode="cover"
+                                />
+                                <View style={styles.cropBadge}>
+                                  <Ionicons name="hand-left-outline" size={10} color="#FFF" />
+                                </View>
+                              </>
+                            ) : (
+                              <Text numberOfLines={1} style={{ color: '#E5C185', fontSize: 13, fontWeight: '800' }}>
+                                0{idx + 1}
+                              </Text>
+                            )}
+                          </JellyPressBtn>
+                        );
+                      })}
+                    </ScrollView>
+
+                    <JellyPressBtn
+                      motion="pulse"
+                      style={[styles.liquidActionBtn, goldAccentGlassBtn, { marginTop: 10 }]}
+                      disabled={printing}
+                      onPress={handlePrintAndSync}
+                    >
+                      <Ionicons name="sparkles" size={18} color="#2C020A" />
+                      <Text numberOfLines={1} style={styles.goldBtnText}>
+                        {printing
+                          ? 'Memproses...'
+                          : `Cetak Strip (${filledCount}/${totalSlotsNeeded})`}
+                      </Text>
+                    </JellyPressBtn>
+                  </View>
+                </View>
+
+                <Text numberOfLines={1} style={styles.creditFooterText}>
+                  By : Muhammad Naufal
+                </Text>
+              </ScrollView>
+            )}
+
+            {studioTab === 'gallery' && (
+              <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 30 }}>
+                <Text numberOfLines={1} adjustsFontSizeToFit style={styles.pageScriptHeading}>
+                  Galeri Saya
+                </Text>
+                <Text style={[styles.navSub, { marginBottom: 14 }]}>
+                  Koleksi photostrip milik {currentUser.name}.
+                </Text>
+
+                {loadingMyPrints ? (
+                  <ActivityIndicator size="large" color="#E5C185" style={{ marginTop: 30 }} />
+                ) : myPrints.length === 0 ? (
+                  <View style={[styles.glassCard, fullMaroonLiquidGoldEdge]}>
+                    <Text style={styles.heroSub}>
+                      Galeri pribadimu masih kosong. Mulai sesi fotomu di menu Home!
+                    </Text>
+                  </View>
+                ) : (
+                  myPrints.map((item) => (
+                    <View key={item.id} style={[styles.adminPrintCard, fullMaroonLiquidGoldEdge]}>
+                      <Image
+                        source={{ uri: item.image_url }}
+                        style={styles.adminStripThumb}
+                        resizeMode="contain"
+                      />
+                      <View style={{ flex: 1 }}>
+                        <Text numberOfLines={1} style={styles.adminStripTitle}>
+                          {item.strip_theme}
+                        </Text>
+                        <Text numberOfLines={1} style={styles.adminMeta}>
+                          {item.layout_mode} • {item.filter_name}
+                        </Text>
+                        <Text numberOfLines={1} style={styles.adminMeta}>
+                          {new Date(item.created_at).toLocaleString('id-ID')}
+                        </Text>
+
+                        <JellyPressBtn
+                          motion="bounce"
+                          style={[
+                            styles.glassPillBtn,
+                            goldAccentGlassBtn,
+                            { marginTop: 12, alignSelf: 'flex-start' },
+                          ]}
+                          onPress={() => handleDownloadToDevice(item.image_url)}
+                        >
+                          <Ionicons name="download-outline" size={15} color="#2C020A" />
+                          <Text numberOfLines={1} style={styles.goldBtnText}>
+                            Unduh
+                          </Text>
+                        </JellyPressBtn>
+                      </View>
+                    </View>
+                  ))
+                )}
+
+                <Text numberOfLines={1} style={styles.creditFooterText}>
+                  By : Muhammad Naufal
+                </Text>
+              </ScrollView>
+            )}
+
+            {studioTab === 'menu' && (
+              <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 30 }}>
+                <Text numberOfLines={1} adjustsFontSizeToFit style={styles.pageScriptHeading}>
+                  Menu Kontrol
+                </Text>
+                <Text style={[styles.navSub, { marginBottom: 14 }]}>
+                  Atur kamera, flash, dan pilihan frame favoritmu.
+                </Text>
+
+                <View style={[styles.glassPanel, fullMaroonLiquidGoldEdge, { marginBottom: 14 }]}>
+                  <Text numberOfLines={1} style={styles.sectionMiniLabel}>
+                    Pengaturan Cepat
+                  </Text>
+
+                  <View style={[styles.menuRowBtn, fullMaroonBubbleGoldEdge]}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 }}>
+                      <Ionicons name="swap-horizontal" size={19} color="#E5C185" />
+                      <Text numberOfLines={1} style={styles.glassPillText}>
+                        Mirror Kamera
+                      </Text>
+                    </View>
                     <Switch
                       value={isMirrored}
                       onValueChange={handleSwitchMirror}
-                      trackColor={{ false: 'rgba(255,255,255,0.18)', true: '#7A0B22' }}
+                      trackColor={{ false: 'rgba(255,255,255,0.2)', true: '#7A0B22' }}
                       thumbColor={isMirrored ? '#E5C185' : '#E4E4E7'}
                     />
                   </View>
 
                   <JellyPressBtn
-                    motion="tilt"
-                    style={[styles.controlChip, liquidGlassBubbleBtn]}
-                    onPress={handleSwitchCamera}
-                  >
-                    <Ionicons name="camera-reverse-outline" size={16} color="#FCE8C5" />
-                    <Text style={styles.controlChipText}>
-                      {facing === 'front' ? 'Depan' : 'Belakang'}
-                    </Text>
-                  </JellyPressBtn>
-
-                  <JellyPressBtn
                     motion="bounce"
-                    style={[
-                      styles.controlChip,
-                      liquidGlassBubbleBtn,
-                      flashMode !== 'off' && styles.filterPillActive,
-                    ]}
+                    style={[styles.menuRowBtn, fullMaroonBubbleGoldEdge]}
                     onPress={cycleFlashMode}
                   >
-                    <Ionicons
-                      name={flashMode === 'off' ? 'flash-off-outline' : 'flash'}
-                      size={15}
-                      color={flashMode !== 'off' ? '#E5C185' : '#FCE8C5'}
-                    />
-                    <Text style={styles.controlChipText}>Flash {flashMode.toUpperCase()}</Text>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                      <Ionicons name="flash" size={19} color="#E5C185" />
+                      <Text numberOfLines={1} style={styles.glassPillText}>
+                        Flash Kamera
+                      </Text>
+                    </View>
+                    <Text numberOfLines={1} style={styles.badgeGoldLabel}>
+                      {flashMode.toUpperCase()}
+                    </Text>
                   </JellyPressBtn>
 
                   <JellyPressBtn
                     motion="bounce"
-                    style={[styles.controlChip, liquidGlassBubbleBtn]}
-                    onPress={pickFromGalleryToSlot}
+                    style={[styles.menuRowBtn, fullMaroonBubbleGoldEdge]}
+                    onPress={() => {
+                      switchStudioTabSmooth('home');
+                      triggerCaptureWithTimer();
+                    }}
                   >
-                    <Ionicons name="images-outline" size={16} color="#FCE8C5" />
-                    <Text style={styles.controlChipText}>Unggah</Text>
-                  </JellyPressBtn>
-                </View>
-
-                <View ref={cameraContainerRef} nativeID="velvet-cam-host" style={styles.cameraFrame11}>
-                  {!permission?.granted ? (
-                    <View style={styles.permissionCenter}>
-                      <Ionicons name="camera-outline" size={38} color="#E5C185" />
-                      <Text style={styles.heroSub}>
-                        Izinkan akses kamera untuk memulai sesi foto 1:1
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                      <Ionicons name="timer-outline" size={19} color="#E5C185" />
+                      <Text numberOfLines={1} style={styles.glassPillText}>
+                        Timer Otomatis
                       </Text>
-                      <JellyPressBtn
-                        motion="bounce"
-                        style={[styles.glassPillBtn, liquidGlassBubbleBtn]}
-                        onPress={requestPermission}
-                      >
-                        <Text style={styles.glassPillText}>Aktifkan Kamera</Text>
-                      </JellyPressBtn>
                     </View>
-                  ) : (
-                    <View
-                      ref={cameraVideoWrapRef}
-                      style={[
-                        StyleSheet.absoluteFill,
-                        { backgroundColor: '#000000' },
-                        Platform.OS === 'web'
-                          ? ({
-                              filter: selectedFilter.cssFilter,
-                              transform: [
-                                ...(selectedFilter.isFisheye
-                                  ? [{ perspective: 190 }, { scale: 1.52 }]
-                                  : []),
-                              ],
-                            } as any)
-                          : {
-                              transform: [
-                                ...(nativePreviewNeedsFlip ? [{ scaleX: -1 }] : []),
-                                ...(selectedFilter.isFisheye ? [{ scale: 1.45 }] : []),
-                              ],
-                            },
-                      ]}
-                    >
-                      <CameraView
-                        key={`velvet-cam-${facing}`}
-                        ref={cameraRef}
-                        style={StyleSheet.absoluteFill}
-                        facing={facing}
-                        flash={facing === 'back' ? flashMode : 'off'}
-                        enableTorch={facing === 'back' && flashMode === 'on'}
-                      />
-                      {selectedFilter.overlayColor && (
-                        <View
-                          pointerEvents="none"
-                          style={[
-                            StyleSheet.absoluteFill,
-                            { backgroundColor: selectedFilter.overlayColor },
-                          ]}
-                        />
-                      )}
-                    </View>
-                  )}
-
-                  {selectedFilter.isFisheye && (
-                    <View
-                      pointerEvents="none"
-                      style={[
-                        StyleSheet.absoluteFill,
-                        Platform.OS === 'web'
-                          ? ({
-                              background:
-                                'radial-gradient(circle at 50% 50%, rgba(255,255,255,0.18) 18%, rgba(255,255,255,0.04) 52%, rgba(0,0,0,0.52) 100%)',
-                              boxShadow:
-                                'inset 0 0 42px 10px rgba(0,0,0,0.72), inset 0 2px 20px rgba(255,255,255,0.28)',
-                            } as any)
-                          : {
-                              borderRadius: 160,
-                              borderWidth: 22,
-                              borderColor: 'rgba(0, 0, 0, 0.36)',
-                            },
-                      ]}
-                    />
-                  )}
-
-                  {frontScreenFlashActive && (
-                    <View
-                      pointerEvents="none"
-                      style={[
-                        StyleSheet.absoluteFill,
-                        {
-                          backgroundColor: '#FFFDF7',
-                          opacity: 0.78,
-                        },
-                      ]}
-                    />
-                  )}
-
-                  <Animated.View
-                    pointerEvents="none"
-                    style={[
-                      StyleSheet.absoluteFill,
-                      {
-                        backgroundColor: '#FFFFFF',
-                        opacity: shutterFlashAnim,
-                      },
-                    ]}
-                  />
-
-                  <View style={[styles.filterTagOverlay, liquidGlassBubbleBtn]}>
-                    <Text style={styles.filterTagText}>
-                      ✨ 1:1 • {selectedFilter.name} • Mirror {isMirrored ? 'ON' : 'OFF'} •{' '}
-                      {facing === 'front' ? 'Flash Depan' : 'Flash Belakang'}
+                    <Text numberOfLines={1} style={styles.badgeGoldLabel}>
+                      7s
                     </Text>
-                  </View>
+                  </JellyPressBtn>
 
-                  {countdown !== null && (
-                    <View style={styles.countdownOverlay}>
-                      <Text style={styles.countdownText}>{countdown}</Text>
-                    </View>
-                  )}
-                </View>
-
-                <Text style={styles.sectionMiniLabel}>PILIH FILTER (5 FILTER UTAMA)</Text>
-                <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 14 }}>
-                  {CAMERA_FILTERS.map((flt) => {
-                    const active = selectedFilter.id === flt.id;
-                    return (
-                      <JellyPressBtn
-                        key={flt.id}
-                        motion="bounce"
-                        style={[
-                          styles.filterPill,
-                          liquidGlassBubbleBtn,
-                          active && styles.filterPillActive,
-                        ]}
-                        onPress={() => setSelectedFilter(flt)}
-                      >
-                        <Text style={[styles.filterPillText, active && styles.filterPillTextActive]}>
-                          {flt.name}
-                        </Text>
-                      </JellyPressBtn>
-                    );
-                  })}
-                </ScrollView>
-
-                <View style={styles.shutterRow}>
                   <JellyPressBtn
                     motion="pulse"
-                    style={[styles.timerBtn, liquidGlassBubbleBtn]}
-                    disabled={capturing || countdown !== null}
-                    onPress={triggerCaptureWithTimer}
+                    style={[styles.menuRowBtn, fullMaroonBubbleGoldEdge]}
+                    onPress={() => {
+                      resetAllPhotos();
+                      switchStudioTabSmooth('home');
+                    }}
                   >
-                    <Ionicons name="timer-outline" size={20} color="#E5C185" />
-                    <Text style={styles.timerBtnText}>7s</Text>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                      <Ionicons name="refresh-circle-outline" size={19} color="#FCA5A5" />
+                      <Text numberOfLines={1} style={styles.glassPillText}>
+                        Bersihkan Slot
+                      </Text>
+                    </View>
+                    <Ionicons name="chevron-forward" size={18} color="#E5C185" />
                   </JellyPressBtn>
-
-                  <View style={styles.shutterWrapper}>
-                    <View pointerEvents="none" style={styles.shutterSonarRing} />
-                    <TouchableOpacity
-                      activeOpacity={0.94}
-                      disabled={capturing || countdown !== null}
-                      onPressIn={() => {
-                        Animated.timing(shutterBtnPressScale, {
-                          toValue: 0.88,
-                          duration: 85,
-                          useNativeDriver: true,
-                        }).start();
-                      }}
-                      onPressOut={() => {
-                        Animated.timing(shutterBtnPressScale, {
-                          toValue: 1,
-                          duration: 100,
-                          useNativeDriver: true,
-                        }).start();
-                      }}
-                      onPress={captureNow}
-                    >
-                      <Animated.View
-                        style={[
-                          styles.shutterOuter,
-                          liquidGlassBubbleBtn,
-                          { transform: [{ scale: shutterBtnPressScale }] },
-                        ]}
-                      >
-                        <View style={styles.shutterInner}>
-                          <Animated.View style={{ transform: [{ rotate: spinInterpolate }] }}>
-                            <Ionicons name="camera" size={28} color="#FFF5F7" />
-                          </Animated.View>
-                        </View>
-                      </Animated.View>
-                    </TouchableOpacity>
-                  </View>
-
-                  <View style={[styles.timerBtn, liquidGlassBubbleBtn]}>
-                    <Text style={{ color: '#E5C185', fontWeight: '800', fontSize: 13 }}>
-                      #{activeSlotIdx + 1}
-                    </Text>
-                    <Text style={{ color: '#E2B6BF', fontSize: 10 }}>Slot</Text>
-                  </View>
-                </View>
-              </View>
-
-              <View style={[styles.glassPanel, liquidGlassBubblePanel, { marginTop: 14 }]}>
-                <Text style={styles.sectionMiniLabel}>JUMLAH FOTO DI STRIP (2, 3, 4, 6, 8)</Text>
-                <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 4 }}>
-                  {LAYOUT_OPTIONS.map((opt) => {
-                    const active = layoutMode === opt.id;
-                    return (
-                      <JellyPressBtn
-                        key={opt.id}
-                        motion="bounce"
-                        style={[
-                          styles.layoutChipBtn,
-                          liquidGlassBubbleBtn,
-                          active && styles.layoutOptionActive,
-                        ]}
-                        onPress={() => {
-                          setLayoutMode(opt.id);
-                          if (activeSlotIdx >= opt.count) setActiveSlotIdx(0);
-                        }}
-                      >
-                        <Text style={styles.layoutOptionTitle}>{opt.title}</Text>
-                        <Text style={styles.layoutOptionSub}>{opt.sub}</Text>
-                      </JellyPressBtn>
-                    );
-                  })}
-                </ScrollView>
-
-                <Text style={[styles.sectionMiniLabel, { marginTop: 14 }]}>
-                  PILIH TEMPLATE ({STRIP_TEMPLATES.length} DESAIN)
-                </Text>
-                <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 12 }}>
-                  {STRIP_TEMPLATES.map((tpl) => {
-                    const active = selectedTemplate.id === tpl.id;
-                    const pillLabelColor =
-                      tpl.frameStyle === 'theater_ticket_maroon'
-                        ? '#F7E7B4'
-                        : tpl.frameStyle === 'song_lany_xxl_navy'
-                        ? '#93C5FD'
-                        : tpl.frameStyle === 'song_about_you_bw'
-                        ? '#FFFFFF'
-                        : tpl.textColor;
-                    return (
-                      <JellyPressBtn
-                        key={tpl.id}
-                        motion="tilt"
-                        style={[
-                          styles.templateCardBtn,
-                          {
-                            backgroundColor: tpl.bgColor,
-                            borderColor: active ? '#E5C185' : tpl.borderColor,
-                            borderStyle:
-                              tpl.frameStyle === 'movie_theatre_stamp' ||
-                              tpl.frameStyle === 'airmail_postcard'
-                                ? 'dashed'
-                                : 'solid',
-                          },
-                          active && { borderWidth: 2.5 },
-                        ]}
-                        onPress={() => {
-                          setSelectedTemplate(tpl);
-                          setActiveSlotIdx(0);
-                        }}
-                      >
-                        <Text style={[styles.templateCardName, { color: pillLabelColor }]}>
-                          {tpl.name}
-                        </Text>
-                      </JellyPressBtn>
-                    );
-                  })}
-                </ScrollView>
-
-                <Text style={styles.sectionMiniLabel}>PRATINJAU REAL-TIME</Text>
-
-                <View style={styles.realtimeCanvasBox}>
-                  {Platform.OS === 'web' && livePreviewDataUrl ? (
-                    <Image
-                      source={{ uri: livePreviewDataUrl }}
-                      style={{
-                        width: '100%',
-                        height: isSingleCol ? 420 : 450,
-                        borderRadius: 16,
-                      }}
-                      resizeMode="contain"
-                    />
-                  ) : (
-                    <View ref={nativeStripViewRef} collapsable={false}>
-                      <NativeStripRenderer
-                        slots={slots}
-                        layoutMode={layoutMode}
-                        template={selectedTemplate}
-                      />
-                    </View>
-                  )}
                 </View>
 
-                <Text style={[styles.sectionMiniLabel, { marginTop: 12 }]}>
-                  PILIH SLOT AKTIF / KETUK FOTO UNTUK EDIT CROP 1:1
-                </Text>
-                <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 4 }}>
-                  {Array.from({ length: totalSlotsNeeded }).map((_, idx) => {
-                    const slot = slots[idx];
-                    const isTarget = activeSlotIdx === idx;
-                    return (
-                      <JellyPressBtn
-                        key={idx}
-                        motion="pulse"
-                        style={[
-                          styles.slotMiniThumb,
-                          liquidGlassBubbleBtn,
-                          isTarget && { borderColor: '#E5C185', borderWidth: 2 },
-                        ]}
-                        onPress={() => {
-                          setActiveSlotIdx(idx);
-                          if (slot?.uri) setCropModalIndex(idx);
-                        }}
-                      >
-                        {slot?.uri ? (
-                          <>
-                            <Image
-                              source={{ uri: slot.uri }}
-                              style={StyleSheet.absoluteFill}
-                              resizeMode="cover"
-                            />
-                            <View style={styles.cropBadge}>
-                              <Ionicons name="hand-left-outline" size={10} color="#FFF" />
-                            </View>
-                          </>
-                        ) : (
-                          <Text style={{ color: '#E5C185', fontSize: 12, fontWeight: '800' }}>
-                            0{idx + 1}
+                <View style={[styles.glassPanel, fullMaroonLiquidGoldEdge]}>
+                  <Text numberOfLines={1} style={styles.sectionMiniLabel}>
+                    Katalog {STRIP_TEMPLATES.length} Frame
+                  </Text>
+                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                    {STRIP_TEMPLATES.map((tpl) => {
+                      const active = selectedTemplate.id === tpl.id;
+                      const pillLabelColor =
+                        tpl.frameStyle === 'theater_ticket_maroon'
+                          ? '#F7E7B4'
+                          : tpl.frameStyle === 'song_lany_xxl_navy'
+                          ? '#93C5FD'
+                          : tpl.frameStyle === 'song_about_you_bw'
+                          ? '#FFFFFF'
+                          : tpl.textColor;
+                      return (
+                        <JellyPressBtn
+                          key={tpl.id}
+                          motion="tilt"
+                          style={[
+                            styles.menuTemplateBadge,
+                            {
+                              backgroundColor: tpl.bgColor,
+                              borderColor: active ? '#E5C185' : tpl.borderColor,
+                            },
+                          ]}
+                          onPress={() => {
+                            setSelectedTemplate(tpl);
+                            switchStudioTabSmooth('home');
+                          }}
+                        >
+                          <Text
+                            numberOfLines={1}
+                            style={{ color: pillLabelColor, fontSize: 13, fontWeight: '700' }}
+                          >
+                            {tpl.name}
                           </Text>
-                        )}
-                      </JellyPressBtn>
-                    );
-                  })}
-                </ScrollView>
-
-                <JellyPressBtn
-                  motion="pulse"
-                  style={[styles.liquidActionBtn, liquidGlassBubbleBtn, { marginTop: 16 }]}
-                  disabled={printing}
-                  onPress={handlePrintAndSync}
-                >
-                  <Ionicons name="sparkles" size={18} color="#E5C185" />
-                  <Text style={styles.liquidActionBtnText}>
-                    {printing
-                      ? 'Memproses Strip & QR Code...'
-                      : `Cetak Strip & Buat QR (${filledCount}/${totalSlotsNeeded})`}
-                  </Text>
-                </JellyPressBtn>
-              </View>
-
-              <Text style={styles.creditFooterText}>By : Muhammad Naufal</Text>
-            </ScrollView>
-          )}
-
-          {studioTab === 'gallery' && (
-            <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 30 }}>
-              <Text style={styles.navGoldTitle}>GALERI SAYA</Text>
-              <Text style={[styles.navSub, { marginBottom: 14 }]}>
-                Koleksi eksklusif photostrip milik akun {currentUser.name}.
-              </Text>
-
-              {loadingMyPrints ? (
-                <ActivityIndicator size="large" color="#E5C185" style={{ marginTop: 30 }} />
-              ) : myPrints.length === 0 ? (
-                <View style={[styles.glassCard, liquidGlassBubblePanel]}>
-                  <Text style={styles.heroSub}>
-                    Galeri pribadimu masih kosong. Mulai sesi fotomu di menu Home!
-                  </Text>
+                        </JellyPressBtn>
+                      );
+                    })}
+                  </View>
                 </View>
-              ) : (
-                myPrints.map((item) => (
-                  <View key={item.id} style={[styles.adminPrintCard, liquidGlassBubblePanel]}>
-                    <Image
-                      source={{ uri: item.image_url }}
-                      style={styles.adminStripThumb}
-                      resizeMode="contain"
-                    />
-                    <View style={{ flex: 1 }}>
-                      <Text style={styles.adminStripTitle}>{item.strip_theme}</Text>
-                      <Text style={styles.adminMeta}>
-                        {item.layout_mode} • {item.filter_name}
-                      </Text>
-                      <Text style={styles.adminMeta}>
-                        {new Date(item.created_at).toLocaleString('id-ID')}
-                      </Text>
 
-                      <JellyPressBtn
-                        motion="bounce"
-                        style={[
-                          styles.glassPillBtn,
-                          liquidGlassBubbleBtn,
-                          { marginTop: 12, alignSelf: 'flex-start' },
-                        ]}
-                        onPress={() => handleDownloadToDevice(item.image_url)}
-                      >
-                        <Ionicons name="download-outline" size={15} color="#E5C185" />
-                        <Text style={styles.glassPillText}>Unduh Strip</Text>
-                      </JellyPressBtn>
+                <Text numberOfLines={1} style={styles.creditFooterText}>
+                  By : Muhammad Naufal
+                </Text>
+              </ScrollView>
+            )}
+
+            {studioTab === 'profile' && (
+              <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 30 }}>
+                <View style={[styles.glassCard, fullMaroonLiquidGoldEdge]}>
+                  <View style={{ alignItems: 'center', marginBottom: 14 }}>
+                    <View style={[styles.profileAvatarCircle, goldAccentGlassBtn]}>
+                      <Ionicons name="person" size={34} color="#2C020A" />
                     </View>
+                    <Text numberOfLines={1} adjustsFontSizeToFit style={styles.heroHeading}>
+                      {currentUser.name}
+                    </Text>
+                    <Text numberOfLines={1} style={styles.navSub}>
+                      {currentUser.email}
+                    </Text>
                   </View>
-                ))
-              )}
 
-              <Text style={styles.creditFooterText}>By : Muhammad Naufal</Text>
-            </ScrollView>
-          )}
-
-          {studioTab === 'menu' && (
-            <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 30 }}>
-              <Text style={styles.navGoldTitle}>MENU KONTROL STUDIO</Text>
-              <Text style={[styles.navSub, { marginBottom: 14 }]}>
-                Atur kamera, flash, dan pilihan frame favoritmu.
-              </Text>
-
-              <View style={[styles.glassPanel, liquidGlassBubblePanel, { marginBottom: 14 }]}>
-                <Text style={styles.sectionMiniLabel}>PENGATURAN CEPAT SESI</Text>
-
-                <View style={[styles.menuRowBtn, liquidGlassBubbleBtn]}>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                    <Ionicons name="swap-horizontal" size={20} color="#E5C185" />
-                    <Text style={styles.glassPillText}>Mode Cermin (Mirror Kamera)</Text>
+                  <View style={styles.profileInfoRow}>
+                    <Text numberOfLines={1} style={styles.adminMeta}>
+                      Galeri Pribadi
+                    </Text>
+                    <Text numberOfLines={1} style={styles.badgeGoldLabel}>
+                      {myPrints.length} Strip
+                    </Text>
                   </View>
-                  <Switch
-                    value={isMirrored}
-                    onValueChange={handleSwitchMirror}
-                    trackColor={{ false: 'rgba(255,255,255,0.18)', true: '#7A0B22' }}
-                    thumbColor={isMirrored ? '#E5C185' : '#E4E4E7'}
-                  />
+                  <View style={styles.profileInfoRow}>
+                    <Text numberOfLines={1} style={styles.adminMeta}>
+                      Status Akun
+                    </Text>
+                    <Text numberOfLines={1} style={styles.badgeGoldLabel}>
+                      {currentUser.role === 'admin' ? 'Administrator' : 'Member Aktif'}
+                    </Text>
+                  </View>
+
+                  <JellyPressBtn
+                    motion="pulse"
+                    style={[
+                      styles.liquidActionBtn,
+                      maroonGlassActionBtn,
+                      { marginTop: 18, borderColor: '#FCA5A5' },
+                    ]}
+                    onPress={handleLogout}
+                  >
+                    <Ionicons name="log-out-outline" size={18} color="#FCA5A5" />
+                    <Text numberOfLines={1} style={[styles.glassPillText, { color: '#FECACA' }]}>
+                      Keluar
+                    </Text>
+                  </JellyPressBtn>
                 </View>
 
-                <JellyPressBtn
-                  motion="bounce"
-                  style={[styles.menuRowBtn, liquidGlassBubbleBtn]}
-                  onPress={cycleFlashMode}
-                >
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                    <Ionicons name="flash" size={20} color="#E5C185" />
-                    <Text style={styles.glassPillText}>Mode Flash Kamera</Text>
-                  </View>
-                  <Text style={styles.navGoldTitle}>{flashMode.toUpperCase()}</Text>
-                </JellyPressBtn>
-
-                <JellyPressBtn
-                  motion="bounce"
-                  style={[styles.menuRowBtn, liquidGlassBubbleBtn]}
-                  onPress={() => {
-                    switchStudioTabSmooth('home');
-                    triggerCaptureWithTimer();
-                  }}
-                >
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                    <Ionicons name="timer-outline" size={20} color="#E5C185" />
-                    <Text style={styles.glassPillText}>Mulai Jepret Timer Otomatis</Text>
-                  </View>
-                  <Text style={styles.navGoldTitle}>7 Detik</Text>
-                </JellyPressBtn>
-
-                <JellyPressBtn
-                  motion="pulse"
-                  style={[styles.menuRowBtn, liquidGlassBubbleBtn]}
-                  onPress={() => {
-                    resetAllPhotos();
-                    switchStudioTabSmooth('home');
-                  }}
-                >
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                    <Ionicons name="refresh-circle-outline" size={20} color="#FCA5A5" />
-                    <Text style={styles.glassPillText}>Bersihkan Semua Slot Foto</Text>
-                  </View>
-                  <Ionicons name="chevron-forward" size={18} color="#E2B6BF" />
-                </JellyPressBtn>
-              </View>
-
-              <View style={[styles.glassPanel, liquidGlassBubblePanel]}>
-                <Text style={styles.sectionMiniLabel}>KATALOG {STRIP_TEMPLATES.length} FRAME</Text>
-                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-                  {STRIP_TEMPLATES.map((tpl) => {
-                    const active = selectedTemplate.id === tpl.id;
-                    const pillLabelColor =
-                      tpl.frameStyle === 'theater_ticket_maroon'
-                        ? '#F7E7B4'
-                        : tpl.frameStyle === 'song_lany_xxl_navy'
-                        ? '#93C5FD'
-                        : tpl.frameStyle === 'song_about_you_bw'
-                        ? '#FFFFFF'
-                        : tpl.textColor;
-                    return (
-                      <JellyPressBtn
-                        key={tpl.id}
-                        motion="tilt"
-                        style={[
-                          styles.menuTemplateBadge,
-                          {
-                            backgroundColor: tpl.bgColor,
-                            borderColor: active ? '#E5C185' : tpl.borderColor,
-                          },
-                        ]}
-                        onPress={() => {
-                          setSelectedTemplate(tpl);
-                          switchStudioTabSmooth('home');
-                        }}
-                      >
-                        <Text style={{ color: pillLabelColor, fontSize: 11.5, fontWeight: '800' }}>
-                          {tpl.name}
-                        </Text>
-                      </JellyPressBtn>
-                    );
-                  })}
-                </View>
-              </View>
-
-              <Text style={styles.creditFooterText}>By : Muhammad Naufal</Text>
-            </ScrollView>
-          )}
-
-          {studioTab === 'profile' && (
-            <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 30 }}>
-              <View style={[styles.glassCard, liquidGlassBubblePanel]}>
-                <View style={{ alignItems: 'center', marginBottom: 14 }}>
-                  <View style={[styles.profileAvatarCircle, liquidGlassBubbleBtn]}>
-                    <Ionicons name="person" size={34} color="#E5C185" />
-                  </View>
-                  <Text style={styles.heroHeading}>{currentUser.name}</Text>
-                  <Text style={styles.navSub}>{currentUser.email}</Text>
-                </View>
-
-                <View style={styles.profileInfoRow}>
-                  <Text style={styles.adminMeta}>Koleksi Galeri Pribadi</Text>
-                  <Text style={styles.navGoldTitle}>{myPrints.length} Strip</Text>
-                </View>
-                <View style={styles.profileInfoRow}>
-                  <Text style={styles.adminMeta}>Status Akun</Text>
-                  <Text style={styles.navGoldTitle}>
-                    {currentUser.role === 'admin' ? 'Administrator' : 'Member Aktif'}
-                  </Text>
-                </View>
-
-                <JellyPressBtn
-                  motion="pulse"
-                  style={[
-                    styles.liquidActionBtn,
-                    liquidGlassBubbleBtn,
-                    { marginTop: 18, borderColor: '#F87171' },
-                  ]}
-                  onPress={handleLogout}
-                >
-                  <Ionicons name="log-out-outline" size={18} color="#FCA5A5" />
-                  <Text style={[styles.liquidActionBtnText, { color: '#FECACA' }]}>Keluar Akun</Text>
-                </JellyPressBtn>
-              </View>
-
-              <Text style={styles.creditFooterText}>By : Muhammad Naufal</Text>
-            </ScrollView>
-          )}
+                <Text numberOfLines={1} style={styles.creditFooterText}>
+                  By : Muhammad Naufal
+                </Text>
+              </ScrollView>
+            )}
+          </View>
         </View>
+      </View>
 
+      {!isDesktopLayout && (
         <View style={styles.bottomBarWrapper}>
           <View
             {...bottomBarPanResponder.panHandlers}
             onLayout={(e) => setBarWidth(e.nativeEvent.layout.width)}
             style={[
               styles.bottomGlassBar,
-              liquidGlassBubblePanel,
+              fullMaroonLiquidGoldEdge,
               Platform.OS === 'web' ? ({ touchAction: 'none', userSelect: 'none' } as any) : {},
             ]}
           >
@@ -2207,7 +2670,7 @@ function VelvetBoothContent() {
               pointerEvents="none"
               style={[
                 styles.slidingLiquidPill,
-                liquidJellyPillStyle,
+                goldAccentGlassBtn,
                 {
                   width: itemWidth,
                   transform: [
@@ -2227,9 +2690,10 @@ function VelvetBoothContent() {
               <Ionicons
                 name={studioTab === 'home' ? 'home' : 'home-outline'}
                 size={20}
-                color={studioTab === 'home' ? '#E5C185' : '#E2B6BF'}
+                color={studioTab === 'home' ? '#2C020A' : '#E5C185'}
               />
               <Text
+                numberOfLines={1}
                 style={[styles.bottomBarText, studioTab === 'home' && styles.bottomBarTextActive]}
               >
                 Home
@@ -2244,9 +2708,10 @@ function VelvetBoothContent() {
               <Ionicons
                 name={studioTab === 'gallery' ? 'images' : 'images-outline'}
                 size={20}
-                color={studioTab === 'gallery' ? '#E5C185' : '#E2B6BF'}
+                color={studioTab === 'gallery' ? '#2C020A' : '#E5C185'}
               />
               <Text
+                numberOfLines={1}
                 style={[styles.bottomBarText, studioTab === 'gallery' && styles.bottomBarTextActive]}
               >
                 Galeri
@@ -2261,9 +2726,10 @@ function VelvetBoothContent() {
               <Ionicons
                 name={studioTab === 'menu' ? 'grid' : 'grid-outline'}
                 size={20}
-                color={studioTab === 'menu' ? '#E5C185' : '#E2B6BF'}
+                color={studioTab === 'menu' ? '#2C020A' : '#E5C185'}
               />
               <Text
+                numberOfLines={1}
                 style={[styles.bottomBarText, studioTab === 'menu' && styles.bottomBarTextActive]}
               >
                 Menu
@@ -2278,9 +2744,10 @@ function VelvetBoothContent() {
               <Ionicons
                 name={studioTab === 'profile' ? 'person' : 'person-outline'}
                 size={20}
-                color={studioTab === 'profile' ? '#E5C185' : '#E2B6BF'}
+                color={studioTab === 'profile' ? '#2C020A' : '#E5C185'}
               />
               <Text
+                numberOfLines={1}
                 style={[styles.bottomBarText, studioTab === 'profile' && styles.bottomBarTextActive]}
               >
                 Profil
@@ -2288,15 +2755,15 @@ function VelvetBoothContent() {
             </TouchableOpacity>
           </View>
         </View>
-      </View>
+      )}
 
       <Modal visible={cropModalIndex !== null} transparent animationType="fade">
         <View style={styles.modalBackdrop}>
-          <View style={[styles.glassModalCard, liquidGlassBubblePanel]}>
-            <Text style={styles.navGoldTitle}>Edit & Geser Foto 1:1</Text>
-            <Text style={styles.navSub}>
-              Seret foto di dalam bingkai persegi atau gunakan tombol di bawah.
+          <View style={[styles.glassModalCard, fullMaroonLiquidGoldEdge]}>
+            <Text numberOfLines={1} adjustsFontSizeToFit style={styles.pageScriptHeading}>
+              Edit & Geser Foto
             </Text>
+            <Text style={styles.navSub}>Seret foto di dalam bingkai atau atur ukuran.</Text>
 
             {cropModalIndex !== null && slots[cropModalIndex]?.uri && (
               <>
@@ -2362,7 +2829,7 @@ function VelvetBoothContent() {
                 <View style={styles.cropToolbarGrid}>
                   <JellyPressBtn
                     motion="bounce"
-                    style={[styles.cropControlBtn, liquidGlassBubbleBtn]}
+                    style={[styles.cropControlBtn, fullMaroonBubbleGoldEdge]}
                     onPress={() =>
                       setSlots((prev) =>
                         prev.map((s, i) =>
@@ -2373,13 +2840,15 @@ function VelvetBoothContent() {
                       )
                     }
                   >
-                    <Ionicons name="remove-circle-outline" size={18} color="#E5C185" />
-                    <Text style={styles.cropControlBtnText}>Perkecil</Text>
+                    <Ionicons name="remove-circle-outline" size={16} color="#E5C185" />
+                    <Text numberOfLines={1} style={styles.cropControlBtnText}>
+                      Kecilkan
+                    </Text>
                   </JellyPressBtn>
 
                   <JellyPressBtn
                     motion="bounce"
-                    style={[styles.cropControlBtn, liquidGlassBubbleBtn]}
+                    style={[styles.cropControlBtn, fullMaroonBubbleGoldEdge]}
                     onPress={() =>
                       setSlots((prev) =>
                         prev.map((s, i) =>
@@ -2388,13 +2857,15 @@ function VelvetBoothContent() {
                       )
                     }
                   >
-                    <Ionicons name="refresh-outline" size={18} color="#E5C185" />
-                    <Text style={styles.cropControlBtnText}>Reset Posisi</Text>
+                    <Ionicons name="refresh-outline" size={16} color="#E5C185" />
+                    <Text numberOfLines={1} style={styles.cropControlBtnText}>
+                      Reset
+                    </Text>
                   </JellyPressBtn>
 
                   <JellyPressBtn
                     motion="bounce"
-                    style={[styles.cropControlBtn, liquidGlassBubbleBtn]}
+                    style={[styles.cropControlBtn, fullMaroonBubbleGoldEdge]}
                     onPress={() =>
                       setSlots((prev) =>
                         prev.map((s, i) =>
@@ -2405,8 +2876,10 @@ function VelvetBoothContent() {
                       )
                     }
                   >
-                    <Ionicons name="add-circle-outline" size={18} color="#E5C185" />
-                    <Text style={styles.cropControlBtnText}>Perbesar</Text>
+                    <Ionicons name="add-circle-outline" size={16} color="#E5C185" />
+                    <Text numberOfLines={1} style={styles.cropControlBtnText}>
+                      Besarkan
+                    </Text>
                   </JellyPressBtn>
                 </View>
 
@@ -2415,7 +2888,7 @@ function VelvetBoothContent() {
                     motion="pulse"
                     style={[
                       styles.dangerSmallBtn,
-                      { flex: 1, paddingVertical: 12, alignItems: 'center' },
+                      { flex: 1, paddingVertical: 11, alignItems: 'center' },
                     ]}
                     onPress={() => {
                       setSlots((prev) =>
@@ -2426,18 +2899,22 @@ function VelvetBoothContent() {
                       setCropModalIndex(null);
                     }}
                   >
-                    <Text style={styles.dangerSmallBtnText}>Foto Ulang</Text>
+                    <Text numberOfLines={1} style={styles.dangerSmallBtnText}>
+                      Ulang
+                    </Text>
                   </JellyPressBtn>
                   <JellyPressBtn
                     motion="pulse"
                     style={[
                       styles.glassPillBtn,
-                      liquidGlassBubbleBtn,
-                      { flex: 1, justifyContent: 'center', paddingVertical: 12 },
+                      goldAccentGlassBtn,
+                      { flex: 1, justifyContent: 'center', paddingVertical: 11 },
                     ]}
                     onPress={() => setCropModalIndex(null)}
                   >
-                    <Text style={styles.glassPillText}>Selesai</Text>
+                    <Text numberOfLines={1} style={styles.goldBtnText}>
+                      Selesai
+                    </Text>
                   </JellyPressBtn>
                 </View>
               </>
@@ -2449,11 +2926,11 @@ function VelvetBoothContent() {
       <Modal visible={resultModalVisible} transparent animationType="slide">
         <View style={styles.modalBackdrop}>
           <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', padding: 16 }}>
-            <View style={[styles.glassModalCard, liquidGlassBubblePanel]}>
-              <Text style={styles.navGoldTitle}>Photostrip Siap Diunduh!</Text>
-              <Text style={styles.navSub}>
-                Simpan ke galeri perangkatmu atau pindai QR Code di bawah ini.
+            <View style={[styles.glassModalCard, fullMaroonLiquidGoldEdge]}>
+              <Text numberOfLines={1} adjustsFontSizeToFit style={styles.pageScriptHeading}>
+                Photostrip Siap
               </Text>
+              <Text style={styles.navSub}>Simpan ke galeri atau pindai QR Code di bawah.</Text>
 
               {finalStripUrl && (
                 <Image
@@ -2470,9 +2947,7 @@ function VelvetBoothContent() {
                     style={{ width: 168, height: 168 }}
                     resizeMode="contain"
                   />
-                  <Text style={styles.qrCaption}>
-                    Scan QR Code ini untuk membuka atau mengunduh hasil strip
-                  </Text>
+                  <Text style={styles.qrCaption}>Pindai QR untuk mengunduh strip</Text>
                   {Boolean(qrTargetUrl) && (
                     <TouchableOpacity onPress={() => Linking.openURL(qrTargetUrl)}>
                       <Text
@@ -2491,23 +2966,27 @@ function VelvetBoothContent() {
 
               <JellyPressBtn
                 motion="pulse"
-                style={[styles.liquidActionBtn, liquidGlassBubbleBtn, { marginTop: 14 }]}
+                style={[styles.liquidActionBtn, goldAccentGlassBtn, { marginTop: 14 }]}
                 onPress={() => handleDownloadToDevice()}
               >
-                <Ionicons name="download-outline" size={18} color="#E5C185" />
-                <Text style={styles.liquidActionBtnText}>Download ke Galeri Perangkat</Text>
+                <Ionicons name="download-outline" size={18} color="#2C020A" />
+                <Text numberOfLines={1} style={styles.goldBtnText}>
+                  Download Strip
+                </Text>
               </JellyPressBtn>
 
               <JellyPressBtn
                 motion="bounce"
                 style={[
                   styles.glassPillBtn,
-                  liquidGlassBubbleBtn,
-                  { marginTop: 10, justifyContent: 'center', paddingVertical: 12 },
+                  maroonGlassActionBtn,
+                  { marginTop: 10, justifyContent: 'center', paddingVertical: 11 },
                 ]}
                 onPress={() => setResultModalVisible(false)}
               >
-                <Text style={styles.glassPillText}>Tutup & Kembali ke Studio</Text>
+                <Text numberOfLines={1} style={styles.glassPillText}>
+                  Tutup
+                </Text>
               </JellyPressBtn>
             </View>
           </ScrollView>
@@ -2528,7 +3007,67 @@ export default function App() {
 const styles: any = StyleSheet.create({
   maroonBg: {
     flex: 1,
-    backgroundColor: '#1B0106',
+    backgroundColor: '#1E0107',
+  },
+  mainShell: {
+    flex: 1,
+    width: '100%',
+  },
+  mainShellDesktop: {
+    flexDirection: 'row',
+    padding: 16,
+    gap: 18,
+  },
+  desktopSidebar: {
+    width: 320,
+    borderRadius: 30,
+    padding: 20,
+    alignSelf: 'stretch',
+    overflow: 'hidden',
+  },
+  sidebarUserBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderRadius: 999,
+    marginTop: 16,
+    marginBottom: 8,
+  },
+  sidebarUserText: {
+    color: '#F7E7B4',
+    fontSize: 13.5,
+    fontWeight: '700',
+    fontFamily: STYLISH_BODY_FONT,
+    flex: 1,
+  },
+  sidebarNavBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingHorizontal: 16,
+    paddingVertical: 13,
+    borderRadius: 999,
+  },
+  sidebarNavText: {
+    color: '#FFF5F7',
+    fontSize: 15,
+    fontWeight: '700',
+    fontFamily: STYLISH_BODY_FONT,
+    flexShrink: 1,
+  },
+  studioScrollContent: {
+    padding: 14,
+    paddingBottom: 30,
+  },
+  studioGrid: {
+    flexDirection: 'column',
+  },
+  studioGridDesktop: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 16,
   },
   logoRow: {
     flexDirection: 'row',
@@ -2539,90 +3078,120 @@ const styles: any = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 999,
-    backgroundColor: '#3B0410',
     justifyContent: 'center',
     alignItems: 'center',
-    borderWidth: 1.3,
-    borderColor: '#E5C185',
   },
   logoMonogramText: {
-    color: '#E5C185',
-    fontSize: 16,
-    fontWeight: '900',
-    letterSpacing: 1.2,
-    fontFamily: Platform.OS === 'web' ? 'Georgia, serif' : undefined,
+    color: '#2C020A',
+    fontSize: 18,
+    lineHeight: 26,
+    fontWeight: '700',
+    fontFamily: SCRIPT_TITLE_FONT,
+    fontStyle: 'italic',
   },
   logoBrandTitle: {
-    color: '#FFF5F7',
-    fontSize: 15.5,
-    fontWeight: '900',
-    letterSpacing: 1,
+    color: '#F8E3B4',
+    fontSize: 22,
+    lineHeight: 34,
+    paddingVertical: 2,
+    fontWeight: '700',
+    fontFamily: SCRIPT_TITLE_FONT,
+    fontStyle: 'italic',
   },
   logoBrandTagline: {
     color: '#E5C185',
-    fontSize: 10,
+    fontSize: 10.5,
     fontWeight: '700',
-    letterSpacing: 1.3,
+    fontFamily: STYLISH_BODY_FONT,
+    letterSpacing: 1.2,
     marginTop: 1,
   },
   authCenter: {
     flexGrow: 1,
     justifyContent: 'center',
     padding: 20,
-    paddingTop: 40,
+    paddingTop: 36,
   },
   glassCard: {
-    borderRadius: 34,
+    borderRadius: 32,
     padding: 24,
     width: '100%',
-    maxWidth: 460,
+    maxWidth: 468,
     alignSelf: 'center',
+    overflow: 'hidden',
+  },
+  loginShimmerBeam: {
+    position: 'absolute',
+    top: -80,
+    bottom: -80,
+    width: 85,
+    backgroundColor: 'rgba(248, 227, 180, 0.14)',
   },
   glassPanel: {
-    borderRadius: 32,
+    borderRadius: 30,
     padding: 16,
+    overflow: 'visible',
   },
   heroHeading: {
-    color: '#FFF5F7',
-    fontSize: 24,
-    fontWeight: '800',
+    color: '#F8E3B4',
+    fontSize: 34,
+    lineHeight: 52,
+    paddingVertical: 4,
+    fontWeight: '700',
+    fontFamily: SCRIPT_TITLE_FONT,
+    fontStyle: 'italic',
     marginBottom: 6,
+  },
+  pageScriptHeading: {
+    color: '#F8E3B4',
+    fontSize: 33,
+    lineHeight: 50,
+    paddingVertical: 4,
+    fontWeight: '700',
+    fontFamily: SCRIPT_TITLE_FONT,
+    fontStyle: 'italic',
+    marginBottom: 4,
   },
   heroSub: {
     color: '#E2B6BF',
-    fontSize: 13,
-    lineHeight: 19,
+    fontSize: 15,
+    lineHeight: 22,
+    fontFamily: STYLISH_BODY_FONT,
+    fontStyle: 'italic',
     marginBottom: 16,
   },
   inputLabel: {
-    color: '#FCE8C5',
-    fontSize: 12,
+    color: '#F7E7B4',
+    fontSize: 14,
     fontWeight: '700',
+    fontFamily: STYLISH_BODY_FONT,
     marginBottom: 6,
   },
   glassInput: {
-    backgroundColor: 'rgba(20, 1, 5, 0.78)',
-    borderWidth: 1.1,
-    borderColor: 'rgba(255, 226, 178, 0.36)',
+    backgroundColor: 'rgba(26, 2, 7, 0.78)',
+    borderWidth: 1.25,
+    borderColor: 'rgba(229, 193, 133, 0.48)',
     borderRadius: 999,
     paddingHorizontal: 18,
-    paddingVertical: 12,
-    color: '#FFFFFF',
-    fontSize: 14,
+    paddingVertical: 11,
+    color: '#FFF5F7',
+    fontSize: 14.5,
+    fontFamily: STYLISH_BODY_FONT,
     marginBottom: 13,
   },
   errorAlertBox: {
-    backgroundColor: 'rgba(239, 68, 68, 0.25)',
+    backgroundColor: 'rgba(239, 68, 68, 0.28)',
     borderWidth: 1,
-    borderColor: '#F87171',
+    borderColor: '#FCA5A5',
     padding: 11,
     borderRadius: 20,
     marginBottom: 12,
   },
   errorAlertText: {
     color: '#FECACA',
-    fontSize: 12.5,
+    fontSize: 13.5,
     fontWeight: '700',
+    fontFamily: STYLISH_BODY_FONT,
     textAlign: 'center',
   },
   liquidActionBtn: {
@@ -2631,37 +3200,41 @@ const styles: any = StyleSheet.create({
     alignItems: 'center',
     gap: 8,
     borderRadius: 999,
-    paddingVertical: 15,
-    paddingHorizontal: 20,
+    paddingVertical: 13,
+    paddingHorizontal: 18,
   },
-  liquidActionBtnText: {
-    color: '#FFF5F7',
+  goldBtnText: {
+    color: '#2C020A',
     fontSize: 14.5,
     fontWeight: '800',
-    letterSpacing: 0.3,
+    fontFamily: STYLISH_BODY_FONT,
   },
   switchAuthText: {
     color: '#E5C185',
     textAlign: 'center',
-    fontSize: 13,
-    fontWeight: '600',
+    fontSize: 14.5,
+    fontWeight: '700',
+    fontFamily: STYLISH_BODY_FONT,
+    fontStyle: 'italic',
+    textDecorationLine: 'underline',
   },
   creditFooterText: {
     color: '#E2B6BF',
-    fontSize: 12,
+    fontSize: 13.5,
     fontWeight: '700',
+    fontFamily: STYLISH_BODY_FONT,
+    fontStyle: 'italic',
     textAlign: 'center',
     marginTop: 22,
     marginBottom: 10,
-    letterSpacing: 0.6,
   },
   topNavGlass: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingHorizontal: 14,
-    paddingTop: Platform.OS === 'android' ? 34 : 18,
-    paddingBottom: 14,
+    paddingHorizontal: 12,
+    paddingTop: Platform.OS === 'android' ? 28 : 14,
+    paddingBottom: 12,
     borderRadius: 0,
     borderTopWidth: 0,
     borderLeftWidth: 0,
@@ -2670,81 +3243,84 @@ const styles: any = StyleSheet.create({
   headerActionBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
-    paddingHorizontal: 12,
-    paddingVertical: 9,
+    gap: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 7,
     borderRadius: 999,
   },
   headerActionBtnText: {
     color: '#FFF5F7',
-    fontSize: 12,
-    fontWeight: '800',
+    fontSize: 13,
+    fontWeight: '700',
+    fontFamily: STYLISH_BODY_FONT,
   },
-  navGoldTitle: {
+  badgeGoldLabel: {
     color: '#E5C185',
     fontSize: 14,
     fontWeight: '800',
-    letterSpacing: 0.8,
+    fontFamily: STYLISH_BODY_FONT,
   },
   navSub: {
     color: '#E2B6BF',
-    fontSize: 11,
-    marginTop: 4,
+    fontSize: 13.5,
+    fontFamily: STYLISH_BODY_FONT,
+    fontStyle: 'italic',
+    marginTop: 2,
   },
   glassPillBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 14,
-    paddingVertical: 9,
+    gap: 5,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
     borderRadius: 999,
   },
   glassPillText: {
     color: '#FFF5F7',
-    fontSize: 12.5,
+    fontSize: 13.5,
     fontWeight: '700',
+    fontFamily: STYLISH_BODY_FONT,
   },
   cameraControlsTop: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     marginBottom: 12,
-    gap: 6,
+    gap: 5,
   },
   switchPillBox: {
-    flex: 1.2,
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 10,
-    paddingVertical: 4,
+    gap: 4,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
     borderRadius: 999,
   },
   controlChip: {
-    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 4,
-    paddingVertical: 9,
+    paddingVertical: 7,
     paddingHorizontal: 8,
     borderRadius: 999,
   },
   controlChipText: {
     color: '#FFF5F7',
-    fontSize: 11.5,
+    fontSize: 12.5,
     fontWeight: '700',
+    fontFamily: STYLISH_BODY_FONT,
   },
   cameraFrame11: {
     width: '100%',
     maxWidth: 340,
     alignSelf: 'center',
     aspectRatio: 1,
-    borderRadius: 28,
+    borderRadius: 26,
     overflow: 'hidden',
     backgroundColor: '#000000',
     borderWidth: 1.5,
-    borderColor: 'rgba(229, 193, 133, 0.55)',
+    borderColor: 'rgba(229, 193, 133, 0.72)',
     marginBottom: 12,
   },
   permissionCenter: {
@@ -2763,45 +3339,44 @@ const styles: any = StyleSheet.create({
   },
   filterTagText: {
     color: '#FFF5F7',
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: '700',
+    fontFamily: STYLISH_BODY_FONT,
   },
   countdownOverlay: {
     ...StyleSheet.absoluteFillObject,
-    backgroundColor: 'rgba(31, 2, 8, 0.5)',
+    backgroundColor: 'rgba(31, 2, 8, 0.52)',
     justifyContent: 'center',
     alignItems: 'center',
   },
   countdownText: {
-    color: '#E5C185',
+    color: '#F8E3B4',
     fontSize: 76,
-    fontWeight: '900',
+    lineHeight: 96,
+    paddingVertical: 4,
+    fontWeight: '700',
+    fontFamily: SCRIPT_TITLE_FONT,
+    fontStyle: 'italic',
   },
   sectionMiniLabel: {
     color: '#E5C185',
-    fontSize: 11,
+    fontSize: 14.5,
     fontWeight: '800',
-    letterSpacing: 0.7,
-    marginBottom: 8,
+    fontFamily: STYLISH_BODY_FONT,
+    fontStyle: 'italic',
+    marginBottom: 4,
   },
   filterPill: {
-    paddingHorizontal: 16,
-    paddingVertical: 9,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
     borderRadius: 999,
     marginRight: 8,
   },
-  filterPillActive: {
-    backgroundColor: 'rgba(155, 18, 48, 0.88)',
-    borderColor: '#E5C185',
-  },
   filterPillText: {
     color: '#E2B6BF',
-    fontSize: 12.5,
-    fontWeight: '600',
-  },
-  filterPillTextActive: {
-    color: '#FFF5F7',
-    fontWeight: '800',
+    fontSize: 13,
+    fontWeight: '700',
+    fontFamily: STYLISH_BODY_FONT,
   },
   shutterRow: {
     flexDirection: 'row',
@@ -2810,35 +3385,36 @@ const styles: any = StyleSheet.create({
     marginTop: 6,
   },
   timerBtn: {
-    width: 56,
-    height: 56,
+    width: 54,
+    height: 54,
     borderRadius: 999,
     justifyContent: 'center',
     alignItems: 'center',
   },
   timerBtnText: {
     color: '#E5C185',
-    fontSize: 11,
-    fontWeight: '800',
+    fontSize: 12.5,
+    fontWeight: '700',
+    fontFamily: STYLISH_BODY_FONT,
   },
   shutterWrapper: {
-    width: 90,
-    height: 90,
+    width: 88,
+    height: 88,
     justifyContent: 'center',
     alignItems: 'center',
   },
   shutterSonarRing: {
     position: 'absolute',
-    width: 82,
-    height: 82,
+    width: 80,
+    height: 80,
     borderRadius: 999,
     borderWidth: 2,
     borderColor: '#E5C185',
     opacity: 0.45,
   },
   shutterOuter: {
-    width: 78,
-    height: 78,
+    width: 76,
+    height: 76,
     borderRadius: 999,
     justifyContent: 'center',
     alignItems: 'center',
@@ -2848,60 +3424,60 @@ const styles: any = StyleSheet.create({
     width: '100%',
     height: '100%',
     borderRadius: 999,
-    backgroundColor: '#7A0B22',
-    borderWidth: 1.8,
-    borderColor: 'rgba(229, 193, 133, 0.9)',
+    backgroundColor: '#6B091E',
+    borderWidth: 1.5,
+    borderColor: '#F8E3B4',
     justifyContent: 'center',
     alignItems: 'center',
   },
   layoutChipBtn: {
-    paddingHorizontal: 15,
-    paddingVertical: 10,
+    paddingHorizontal: 14,
+    paddingVertical: 9,
     borderRadius: 999,
     marginRight: 8,
-    minWidth: 108,
+    minWidth: 94,
     alignItems: 'center',
-  },
-  layoutOptionActive: {
-    backgroundColor: 'rgba(155, 18, 48, 0.88)',
-    borderColor: '#E5C185',
   },
   layoutOptionTitle: {
     color: '#FFF5F7',
-    fontSize: 12.5,
+    fontSize: 13.5,
     fontWeight: '800',
+    fontFamily: STYLISH_BODY_FONT,
   },
   layoutOptionSub: {
     color: '#E2B6BF',
-    fontSize: 10,
-    marginTop: 2,
+    fontSize: 11.5,
+    fontFamily: STYLISH_BODY_FONT,
+    fontStyle: 'italic',
+    marginTop: 1,
   },
   templateCardBtn: {
-    paddingHorizontal: 16,
-    paddingVertical: 10,
+    paddingHorizontal: 15,
+    paddingVertical: 9,
     borderRadius: 999,
     borderWidth: 1.5,
     marginRight: 9,
-    minWidth: 152,
+    minWidth: 134,
     alignItems: 'center',
   },
   templateCardName: {
-    fontSize: 12,
+    fontSize: 13,
     fontWeight: '800',
+    fontFamily: STYLISH_BODY_FONT,
   },
   realtimeCanvasBox: {
-    backgroundColor: '#170105',
+    backgroundColor: '#180106',
     borderRadius: 22,
-    borderWidth: 1,
-    borderColor: 'rgba(229, 193, 133, 0.35)',
+    borderWidth: 1.25,
+    borderColor: 'rgba(229, 193, 133, 0.42)',
     padding: 12,
     alignItems: 'center',
     justifyContent: 'center',
     minHeight: 280,
   },
   slotMiniThumb: {
-    width: 60,
-    height: 60,
+    width: 58,
+    height: 58,
     borderRadius: 999,
     marginRight: 8,
     overflow: 'hidden',
@@ -2921,13 +3497,13 @@ const styles: any = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
     paddingHorizontal: 16,
-    paddingVertical: 13,
+    paddingVertical: 12,
     borderRadius: 999,
     marginBottom: 10,
   },
   menuTemplateBadge: {
     paddingHorizontal: 14,
-    paddingVertical: 9,
+    paddingVertical: 8,
     borderRadius: 999,
     borderWidth: 1.2,
   },
@@ -2935,7 +3511,7 @@ const styles: any = StyleSheet.create({
     paddingHorizontal: 14,
     paddingTop: 8,
     paddingBottom: 14,
-    backgroundColor: '#1B0106',
+    backgroundColor: '#1E0107',
   },
   bottomGlassBar: {
     flexDirection: 'row',
@@ -2943,7 +3519,7 @@ const styles: any = StyleSheet.create({
     paddingVertical: 8,
     paddingHorizontal: 8,
     borderRadius: 999,
-    minHeight: 64,
+    minHeight: 62,
   },
   slidingLiquidPill: {
     position: 'absolute',
@@ -2958,17 +3534,18 @@ const styles: any = StyleSheet.create({
     justifyContent: 'center',
     paddingVertical: 6,
     borderRadius: 999,
-    gap: 4,
+    gap: 3,
     zIndex: 2,
   },
   bottomBarText: {
     color: '#E2B6BF',
-    fontSize: 11.5,
+    fontSize: 12.5,
     fontWeight: '700',
+    fontFamily: STYLISH_BODY_FONT,
   },
   bottomBarTextActive: {
-    color: '#FFF5F7',
-    fontWeight: '900',
+    color: '#2C020A',
+    fontWeight: '800',
   },
   profileAvatarCircle: {
     width: 72,
@@ -2981,9 +3558,10 @@ const styles: any = StyleSheet.create({
   profileInfoRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
+    alignItems: 'center',
     paddingVertical: 10,
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(255, 255, 255, 0.14)',
+    borderBottomColor: 'rgba(229, 193, 133, 0.2)',
   },
   modalBackdrop: {
     flex: 1,
@@ -2992,11 +3570,12 @@ const styles: any = StyleSheet.create({
     padding: 16,
   },
   glassModalCard: {
-    borderRadius: 32,
+    borderRadius: 30,
     padding: 18,
     width: '100%',
     maxWidth: 460,
     alignSelf: 'center',
+    overflow: 'hidden',
   },
   cropPreviewFrame11: {
     width: 240,
@@ -3012,22 +3591,23 @@ const styles: any = StyleSheet.create({
   cropToolbarGrid: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    gap: 8,
+    gap: 6,
   },
   cropControlBtn: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 5,
-    paddingVertical: 11,
-    paddingHorizontal: 8,
+    gap: 4,
+    paddingVertical: 10,
+    paddingHorizontal: 7,
     borderRadius: 999,
   },
   cropControlBtnText: {
     color: '#FFF5F7',
-    fontSize: 11.5,
-    fontWeight: '800',
+    fontSize: 12.5,
+    fontWeight: '700',
+    fontFamily: STYLISH_BODY_FONT,
   },
   finalResultImg: {
     width: '100%',
@@ -3044,8 +3624,9 @@ const styles: any = StyleSheet.create({
   },
   qrCaption: {
     color: '#2B030B',
-    fontSize: 11.5,
+    fontSize: 13,
     fontWeight: '700',
+    fontFamily: STYLISH_BODY_FONT,
     textAlign: 'center',
     marginTop: 8,
   },
@@ -3065,10 +3646,13 @@ const styles: any = StyleSheet.create({
     color: '#E5C185',
     fontSize: 24,
     fontWeight: '900',
+    fontFamily: STYLISH_BODY_FONT,
   },
   statLbl: {
     color: '#E2B6BF',
-    fontSize: 11.5,
+    fontSize: 13,
+    fontWeight: '700',
+    fontFamily: STYLISH_BODY_FONT,
     marginTop: 2,
   },
   adminTabRow: {
@@ -3079,17 +3663,15 @@ const styles: any = StyleSheet.create({
   },
   adminTab: {
     flex: 1,
-    paddingVertical: 11,
+    paddingVertical: 10,
     borderRadius: 999,
     alignItems: 'center',
   },
-  adminTabActive: {
-    backgroundColor: 'rgba(155, 18, 48, 0.88)',
-  },
   adminTabText: {
     color: '#FFF5F7',
-    fontSize: 11.5,
+    fontSize: 13.5,
     fontWeight: '700',
+    fontFamily: STYLISH_BODY_FONT,
   },
   adminPrintCard: {
     flexDirection: 'row',
@@ -3106,18 +3688,21 @@ const styles: any = StyleSheet.create({
   },
   adminUserBadge: {
     color: '#E5C185',
-    fontSize: 11.5,
-    fontWeight: '800',
+    fontSize: 12.5,
+    fontWeight: '700',
+    fontFamily: STYLISH_BODY_FONT,
     marginBottom: 2,
   },
   adminStripTitle: {
     color: '#FFF5F7',
-    fontSize: 14,
+    fontSize: 15.5,
     fontWeight: '800',
+    fontFamily: STYLISH_BODY_FONT,
   },
   adminMeta: {
     color: '#E2B6BF',
-    fontSize: 11.5,
+    fontSize: 13,
+    fontFamily: STYLISH_BODY_FONT,
     marginTop: 2,
   },
   adminUserRow: {
@@ -3128,16 +3713,17 @@ const styles: any = StyleSheet.create({
     marginBottom: 10,
   },
   dangerSmallBtn: {
-    backgroundColor: 'rgba(239, 68, 68, 0.25)',
+    backgroundColor: 'rgba(239, 68, 68, 0.28)',
     borderWidth: 1,
     borderColor: '#F87171',
-    paddingHorizontal: 14,
+    paddingHorizontal: 13,
     paddingVertical: 8,
     borderRadius: 999,
   },
   dangerSmallBtnText: {
     color: '#FCA5A5',
-    fontSize: 12,
+    fontSize: 13,
     fontWeight: '800',
+    fontFamily: STYLISH_BODY_FONT,
   },
 });
