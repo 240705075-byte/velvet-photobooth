@@ -166,18 +166,18 @@ const fullMaroonBubbleGoldEdge: any = Platform.select({
 
 const goldAccentGlassBtn: any = Platform.select({
   web: {
-    backgroundColor: '#E5C185',
+    backgroundColor: '#FACC15',
     backdropFilter: 'blur(16px) saturate(175%)',
     WebkitBackdropFilter: 'blur(16px) saturate(175%)',
     borderWidth: 1.5,
-    borderColor: '#FCE8C5',
+    borderColor: '#FEF08A',
     boxShadow:
-      'inset 0 0 0 1px rgba(255, 250, 235, 0.65), 0 8px 20px rgba(0, 0, 0, 0.35)',
+      'inset 0 0 0 1px rgba(255, 253, 224, 0.7), 0 8px 20px rgba(0, 0, 0, 0.35)',
   },
   default: {
-    backgroundColor: '#E5C185',
+    backgroundColor: '#FACC15',
     borderWidth: 1.5,
-    borderColor: '#FCE8C5',
+    borderColor: '#FEF08A',
   },
 });
 
@@ -609,7 +609,7 @@ const LAYOUT_OPTIONS: { id: LayoutMode; title: string; sub: string; count: numbe
   { id: '8_foto', title: '8 Foto', sub: '2 Kolom', count: 8 },
 ];
 
-const FLASH_MODES: FlashMode[] = ['off', 'on', 'auto'];
+type BinaryFlashState = 'off' | 'on';
 
 function VelvetBoothContent() {
   const { width: windowWidth } = useWindowDimensions();
@@ -660,8 +660,8 @@ function VelvetBoothContent() {
 
   const nativePreviewNeedsFlip = isMirrored !== (facing === 'front');
 
-  const [flashMode, setFlashMode] = useState<FlashMode>('off');
-  const [frontScreenFlashActive, setFrontScreenFlashActive] = useState<boolean>(false);
+  const [flashState, setFlashState] = useState<BinaryFlashState>('off');
+  const [fullScreenFrontFlash, setFullScreenFrontFlash] = useState<boolean>(false);
 
   const [selectedFilter, setSelectedFilter] = useState<FilterPreset>(CAMERA_FILTERS[0]);
   const filterRef = useRef<FilterPreset>(CAMERA_FILTERS[0]);
@@ -797,13 +797,12 @@ function VelvetBoothContent() {
     };
   }, []);
 
-  // Pastikan layar flash depan mati otomatis saat flash dimatikan atau keluar dari tab kamera
   useEffect(() => {
-    if (flashMode === 'off' || screen !== 'studio' || studioTab !== 'home') {
-      setFrontScreenFlashActive(false);
+    if (flashState === 'off' || screen !== 'studio' || studioTab !== 'home') {
+      setFullScreenFrontFlash(false);
       shutterFlashAnim.setValue(0);
     }
-  }, [flashMode, screen, studioTab]);
+  }, [flashState, screen, studioTab]);
 
   useEffect(() => {
     (async () => {
@@ -1084,7 +1083,7 @@ function VelvetBoothContent() {
   };
 
   const handleLogout = async () => {
-    setFrontScreenFlashActive(false);
+    setFullScreenFrontFlash(false);
     shutterFlashAnim.setValue(0);
     await AsyncStorage.removeItem(USER_SESSION_KEY);
     setCurrentUser(null);
@@ -1113,61 +1112,126 @@ function VelvetBoothContent() {
     mirrorRef.current = val;
   };
 
-  const handleSwitchCamera = () => {
-    setFrontScreenFlashActive(false);
+  const handleSwitchCamera = async () => {
+    setFullScreenFrontFlash(false);
     shutterFlashAnim.setValue(0);
+    if (!permission?.granted) {
+      await requestPermission();
+    }
     setFacing((prev) => (prev === 'front' ? 'back' : 'front'));
   };
 
-  const cycleFlashMode = () => {
-    setFlashMode((prev) => {
-      const idx = FLASH_MODES.indexOf(prev);
-      const next = FLASH_MODES[(idx + 1) % FLASH_MODES.length];
-      if (next === 'off') {
-        setFrontScreenFlashActive(false);
-        shutterFlashAnim.setValue(0);
+  const tryEnableBackFlashWithPermission = async (): Promise<boolean> => {
+    if (!permission?.granted) {
+      const camPerm = await requestPermission();
+      if (!camPerm.granted) {
+        Alert.alert(
+          'Izin Flash & Kamera Diperlukan',
+          'Izinkan akses kamera dan flash terlebih dahulu agar lampu flash belakang HP bisa menyala.'
+        );
+        return false;
       }
-      return next;
-    });
-  };
-
-  const playShutterAnimations = (isFrontFlashShot: boolean) => {
-    if (isFrontFlashShot) {
-      setFrontScreenFlashActive(true);
-      shutterFlashAnim.setValue(1);
-      Animated.timing(shutterFlashAnim, {
-        toValue: 0.96,
-        duration: 120,
-        useNativeDriver: true,
-      }).start();
-    } else {
-      shutterFlashAnim.setValue(flashMode === 'auto' ? 0.35 : 0.14);
-      Animated.timing(shutterFlashAnim, {
-        toValue: 0,
-        duration: 180,
-        useNativeDriver: true,
-      }).start();
     }
 
-    shutterIconRotate.setValue(0);
-    Animated.sequence([
-      Animated.timing(shutterBtnPressScale, {
-        toValue: 0.88,
-        duration: 90,
-        useNativeDriver: true,
-      }),
-      Animated.timing(shutterBtnPressScale, {
-        toValue: 1,
-        duration: 110,
-        useNativeDriver: true,
-      }),
-    ]).start();
+    if (Platform.OS !== 'web') {
+      const mediaPerm = await MediaLibrary.requestPermissionsAsync();
+      if (!mediaPerm.granted) {
+        Alert.alert(
+          'Izin Perangkat Diperlukan',
+          'Izinkan akses perangkat agar kontrol flash kamera belakang dapat berjalan penuh.'
+        );
+        return false;
+      }
 
-    Animated.timing(shutterIconRotate, {
-      toValue: 1,
-      duration: 280,
+      const camAny = cameraRef.current as any;
+      if (camAny && typeof camAny.getAvailableFlashModesAsync === 'function') {
+        try {
+          const modes: string[] = await camAny.getAvailableFlashModesAsync();
+          if (Array.isArray(modes) && modes.length > 0 && !modes.includes('on') && !modes.includes('torch')) {
+            Alert.alert(
+              'Flash Belakang Tidak Tersedia',
+              'Kamera belakang pada perangkat ini tidak mendukung lampu flash/torch.'
+            );
+            return false;
+          }
+        } catch {
+          // Lanjutkan mencoba torch/flash mode pada CameraView
+        }
+      }
+      return true;
+    }
+
+    try {
+      const navAny = typeof navigator !== 'undefined' ? (navigator as any) : null;
+      const track = navAny?.mediaDevices?.getUserMedia ? null : null;
+      void track;
+      const mediaDevices = navAny?.mediaDevices;
+      if (mediaDevices?.getUserMedia) {
+        const stream = await mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: 'environment' } },
+        });
+        const videoTrack = stream.getVideoTracks?.()[0];
+        const caps = videoTrack?.getCapabilities?.() as any;
+        if (videoTrack && caps && 'torch' in caps && caps.torch) {
+          await videoTrack.applyConstraints({ advanced: [{ torch: true }] } as any);
+          setTimeout(() => {
+            try {
+              videoTrack.stop();
+            } catch {
+              // Abaikan
+            }
+          }, 1200);
+          return true;
+        }
+        try {
+          videoTrack?.stop?.();
+        } catch {
+          // Abaikan
+        }
+        Alert.alert(
+          'Flash Belakang Tidak Tersedia',
+          'Browser atau perangkat ini tidak menyediakan kontrol flash belakang. Saat menekan foto, layar tetap akan membantu pencahayaan.'
+        );
+        return true;
+      }
+    } catch {
+      Alert.alert(
+        'Izin Flash / Kamera Ditolak',
+        'Aktifkan izin kamera & flash di pengaturan browser atau HP agar flash dapat digunakan.'
+      );
+      return false;
+    }
+
+    return true;
+  };
+
+  const toggleFlashOnOff = async () => {
+    if (flashState === 'off') {
+      if (facing === 'back') {
+        const ok = await tryEnableBackFlashWithPermission();
+        if (!ok) return;
+      }
+      setFlashState('on');
+    } else {
+      setFullScreenFrontFlash(false);
+      shutterFlashAnim.setValue(0);
+      setFlashState('off');
+    }
+  };
+
+  const playFrontFullScreenFlash = () => {
+    setFullScreenFrontFlash(true);
+    shutterFlashAnim.setValue(1);
+  };
+
+  const stopFrontFullScreenFlash = () => {
+    Animated.timing(shutterFlashAnim, {
+      toValue: 0,
+      duration: 160,
       useNativeDriver: true,
-    }).start();
+    }).start(() => {
+      setFullScreenFrontFlash(false);
+    });
   };
 
   const triggerCaptureWithTimer = () => {
@@ -1222,11 +1286,31 @@ function VelvetBoothContent() {
     setCapturing(true);
 
     const isFrontActive = facing === 'front';
-    const isFrontFlash = isFrontActive && (flashMode === 'on' || flashMode === 'auto');
-    playShutterAnimations(isFrontFlash);
+    const shouldUseFrontScreenFlash = isFrontActive && flashState === 'on';
 
-    if (isFrontFlash) {
-      await new Promise((resolve) => setTimeout(resolve, 260));
+    shutterIconRotate.setValue(0);
+    Animated.sequence([
+      Animated.timing(shutterBtnPressScale, {
+        toValue: 0.88,
+        duration: 85,
+        useNativeDriver: true,
+      }),
+      Animated.timing(shutterBtnPressScale, {
+        toValue: 1,
+        duration: 110,
+        useNativeDriver: true,
+      }),
+    ]).start();
+
+    Animated.timing(shutterIconRotate, {
+      toValue: 1,
+      duration: 280,
+      useNativeDriver: true,
+    }).start();
+
+    if (shouldUseFrontScreenFlash) {
+      playFrontFullScreenFlash();
+      await new Promise((resolve) => setTimeout(resolve, 320));
     }
 
     try {
@@ -1278,16 +1362,10 @@ function VelvetBoothContent() {
     } catch {
       Alert.alert('Kamera Error', 'Gagal mengambil gambar, coba lagi.');
     } finally {
-      if (isFrontFlash) {
-        Animated.timing(shutterFlashAnim, {
-          toValue: 0,
-          duration: 180,
-          useNativeDriver: true,
-        }).start(() => {
-          setFrontScreenFlashActive(false);
-        });
+      if (shouldUseFrontScreenFlash) {
+        stopFrontFullScreenFlash();
       } else {
-        setFrontScreenFlashActive(false);
+        setFullScreenFrontFlash(false);
         shutterFlashAnim.setValue(0);
       }
       setCapturing(false);
@@ -1297,11 +1375,11 @@ function VelvetBoothContent() {
   const pickFromGalleryToSlot = async () => {
     const res = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ['images'],
-      allowsEditing: true,
-      aspect: [1, 1],
-      quality: 0.9,
+      allowsEditing: false,
+      quality: 0.92,
     });
     if (!res.canceled && res.assets.length > 0) {
+      const targetIdx = activeSlotIdx;
       const processedUri = await processCapturedPhoto(
         res.assets[0].uri,
         selectedFilter,
@@ -1309,9 +1387,10 @@ function VelvetBoothContent() {
       );
       setSlots((prev) => {
         const updated = [...prev];
-        updated[activeSlotIdx] = { uri: processedUri, cropX: 0, cropY: 0, zoom: 1 };
+        updated[targetIdx] = { uri: processedUri, cropX: 0, cropY: 0, zoom: 1 };
         return updated;
       });
+      setCropModalIndex(targetIdx);
     }
   };
 
@@ -1454,6 +1533,9 @@ function VelvetBoothContent() {
     inputRange: [0, 1],
     outputRange: ['0deg', '360deg'],
   });
+
+  const expoFlashProp: FlashMode = facing === 'back' && flashState === 'on' ? 'on' : 'off';
+  const backTorchEnabled = facing === 'back' && flashState === 'on';
 
   if (!sessionReady) {
     return (
@@ -1967,7 +2049,7 @@ function VelvetBoothContent() {
                           value={isMirrored}
                           onValueChange={handleSwitchMirror}
                           trackColor={{ false: 'rgba(255,255,255,0.2)', true: '#7A0B22' }}
-                          thumbColor={isMirrored ? '#E5C185' : '#E4E4E7'}
+                          thumbColor={isMirrored ? '#FACC15' : '#E4E4E7'}
                         />
                       </View>
 
@@ -1987,23 +2069,23 @@ function VelvetBoothContent() {
                         style={[
                           styles.controlChip,
                           fullMaroonBubbleGoldEdge,
-                          flashMode !== 'off' && goldAccentGlassBtn,
+                          flashState === 'on' && goldAccentGlassBtn,
                         ]}
-                        onPress={cycleFlashMode}
+                        onPress={toggleFlashOnOff}
                       >
                         <Ionicons
-                          name={flashMode === 'off' ? 'flash-off-outline' : 'flash'}
+                          name={flashState === 'on' ? 'flash' : 'flash-off-outline'}
                           size={14}
-                          color={flashMode !== 'off' ? '#2C020A' : '#E5C185'}
+                          color={flashState === 'on' ? '#2C020A' : '#E5C185'}
                         />
                         <Text
                           numberOfLines={1}
                           style={[
                             styles.controlChipText,
-                            flashMode !== 'off' && { color: '#2C020A', fontWeight: '800' },
+                            flashState === 'on' && { color: '#2C020A', fontWeight: '800' },
                           ]}
                         >
-                          {flashMode.toUpperCase()}
+                          {flashState.toUpperCase()}
                         </Text>
                       </JellyPressBtn>
 
@@ -2071,8 +2153,8 @@ function VelvetBoothContent() {
                             ref={cameraRef}
                             style={StyleSheet.absoluteFill}
                             facing={facing}
-                            flash={facing === 'back' ? flashMode : 'off'}
-                            enableTorch={facing === 'back' && flashMode === 'on'}
+                            flash={expoFlashProp}
+                            enableTorch={backTorchEnabled}
                           />
                           {selectedFilter.overlayColor && (
                             <View
@@ -2107,22 +2189,9 @@ function VelvetBoothContent() {
                         />
                       )}
 
-                      {frontScreenFlashActive && (
-                        <Animated.View
-                          pointerEvents="none"
-                          style={[
-                            StyleSheet.absoluteFill,
-                            {
-                              backgroundColor: '#FFFFFF',
-                              opacity: shutterFlashAnim,
-                            },
-                          ]}
-                        />
-                      )}
-
                       <View style={[styles.filterTagOverlay, fullMaroonBubbleGoldEdge]}>
                         <Text numberOfLines={1} style={styles.filterTagText}>
-                          1:1 • {selectedFilter.name} • Flash {flashMode.toUpperCase()}
+                          1:1 • {selectedFilter.name} • Flash {flashState.toUpperCase()}
                         </Text>
                       </View>
 
@@ -2522,23 +2591,27 @@ function VelvetBoothContent() {
                       value={isMirrored}
                       onValueChange={handleSwitchMirror}
                       trackColor={{ false: 'rgba(255,255,255,0.2)', true: '#7A0B22' }}
-                      thumbColor={isMirrored ? '#E5C185' : '#E4E4E7'}
+                      thumbColor={isMirrored ? '#FACC15' : '#E4E4E7'}
                     />
                   </View>
 
                   <JellyPressBtn
                     motion="bounce"
                     style={[styles.menuRowBtn, fullMaroonBubbleGoldEdge]}
-                    onPress={cycleFlashMode}
+                    onPress={toggleFlashOnOff}
                   >
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                      <Ionicons name="flash" size={19} color="#E5C185" />
+                      <Ionicons
+                        name={flashState === 'on' ? 'flash' : 'flash-off-outline'}
+                        size={19}
+                        color={flashState === 'on' ? '#FACC15' : '#E5C185'}
+                      />
                       <Text numberOfLines={1} style={styles.glassPillText}>
                         Flash Kamera
                       </Text>
                     </View>
                     <Text numberOfLines={1} style={styles.badgeGoldLabel}>
-                      {flashMode.toUpperCase()}
+                      {flashState.toUpperCase()}
                     </Text>
                   </JellyPressBtn>
 
@@ -2786,6 +2859,19 @@ function VelvetBoothContent() {
           </View>
         </View>
       )}
+
+      <Modal visible={fullScreenFrontFlash} transparent={false} animationType="none">
+        <Animated.View
+          pointerEvents="none"
+          style={[
+            StyleSheet.absoluteFill,
+            {
+              backgroundColor: '#FFFFFF',
+              opacity: shutterFlashAnim,
+            },
+          ]}
+        />
+      </Modal>
 
       <Modal visible={cropModalIndex !== null} transparent animationType="fade">
         <View style={styles.modalBackdrop}>
